@@ -1,185 +1,184 @@
 <script setup lang="ts">
-import { EditorContent, useEditor } from '@tiptap/vue-3';
-import StarterKit from '@tiptap/starter-kit';
-import Image from '@tiptap/extension-image';
-import Placeholder from '@tiptap/extension-placeholder';
+import TextAlign from '@tiptap/extension-text-align';
+import Highlight from '@tiptap/extension-highlight';
+import TaskList from '@tiptap/extension-task-list';
+import TaskItem from '@tiptap/extension-task-item';
+import type { Editor } from '@tiptap/vue-3';
 
 const props = withDefaults(
   defineProps<{
     modelValue: string;
     placeholder?: string;
   }>(),
-  { placeholder: '从这里开始写作…' },
+  { placeholder: '从这里开始写作，输入 / 唤起命令…' },
 );
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
-const editor = useEditor({
-  content: props.modelValue,
-  extensions: [
-    StarterKit.configure({ heading: { levels: [2, 3] } }),
-    Image.configure({ inline: false, allowBase64: false }),
-    Placeholder.configure({ placeholder: props.placeholder }),
-  ],
-  editorProps: {
-    attributes: { class: 'article-body focus:outline-none' },
-  },
-  onUpdate: ({ editor: instance }) => {
-    emit('update:modelValue', instance.getHTML());
-  },
+/** 双向绑定：UEditor 内部维护编辑器实例，这里只做值与事件的转发 */
+const content = computed({
+  get: () => props.modelValue,
+  set: (value: string) => emit('update:modelValue', value),
 });
 
-/** 外部（如加载已有文章）替换内容时才同步，避免输入回环 */
-watch(
-  () => props.modelValue,
-  (value) => {
-    if (!editor.value) return;
-    if (value !== editor.value.getHTML()) {
-      editor.value.commands.setContent(value || '', { emitUpdate: false });
-    }
-  },
-);
+const extensions = [
+  TextAlign.configure({ types: ['heading', 'paragraph'] }),
+  Highlight,
+  TaskList,
+  TaskItem.configure({ nested: true }),
+];
 
-onBeforeUnmount(() => editor.value?.destroy());
+const toolbarItems = [
+  [
+    { kind: 'undo', icon: 'i-lucide-undo-2', tooltip: { text: '撤销' } },
+    { kind: 'redo', icon: 'i-lucide-redo-2', tooltip: { text: '重做' } },
+  ],
+  [
+    { kind: 'heading', level: 1, icon: 'i-lucide-heading-1', tooltip: { text: '一级标题' } },
+    { kind: 'heading', level: 2, icon: 'i-lucide-heading-2', tooltip: { text: '二级标题' } },
+    { kind: 'heading', level: 3, icon: 'i-lucide-heading-3', tooltip: { text: '三级标题' } },
+  ],
+  [
+    { kind: 'mark', mark: 'bold', icon: 'i-lucide-bold', tooltip: { text: '加粗' } },
+    { kind: 'mark', mark: 'italic', icon: 'i-lucide-italic', tooltip: { text: '斜体' } },
+    { kind: 'mark', mark: 'underline', icon: 'i-lucide-underline', tooltip: { text: '下划线' } },
+    { kind: 'mark', mark: 'strike', icon: 'i-lucide-strikethrough', tooltip: { text: '删除线' } },
+    { kind: 'mark', mark: 'code', icon: 'i-lucide-code', tooltip: { text: '行内代码' } },
+    { kind: 'mark', mark: 'highlight', icon: 'i-lucide-highlighter', tooltip: { text: '高亮' } },
+  ],
+  [
+    { kind: 'bulletList', icon: 'i-lucide-list', tooltip: { text: '无序列表' } },
+    { kind: 'orderedList', icon: 'i-lucide-list-ordered', tooltip: { text: '有序列表' } },
+    { kind: 'taskList', icon: 'i-lucide-list-checks', tooltip: { text: '任务列表' } },
+    { kind: 'blockquote', icon: 'i-lucide-quote', tooltip: { text: '引用' } },
+    { kind: 'codeBlock', icon: 'i-lucide-square-code', tooltip: { text: '代码块' } },
+    { kind: 'horizontalRule', icon: 'i-lucide-minus', tooltip: { text: '分割线' } },
+  ],
+  [
+    { kind: 'textAlign', align: 'left', icon: 'i-lucide-align-left', tooltip: { text: '左对齐' } },
+    { kind: 'textAlign', align: 'center', icon: 'i-lucide-align-center', tooltip: { text: '居中' } },
+    { kind: 'textAlign', align: 'right', icon: 'i-lucide-align-right', tooltip: { text: '右对齐' } },
+    { kind: 'textAlign', align: 'justify', icon: 'i-lucide-align-justify', tooltip: { text: '两端对齐' } },
+  ],
+  [
+    { kind: 'link', icon: 'i-lucide-link', tooltip: { text: '链接' } },
+    { kind: 'image', icon: 'i-lucide-image', tooltip: { text: '插入图片' } },
+    { kind: 'clearFormatting', icon: 'i-lucide-eraser', tooltip: { text: '清除格式' } },
+  ],
+];
 
-const imageInput = ref<HTMLInputElement>();
+/** 选中文字时浮出的小工具条，只放高频动作 */
+const bubbleItems = [
+  { kind: 'mark', mark: 'bold', icon: 'i-lucide-bold', tooltip: { text: '加粗' } },
+  { kind: 'mark', mark: 'italic', icon: 'i-lucide-italic', tooltip: { text: '斜体' } },
+  { kind: 'mark', mark: 'underline', icon: 'i-lucide-underline', tooltip: { text: '下划线' } },
+  { kind: 'mark', mark: 'strike', icon: 'i-lucide-strikethrough', tooltip: { text: '删除线' } },
+  { kind: 'link', icon: 'i-lucide-link', tooltip: { text: '链接' } },
+];
+
+const suggestionItems = [
+  { kind: 'heading', level: 1, label: '一级标题', icon: 'i-lucide-heading-1' },
+  { kind: 'heading', level: 2, label: '二级标题', icon: 'i-lucide-heading-2' },
+  { kind: 'heading', level: 3, label: '三级标题', icon: 'i-lucide-heading-3' },
+  { kind: 'paragraph', label: '正文段落', icon: 'i-lucide-pilcrow' },
+  { kind: 'bulletList', label: '无序列表', icon: 'i-lucide-list' },
+  { kind: 'orderedList', label: '有序列表', icon: 'i-lucide-list-ordered' },
+  { kind: 'taskList', label: '任务列表', icon: 'i-lucide-list-checks' },
+  { kind: 'blockquote', label: '引用', icon: 'i-lucide-quote' },
+  { kind: 'codeBlock', label: '代码块', icon: 'i-lucide-square-code' },
+  { kind: 'horizontalRule', label: '分割线', icon: 'i-lucide-minus' },
+];
+
+const fileInput = ref<HTMLInputElement>();
 const uploading = ref(false);
+const fullscreen = ref(false);
+const pendingEditor = shallowRef<Editor | null>(null);
 
-function pickImage(): void {
-  imageInput.value?.click();
-}
+/**
+ * 覆写工具栏的图片动作：默认实现是弹窗问 URL，
+ * 后台需要走本地上传，所以改为唤起文件选择，上传成功后再插入。
+ */
+const handlers = {
+  image: {
+    canExecute: () => true,
+    isDisabled: () => false,
+    isActive: () => false,
+    execute: (editor: Editor) => {
+      pendingEditor.value = editor;
+      fileInput.value?.click();
+      return editor.chain();
+    },
+  },
+};
 
-async function uploadImage(event: Event): Promise<void> {
+async function onFileChange(event: Event): Promise<void> {
   const file = (event.target as HTMLInputElement).files?.[0];
-  if (!file || !editor.value) return;
+  if (!file || !pendingEditor.value) return;
 
   uploading.value = true;
   try {
-    const form = new FormData();
-    form.append('file', file);
-    const result = await $fetch<{ file: { url: string } }>('/api/admin/upload', { method: 'POST', body: form });
-    editor.value.chain().focus().setImage({ src: result.file.url, alt: file.name }).run();
+    const payload = new FormData();
+    payload.append('file', file);
+    const result = await $fetch<{ file: { url: string } }>('/api/admin/upload', { method: 'POST', body: payload });
+    const alt = file.name.replace(/"/g, '&quot;');
+    pendingEditor.value.commands.insertContent(`<img src="${result.file.url}" alt="${alt}" />`);
   } catch (error: unknown) {
     const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
     ElMessage.error(message || '图片上传失败');
   } finally {
     uploading.value = false;
-    if (imageInput.value) imageInput.value.value = '';
+    if (fileInput.value) fileInput.value.value = '';
   }
 }
 
-function setLink(): void {
-  if (!editor.value) return;
-  const previous = editor.value.getAttributes('link').href as string | undefined;
-  const url = window.prompt('请输入链接地址（留空则移除链接）', previous ?? 'https://');
-  if (url === null) return;
-  if (!url.trim()) {
-    editor.value.chain().focus().unsetLink().run();
-    return;
-  }
-  editor.value.chain().focus().extendMarkRange('link').setLink({ href: url.trim() }).run();
-}
-
-/** 字数统计：去掉标签与空白后按字符计，随输入实时更新 */
+/** 字数统计：去掉标签与空白后按字符计 */
 const charCount = computed(() => props.modelValue.replace(/<[^>]+>/g, '').replace(/\s+/g, '').length);
 
-interface Tool {
-  icon: string;
-  label: string;
-  action: () => void;
-  active?: () => boolean;
-}
-
-const tools = computed<Tool[]>(() => {
-  const instance = editor.value;
-  if (!instance) return [];
-  return [
-    {
-      icon: 'i-lucide-bold',
-      label: '加粗',
-      action: () => instance.chain().focus().toggleBold().run(),
-      active: () => instance.isActive('bold'),
-    },
-    {
-      icon: 'i-lucide-italic',
-      label: '斜体',
-      action: () => instance.chain().focus().toggleItalic().run(),
-      active: () => instance.isActive('italic'),
-    },
-    {
-      icon: 'i-lucide-strikethrough',
-      label: '删除线',
-      action: () => instance.chain().focus().toggleStrike().run(),
-      active: () => instance.isActive('strike'),
-    },
-    {
-      icon: 'i-lucide-code',
-      label: '行内代码',
-      action: () => instance.chain().focus().toggleCode().run(),
-      active: () => instance.isActive('code'),
-    },
-    {
-      icon: 'i-lucide-heading-2',
-      label: '二级标题',
-      action: () => instance.chain().focus().toggleHeading({ level: 2 }).run(),
-      active: () => instance.isActive('heading', { level: 2 }),
-    },
-    {
-      icon: 'i-lucide-heading-3',
-      label: '三级标题',
-      action: () => instance.chain().focus().toggleHeading({ level: 3 }).run(),
-      active: () => instance.isActive('heading', { level: 3 }),
-    },
-    {
-      icon: 'i-lucide-list',
-      label: '无序列表',
-      action: () => instance.chain().focus().toggleBulletList().run(),
-      active: () => instance.isActive('bulletList'),
-    },
-    {
-      icon: 'i-lucide-list-ordered',
-      label: '有序列表',
-      action: () => instance.chain().focus().toggleOrderedList().run(),
-      active: () => instance.isActive('orderedList'),
-    },
-    {
-      icon: 'i-lucide-quote',
-      label: '引用',
-      action: () => instance.chain().focus().toggleBlockquote().run(),
-      active: () => instance.isActive('blockquote'),
-    },
-    {
-      icon: 'i-lucide-square-code',
-      label: '代码块',
-      action: () => instance.chain().focus().toggleCodeBlock().run(),
-      active: () => instance.isActive('codeBlock'),
-    },
-    { icon: 'i-lucide-link', label: '链接', action: setLink, active: () => instance.isActive('link') },
-    { icon: 'i-lucide-image', label: '插入图片', action: pickImage },
-    { icon: 'i-lucide-undo-2', label: '撤销', action: () => instance.chain().focus().undo().run() },
-    { icon: 'i-lucide-redo-2', label: '重做', action: () => instance.chain().focus().redo().run() },
-  ];
-});
+const editorUi = computed(() => ({
+  root: fullscreen.value ? 'flex h-full flex-col' : 'flex flex-col',
+  content: fullscreen.value ? 'min-h-0 flex-1 overflow-auto' : 'max-h-[560px] min-h-[420px] overflow-auto',
+  base: 'px-5 py-5 sm:px-6',
+}));
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-    <div class="flex flex-wrap items-center gap-1 border-b border-slate-100 bg-slate-50/70 px-2 py-1.5">
-      <ElTooltip v-for="tool in tools" :key="tool.label" :content="tool.label" placement="bottom" :show-after="400">
-        <button
-          type="button"
-          class="flex h-8 w-8 items-center justify-center rounded-md text-slate-500 transition-all duration-150 hover:bg-white hover:text-blue-600 active:scale-90"
-          :class="tool.active?.() ? 'bg-white text-blue-600 shadow-sm ring-1 ring-blue-100' : ''"
-          @click="tool.action()"
-        >
-          <UIcon :name="tool.icon" class="h-4 w-4" />
-        </button>
-      </ElTooltip>
-      <span v-if="uploading" class="ml-2 text-[12px] text-slate-400">图片上传中…</span>
-      <input ref="imageInput" type="file" accept="image/*" class="hidden" @change="uploadImage" />
-    </div>
+  <div
+    class="overflow-hidden rounded-xl border border-slate-200 bg-white"
+    :class="fullscreen ? 'fixed inset-0 z-[60] flex flex-col rounded-none border-0' : ''"
+  >
+    <UEditor
+      v-model="content"
+      :extensions="extensions"
+      :placeholder="placeholder"
+      :handlers="handlers"
+      :ui="editorUi"
+      class="min-h-0 flex-1"
+    >
+      <template #default="{ editor }">
+        <div class="flex flex-wrap items-center gap-1 border-b border-slate-100 bg-slate-50/70 px-2 py-1.5">
+          <UEditorToolbar :editor="editor" :items="toolbarItems" layout="fixed" />
 
-    <EditorContent :editor="editor" class="max-h-[560px] min-h-[420px] overflow-auto px-6 py-5" />
+          <div class="ml-auto flex items-center gap-2 pr-1">
+            <span v-if="uploading" class="text-[12px] text-slate-400">图片上传中…</span>
+            <UTooltip :text="fullscreen ? '退出全屏' : '全屏编辑'">
+              <UButton
+                :icon="fullscreen ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                class="icon-action rounded-md"
+                :aria-label="fullscreen ? '退出全屏' : '全屏编辑'"
+                @click="fullscreen = !fullscreen"
+              />
+            </UTooltip>
+          </div>
+        </div>
+
+        <UEditorToolbar :editor="editor" :items="bubbleItems" layout="bubble" />
+        <UEditorDragHandle :editor="editor" />
+        <UEditorSuggestionMenu :editor="editor" :items="suggestionItems" />
+      </template>
+    </UEditor>
 
     <div
       class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-4 py-2 text-[12px] text-slate-400"
@@ -189,8 +188,10 @@ const tools = computed<Tool[]>(() => {
       </span>
       <span class="inline-flex items-center gap-1.5">
         <UIcon name="i-lucide-keyboard" class="h-3.5 w-3.5" />
-        支持 Markdown 快捷输入：# 标题、&gt; 引用、- 列表
+        输入 / 唤起命令，选中文字可用浮动工具条
       </span>
     </div>
+
+    <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFileChange" />
   </div>
 </template>
