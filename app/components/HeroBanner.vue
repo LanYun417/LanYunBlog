@@ -6,7 +6,6 @@ const props = defineProps<{
   stats?: SiteStats;
 }>();
 
-const root = ref<HTMLElement>();
 const socials = computed(() => props.author?.socials?.filter((item) => item.url) ?? []);
 
 /** 统计数字滚动：从 0 起始，避免 SSR 直接渲染终值造成的跳变 */
@@ -18,11 +17,8 @@ const metrics = computed(() => [
   { key: 'views' as const, label: '访问', value: props.stats?.views ?? 0 },
 ]);
 
-let cleanup: Array<() => void> = [];
-
 onMounted(() => {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const { $gsap } = useNuxtApp() as unknown as { $gsap: typeof import('gsap').gsap };
 
   if (reduced) {
     Object.assign(displayed, {
@@ -33,7 +29,9 @@ onMounted(() => {
     return;
   }
 
-  // 入场：头像 → 昵称 → 分隔线 → 个签 → 统计 → 社交 → 下滑提示
+  const { $gsap } = useNuxtApp() as unknown as { $gsap: typeof import('gsap').gsap };
+
+  // 分级入场：头像 → 昵称 → 分隔线 → 个签 → 统计 → 社交 → 下滑提示
   const timeline = $gsap.timeline({ defaults: { ease: 'power3.out' } });
 
   timeline
@@ -57,36 +55,6 @@ onMounted(() => {
       0.35,
     );
   }
-
-  // 视差只给背景云层与粒子，文字内容保持静止，避免阅读时上下晃动
-  const cloudX = $gsap.quickTo('.hero-clouds', 'x', { duration: 1.2, ease: 'power2.out' });
-  const cloudY = $gsap.quickTo('.hero-clouds', 'y', { duration: 1.2, ease: 'power2.out' });
-
-  const handleMouse = (event: MouseEvent): void => {
-    const offsetX = event.clientX / (window.innerWidth || 1) - 0.5;
-    const offsetY = event.clientY / (window.innerHeight || 1) - 0.5;
-    cloudX(offsetX * -40);
-    cloudY(offsetY * -24);
-  };
-
-  root.value?.addEventListener('mousemove', handleMouse);
-  cleanup.push(() => root.value?.removeEventListener('mousemove', handleMouse));
-
-  const cloudScroll = $gsap.to('.hero-clouds', {
-    yPercent: 14,
-    ease: 'none',
-    scrollTrigger: { trigger: root.value, start: 'top top', end: 'bottom top', scrub: true },
-  });
-
-  cleanup.push(() => {
-    cloudScroll.scrollTrigger?.kill();
-    cloudScroll.kill();
-  });
-});
-
-onBeforeUnmount(() => {
-  cleanup.forEach((fn) => fn());
-  cleanup = [];
 });
 
 function scrollToContent(): void {
@@ -95,10 +63,7 @@ function scrollToContent(): void {
 </script>
 
 <template>
-  <section
-    ref="root"
-    class="hero-root relative flex min-h-[100svh] items-center justify-center overflow-hidden px-4 pb-24 pt-24"
-  >
+  <section class="hero-root relative flex min-h-[100svh] items-center justify-center overflow-hidden px-4 pb-24 pt-24">
     <div class="hero-sky absolute inset-0" />
 
     <div class="hero-clouds absolute inset-0">
