@@ -320,6 +320,7 @@ db.exec('PRAGMA journal_mode = WAL;');</code></pre>
 
   const site = {
     name: 'LanYun',
+    banner: '/background.webp',
     title: '蓝云博客',
     logo: '/logo.svg',
     favicon: '/favicon.ico',

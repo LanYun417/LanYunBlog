@@ -9,6 +9,7 @@ const form = reactive<SiteSettings>({
   name: '',
   title: '',
   logo: '',
+  banner: '',
   favicon: '',
   keywords: '',
   description: '',
@@ -30,6 +31,7 @@ watch(
 const saving = ref(false);
 const logoInput = ref<HTMLInputElement>();
 const faviconInput = ref<HTMLInputElement>();
+const bannerInput = ref<HTMLInputElement>();
 const uploading = ref<'logo' | 'favicon' | null>(null);
 
 async function upload(type: 'logo' | 'favicon', event: Event): Promise<void> {
@@ -180,6 +182,22 @@ async function save(): Promise<void> {
             class="hidden"
             @change="upload('favicon', $event)"
           />
+        </div>
+
+        <div class="admin-card px-5 py-5">
+          <p class="mb-4 text-[13.5px] font-medium text-slate-700">首页横幅背景</p>
+          <div class="overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+            <img v-if="form.banner" :src="form.banner" alt="横幅预览" class="h-24 w-full object-cover" />
+            <div v-else class="flex h-24 items-center justify-center text-[12.5px] text-slate-400">
+              未设置，使用默认渐变
+            </div>
+          </div>
+          <div class="mt-3 flex items-center gap-2">
+            <ElButton :loading="uploading === 'banner'" @click="bannerInput?.click()">上传新背景</ElButton>
+            <ElButton v-if="form.banner" text class="!text-red-500" @click="form.banner = ''">恢复默认</ElButton>
+          </div>
+          <ElInput v-model="form.banner" size="small" placeholder="/background.webp" class="!mt-2" />
+          <input ref="bannerInput" type="file" accept="image/*" class="hidden" @change="upload('banner', $event)" />
         </div>
 
         <div class="admin-card px-5 py-5">

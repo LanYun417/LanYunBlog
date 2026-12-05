@@ -93,6 +93,8 @@ export interface StoredFile {
 export interface SiteSettings {
   name: string;
   title: string;
+  /** 首页横幅背景图，留空时回落到渐变 */
+  banner: string;
   logo: string;
   favicon: string;
   keywords: string;

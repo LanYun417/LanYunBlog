@@ -8,6 +8,7 @@ interface SettingsInput {
 const SITE_TEXT_FIELDS: Array<keyof SiteSettings> = [
   'name',
   'title',
+  'banner',
   'logo',
   'favicon',
   'keywords',

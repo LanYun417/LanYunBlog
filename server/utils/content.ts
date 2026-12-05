@@ -18,6 +18,7 @@ import type {
 const DEFAULT_SITE: SiteSettings = {
   name: 'lyblog',
   title: 'lyblog',
+  banner: '/background.webp',
   logo: '',
   favicon: '/favicon.ico',
   keywords: '',

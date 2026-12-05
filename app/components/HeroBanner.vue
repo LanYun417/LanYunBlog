@@ -4,56 +4,75 @@ import type { AuthorSettings, SiteStats } from '#shared/types/blog';
 const props = defineProps<{
   author?: AuthorSettings;
   stats?: SiteStats;
+  banner?: string;
 }>();
 
 const socials = computed(() => props.author?.socials?.filter((item) => item.url) ?? []);
 
-/** 统计数字滚动：从 0 起始，避免 SSR 直接渲染终值造成的跳变 */
-const displayed = reactive({ articles: 0, categories: 0, views: 0 });
-
+/** 统计数字：默认即真实值（SSR 与补间失败都正确），GSAP 只负责从 0 的过渡 */
 const metrics = computed(() => [
   { key: 'articles' as const, label: '文章', value: props.stats?.articles ?? 0 },
   { key: 'categories' as const, label: '分类', value: props.stats?.categories ?? 0 },
   { key: 'views' as const, label: '访问', value: props.stats?.views ?? 0 },
 ]);
 
+const displayed = reactive({
+  articles: props.stats?.articles ?? 0,
+  categories: props.stats?.categories ?? 0,
+  views: props.stats?.views ?? 0,
+});
+
+watch(
+  metrics,
+  (items) =>
+    Object.assign(displayed, {
+      articles: items[0]?.value ?? 0,
+      categories: items[1]?.value ?? 0,
+      views: items[2]?.value ?? 0,
+    }),
+  { immediate: true },
+);
+
+/** 背景图加载失败时回落到渐变，不让横幅变白板 */
+const bannerFailed = ref(false);
+watch(
+  () => props.banner,
+  () => {
+    bannerFailed.value = false;
+  },
+);
+
 onMounted(() => {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) return;
 
-  if (reduced) {
-    Object.assign(displayed, {
-      articles: props.stats?.articles ?? 0,
-      categories: props.stats?.categories ?? 0,
-      views: props.stats?.views ?? 0,
-    });
-    return;
-  }
+  try {
+    const { $gsap } = useNuxtApp() as unknown as { $gsap: typeof import('gsap').gsap };
 
-  const { $gsap } = useNuxtApp() as unknown as { $gsap: typeof import('gsap').gsap };
+    // 分级入场：头像 → 昵称 → 分隔线 → 个签 → 统计 → 社交 → 下滑提示
+    const timeline = $gsap.timeline({ defaults: { ease: 'power3.out' } });
 
-  // 分级入场：头像 → 昵称 → 分隔线 → 个签 → 统计 → 社交 → 下滑提示
-  const timeline = $gsap.timeline({ defaults: { ease: 'power3.out' } });
+    timeline
+      .from('.hero-avatar', { autoAlpha: 0, scale: 0.72, duration: 0.9 })
+      .from('.hero-name', { autoAlpha: 0, y: 28, duration: 0.75 }, '-=0.45')
+      .from('.hero-divider', { scaleX: 0, duration: 0.6 }, '-=0.4')
+      .from('.hero-bio', { autoAlpha: 0, y: 16, duration: 0.65 }, '-=0.45')
+      .from('.hero-stat', { autoAlpha: 0, y: 20, stagger: 0.09, duration: 0.6 }, '-=0.35')
+      .from('.hero-social', { autoAlpha: 0, y: 14, stagger: 0.06, duration: 0.5 }, '-=0.3')
+      .from('.hero-hint', { autoAlpha: 0, duration: 0.4 }, '-=0.2');
 
-  timeline
-    .from('.hero-avatar', { autoAlpha: 0, scale: 0.72, duration: 0.9 })
-    .from('.hero-name', { autoAlpha: 0, y: 28, duration: 0.75 }, '-=0.45')
-    .from('.hero-divider', { scaleX: 0, duration: 0.6 }, '-=0.4')
-    .from('.hero-bio', { autoAlpha: 0, y: 16, duration: 0.65 }, '-=0.45')
-    .from('.hero-stat', { autoAlpha: 0, y: 20, stagger: 0.09, duration: 0.6 }, '-=0.35')
-    .from('.hero-social', { autoAlpha: 0, y: 14, stagger: 0.06, duration: 0.5 }, '-=0.3')
-    .from('.hero-hint', { autoAlpha: 0, duration: 0.4 }, '-=0.2');
-
-  for (const item of metrics.value) {
-    timeline.to(
-      displayed,
-      {
-        [item.key]: item.value,
-        duration: 1.4,
-        ease: 'power2.out',
-        snap: { [item.key]: 1 },
-      },
-      0.35,
-    );
+    // 数字从 0 滚到真实值，终值在补间里只作为目标
+    for (const item of metrics.value) {
+      if (!item.value) continue;
+      timeline.fromTo(
+        displayed,
+        { [item.key]: 0 },
+        { [item.key]: item.value, duration: 1.4, ease: 'power2.out', snap: { [item.key]: 1 } },
+        0.35,
+      );
+    }
+  } catch {
+    // GSAP 不可用时不阻塞内容：数字保持真实值
   }
 });
 
@@ -64,13 +83,17 @@ function scrollToContent(): void {
 
 <template>
   <section class="hero-root relative flex min-h-[100svh] items-center justify-center overflow-hidden px-4 pb-24 pt-24">
+    <!-- 底层渐变：未设置横幅或图片失败时的兜底 -->
     <div class="hero-sky absolute inset-0" />
 
-    <div class="hero-clouds absolute inset-0">
-      <span class="hero-cloud hero-cloud--a" />
-      <span class="hero-cloud hero-cloud--b" />
-      <span class="hero-cloud hero-cloud--c" />
-    </div>
+    <!-- 横幅背景图（后台可更换），失败时保持渐变 -->
+    <img
+      v-if="banner && !bannerFailed"
+      :src="banner"
+      alt="横幅背景"
+      class="absolute inset-0 h-full w-full object-cover"
+      @error="bannerFailed = true"
+    />
 
     <HeroParticles />
 

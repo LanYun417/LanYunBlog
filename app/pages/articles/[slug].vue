@@ -11,6 +11,7 @@ const route = useRoute();
 const slug = computed(() => String(route.params.slug));
 
 const { data, error } = await useFetch<DetailResponse>(() => `/api/public/articles/${slug.value}`);
+const { data: siteData } = await useSiteContext();
 
 if (error.value) {
   throw createError({ statusCode: 404, statusMessage: '文章不存在', fatal: true });
@@ -107,6 +108,12 @@ const metrics = computed(() => [
     <header class="relative overflow-hidden pb-12 pt-24 sm:pb-16 sm:pt-28">
       <div class="absolute inset-0">
         <img v-if="article.cover" :src="article.cover" alt="" class="h-full w-full scale-110 object-cover blur-2xl" />
+        <img
+          v-else-if="siteData?.site.banner"
+          :src="siteData.site.banner"
+          alt=""
+          class="h-full w-full scale-110 object-cover blur-2xl"
+        />
         <div v-else class="h-full w-full bg-gradient-to-br from-blue-600 to-sky-400" />
         <div class="absolute inset-0 bg-gradient-to-b from-slate-900/75 via-slate-900/65 to-[#f5f6f8]" />
       </div>
