@@ -36,6 +36,7 @@ async function uploadAvatar(event: Event): Promise<void> {
   try {
     const payload = new FormData();
     payload.append('file', file);
+    payload.append('purpose', 'avatar');
     const result = await $fetch<{ file: { url: string } }>('/api/admin/upload', { method: 'POST', body: payload });
     form.avatar = result.file.url;
   } catch {

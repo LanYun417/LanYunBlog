@@ -8,8 +8,12 @@ export default defineEventHandler(async (event) => {
   const uploads = parts.filter((part) => part.filename && part.data?.length);
   if (!uploads.length) throw createError({ statusCode: 400, statusMessage: '没有收到文件' });
 
+  // 用途决定落盘目录（头像/封面/正文图/站点/友链/相册/通用），缺省按通用处理
+  const purposeField = parts.find((part) => !part.filename && part.name === 'purpose');
+  const purpose = normalizePurpose(purposeField?.data?.toString());
+
   const files = await Promise.all(
-    uploads.map((part) => saveUpload({ filename: part.filename, type: part.type, data: part.data })),
+    uploads.map((part) => saveUpload({ filename: part.filename, type: part.type, data: part.data }, purpose)),
   );
 
   return { files, file: files[0] };

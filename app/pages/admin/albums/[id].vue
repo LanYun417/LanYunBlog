@@ -37,6 +37,7 @@ async function uploadFiles(event: Event): Promise<void> {
     for (const file of files) {
       const payload = new FormData();
       payload.append('file', file);
+      payload.append('purpose', 'album');
       const uploaded = await $fetch<{ file: { url: string } }>('/api/admin/upload', { method: 'POST', body: payload });
       await $fetch('/api/admin/photos', {
         method: 'POST',

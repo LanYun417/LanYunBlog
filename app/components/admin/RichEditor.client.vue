@@ -119,6 +119,7 @@ async function onFileChange(event: Event): Promise<void> {
   try {
     const payload = new FormData();
     payload.append('file', file);
+    payload.append('purpose', 'content');
     const result = await $fetch<{ file: { url: string; duplicated?: boolean } }>('/api/admin/upload', {
       method: 'POST',
       body: payload,

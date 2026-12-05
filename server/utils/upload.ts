@@ -57,14 +57,30 @@ async function toWebP(data: Buffer): Promise<{ buffer: Buffer } | null> {
 }
 
 /**
- * 保存上传文件：按年/月分目录，文件名取内容哈希（秒传去重）。
+ * 上传用途目录：同内容哈希命名 + 用途分目录，
+ * 形如 uploads/avatar/{sha1}.webp，不再带年月层（分类本身就是第一层）。
+ */
+export const UPLOAD_PURPOSES = ['avatar', 'cover', 'content', 'site', 'link', 'album', 'file'] as const;
+
+export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
+
+const DEFAULT_PURPOSE: UploadPurpose = 'file';
+
+/** 从请求值解析用途，非法值落回默认用途（文件管理） */
+export function normalizePurpose(value: unknown): UploadPurpose {
+  const text = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return (UPLOAD_PURPOSES as readonly string[]).includes(text) ? (text as UploadPurpose) : DEFAULT_PURPOSE;
+}
+
+/**
+ * 保存上传文件：按用途分目录，文件名取内容哈希（秒传去重）。
  * 只允许白名单扩展名，且大小受 MAX_SIZE 限制，避免上传可执行脚本。
  * 位图统一转成 WebP，减少体积并统一格式。
  *
  * 同内容二次上传时文件已存在：跳过写盘并按已有记录直接返回（duplicated），
  * files.path 有唯一约束，天然适合按内容寻址。
  */
-export async function saveUpload(input: UploadInput): Promise<StoredFile> {
+export async function saveUpload(input: UploadInput, purpose: UploadPurpose = DEFAULT_PURPOSE): Promise<StoredFile> {
   if (!input.data?.length) {
     throw createError({ statusCode: 400, statusMessage: '文件内容为空' });
   }
@@ -87,12 +103,10 @@ export async function saveUpload(input: UploadInput): Promise<StoredFile> {
 
   // 内容哈希命名：同一份文件（转换结果一致）永远落在同一路径
   const hash = createHash('sha1').update(payload).digest('hex');
-  const now = new Date();
-  const folder = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
   const fileName = `${hash}.${storedExtension}`;
-  const dir = join(useUploadDir(), folder);
+  const dir = join(useUploadDir(), purpose);
   const absolute = join(dir, fileName);
-  const relative = `${folder}/${fileName}`;
+  const relative = `${purpose}/${fileName}`;
   const url = `/uploads/${relative}`;
 
   const db = useDb();

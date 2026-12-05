@@ -33,6 +33,7 @@ async function uploadCover(event: Event): Promise<void> {
   try {
     const payload = new FormData();
     payload.append('file', file);
+    payload.append('purpose', 'album');
     const result = await $fetch<{ file: { url: string } }>('/api/admin/upload', { method: 'POST', body: payload });
     form.cover = result.file.url;
   } catch {

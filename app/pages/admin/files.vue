@@ -42,6 +42,7 @@ async function upload(event: Event): Promise<void> {
     for (const file of files) {
       const payload = new FormData();
       payload.append('file', file);
+      payload.append('purpose', 'file');
       await $fetch('/api/admin/upload', { method: 'POST', body: payload });
     }
     ElMessage.success(`已上传 ${files.length} 个文件`);
