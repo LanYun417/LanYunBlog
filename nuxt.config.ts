@@ -1,5 +1,6 @@
 // 显式引入而非依赖全局自动导入：IDE 常把 nuxt.config.ts 归到 server 项目，
 // 那里只有 Nitro 的 defineNitroConfig，会误报「找不到 defineNuxtConfig」
+import { resolve } from 'pathe';
 import { defineNuxtConfig } from 'nuxt/config';
 
 export default defineNuxtConfig({
@@ -42,6 +43,16 @@ export default defineNuxtConfig({
         { rel: 'sitemap', type: 'application/xml', href: '/sitemap.xml' },
       ],
     },
+  },
+
+  /*
+   * @nuxt/image 的 IPX 优化器按「根目录 + URL 路径」查找文件。
+   * 上传文件落在 data/uploads/（不在 public 里），而页面引用的 URL 是
+   * /uploads/xxx，因此把 data/ 加为 IPX 的第二个文件根——
+   * 否则 UAvatar/NuxtImg 渲染上传图时 IPX 全部 404，图片裂。
+   */
+  image: {
+    dirs: [resolve(__dirname, 'data')],
   },
 
   runtimeConfig: {
