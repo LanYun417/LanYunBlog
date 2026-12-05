@@ -295,17 +295,17 @@ function toggleSidebar(): void {
           </div>
 
           <div
-            class="flex h-[42px] items-center gap-2 border-b border-[var(--el-border-color-lighter)] bg-[var(--el-bg-color)] px-2 sm:px-3"
+            class="flex h-[35px] items-center gap-2 border-b border-[var(--el-border-color-lighter)] bg-[var(--el-bg-color)] px-2 sm:px-3"
           >
-            <div class="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
+            <div class="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
               <div
                 v-for="tab in tabs"
                 :key="tab.path"
-                class="admin-tab group flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-[13px] shadow-[var(--el-box-shadow-lighter)] transition-colors"
+                class="admin-tab group flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[12px] shadow-[var(--el-box-shadow-lighter)] transition-colors"
                 :class="
                   route.path === tab.path
-                    ? 'border-[var(--el-color-primary)] bg-[var(--el-color-primary)] font-medium text-white'
-                    : 'border-[var(--el-border-color-lighter)] bg-[var(--el-fill-color-light)] text-[var(--el-text-color-regular)] hover:border-[var(--el-color-primary-light-5)] hover:text-[var(--el-color-primary)]'
+                    ? 'border-[var(--el-color-primary)] bg-[var(--el-color-primary)] font-medium text-white hover:bg-[var(--el-color-primary-light-3)]'
+                    : 'border-[var(--el-color-info-light-8)] bg-[var(--el-color-info-light-9)] text-[var(--el-color-info)] hover:border-[var(--el-color-primary-light-5)] hover:text-[var(--el-color-primary)]'
                 "
                 @click="navigateTo(tab.path)"
                 @contextmenu.prevent="openTabMenu($event, tab.path)"
@@ -313,7 +313,7 @@ function toggleSidebar(): void {
                 <span class="max-w-[120px] truncate">{{ tab.title }}</span>
                 <span
                   v-if="tab.path !== '/admin'"
-                  class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-colors"
+                  class="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full transition-colors"
                   :class="
                     route.path === tab.path
                       ? 'text-white/70 hover:bg-white/20 hover:text-white'
@@ -323,7 +323,7 @@ function toggleSidebar(): void {
                   aria-label="关闭标签"
                   @click.stop="closeTab(tab.path)"
                 >
-                  <UIcon name="i-lucide-x" class="h-3 w-3" />
+                  <UIcon name="i-lucide-x" class="h-3.5 w-3.5" />
                 </span>
               </div>
             </div>
