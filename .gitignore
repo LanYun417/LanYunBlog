@@ -1,0 +1,29 @@
+# Nuxt dev/build outputs
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+
+# Node dependencies
+node_modules
+
+# 运行期数据：SQLite 数据库与本地上传文件（需自行备份，不入库）
+/data
+
+# Logs
+logs
+*.log
+
+# Misc
+.DS_Store
+.fleet
+.idea
+.vscode
+.workbuddy
+
+# Local env files
+.env
+.env.*
+!.env.example

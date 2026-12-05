@@ -1,0 +1,8 @@
+allowBuilds:
+  esbuild: true
+  vue-demi: true
+
+# typescript-eslint 尚不支持 TypeScript 7，全仓统一锁到 6.0.3。
+# 原因见 docs/standards.md 附录 B；工具链支持后移除本条并升级。
+overrides:
+  typescript: 6.0.3
