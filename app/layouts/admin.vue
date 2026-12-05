@@ -299,20 +299,24 @@ function toggleSidebar(): void {
               <div
                 v-for="tab in tabs"
                 :key="tab.path"
-                class="admin-tab group flex h-[28px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] transition-colors"
+                class="admin-tab group flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-[13px] shadow-[var(--el-box-shadow-lighter)] transition-colors"
                 :class="
                   route.path === tab.path
-                    ? 'border-[var(--el-color-primary)] bg-[var(--el-color-primary-light-9)] font-medium text-[var(--el-color-primary)]'
-                    : 'border-[var(--el-border-color)] text-[var(--el-text-color-regular)] hover:border-[var(--el-color-primary-light-5)] hover:text-[var(--el-color-primary)]'
+                    ? 'border-[var(--el-color-primary)] bg-[var(--el-color-primary)] font-medium text-white'
+                    : 'border-[var(--el-border-color-lighter)] bg-[var(--el-fill-color-light)] text-[var(--el-text-color-regular)] hover:border-[var(--el-color-primary-light-5)] hover:text-[var(--el-color-primary)]'
                 "
                 @click="navigateTo(tab.path)"
                 @contextmenu.prevent="openTabMenu($event, tab.path)"
               >
-                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-60" aria-hidden="true" />
                 <span class="max-w-[120px] truncate">{{ tab.title }}</span>
                 <span
                   v-if="tab.path !== '/admin'"
-                  class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[var(--el-text-color-placeholder)] transition-colors hover:bg-[var(--el-fill-color-dark)] hover:text-[var(--el-color-primary)]"
+                  class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-colors"
+                  :class="
+                    route.path === tab.path
+                      ? 'text-white/70 hover:bg-white/20 hover:text-white'
+                      : 'text-[var(--el-text-color-placeholder)] hover:bg-[var(--el-fill-color-dark)] hover:text-[var(--el-color-primary)]'
+                  "
                   role="button"
                   aria-label="关闭标签"
                   @click.stop="closeTab(tab.path)"
