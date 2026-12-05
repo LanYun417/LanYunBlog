@@ -2,7 +2,7 @@
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
 
 const route = useRoute();
-const { tabs, addTab, closeTab } = useAdminTabs();
+const { tabs, addTab, closeTab, closeOthers, closeSide } = useAdminTabs();
 
 /** 后台侧栏的品牌信息跟随站点设置，避免改名后两处不一致 */
 const { data: siteData } = await useFetch<{ site: { name: string; title: string; logo: string } }>('/api/public/site', {
@@ -44,6 +44,10 @@ const menus = [
     ],
   },
   {
+    title: '系统',
+    items: [{ path: '/admin/logs', title: '日志管理', icon: 'i-lucide-scroll-text' }],
+  },
+  {
     title: '站点',
     items: [
       { path: '/admin/links', title: '友链管理', icon: 'i-lucide-link' },
@@ -58,6 +62,18 @@ const activeMenu = computed(() => {
   if (route.path.startsWith('/admin/albums')) return '/admin/albums';
   return route.path;
 });
+
+/** 供标签栏搜索使用的菜单清单，与侧栏同源 */
+const menuItems = computed(() =>
+  menus.flatMap((group) =>
+    group.items.map((item) => ({
+      path: item.path,
+      title: item.title,
+      icon: item.icon,
+      group: group.title,
+    })),
+  ),
+);
 
 const currentTitle = computed(() => (route.meta.title as string) || '仪表盘');
 const currentGroup = computed(() => (route.meta.group as string) || '');
@@ -74,12 +90,6 @@ watch(
 async function logout(): Promise<void> {
   await $fetch('/api/auth/logout', { method: 'POST' });
   await navigateTo('/admin/login');
-}
-
-function closeOthers(): void {
-  for (const tab of [...tabs.value]) {
-    if (tab.path !== route.path && tab.path !== '/admin') closeTab(tab.path);
-  }
 }
 
 /** 标签页右键菜单状态 */
@@ -99,9 +109,12 @@ function closeFromMenu(path: string): void {
 }
 
 function closeOthersFromMenu(path: string): void {
-  for (const tab of [...tabs.value]) {
-    if (tab.path !== path && tab.path !== '/admin') closeTab(tab.path);
-  }
+  closeOthers(path);
+  closeTabMenu();
+}
+
+function closeSideFromMenu(path: string, side: 'left' | 'right'): void {
+  closeSide(path, side);
   closeTabMenu();
 }
 
@@ -112,6 +125,19 @@ function closeAll(): void {
   closeTabMenu();
   if (route.path !== '/admin') void navigateTo('/admin');
 }
+
+/** 右键目标标签左侧/右侧是否还有可关闭的标签 */
+const hasLeftTabs = computed(() => {
+  if (!tabMenu.value) return false;
+  const index = tabs.value.findIndex((tab) => tab.path === tabMenu.value?.path);
+  return tabs.value.some((tab, i) => i < index && tab.path !== '/admin');
+});
+
+const hasRightTabs = computed(() => {
+  if (!tabMenu.value) return false;
+  const index = tabs.value.findIndex((tab) => tab.path === tabMenu.value?.path);
+  return tabs.value.some((tab, i) => i > index && tab.path !== '/admin');
+});
 
 // 点击任意处或按 Esc 收起右键菜单
 useEventListener(window, 'click', closeTabMenu);
@@ -232,6 +258,7 @@ function toggleSidebar(): void {
             </div>
 
             <div class="flex shrink-0 items-center gap-1 sm:gap-2">
+              <AdminThemeToggle />
               <ElTooltip content="访问站点" placement="bottom">
                 <ElButton
                   text
@@ -266,40 +293,36 @@ function toggleSidebar(): void {
           </div>
 
           <div
-            class="flex h-[42px] items-center gap-2 overflow-x-auto border-b border-[var(--el-border-color-lighter)] bg-[var(--el-bg-color)] px-2 sm:px-3"
+            class="flex h-[42px] items-center gap-2 border-b border-[var(--el-border-color-lighter)] bg-[var(--el-bg-color)] px-2 sm:px-3"
           >
-            <div
-              v-for="tab in tabs"
-              :key="tab.path"
-              class="admin-tab group flex h-[28px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] transition-colors"
-              :class="
-                route.path === tab.path
-                  ? 'border-[var(--el-color-primary)] bg-[var(--el-color-primary-light-9)] font-medium text-[var(--el-color-primary)]'
-                  : 'border-[var(--el-border-color)] text-[var(--el-text-color-regular)] hover:border-[var(--el-color-primary-light-5)] hover:text-[var(--el-color-primary)]'
-              "
-              @click="navigateTo(tab.path)"
-              @contextmenu.prevent="openTabMenu($event, tab.path)"
-            >
-              <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-60" aria-hidden="true" />
-              <span class="max-w-[120px] truncate">{{ tab.title }}</span>
-              <span
-                v-if="tab.path !== '/admin'"
-                class="flex h-4 w-4 items-center justify-center rounded-full opacity-0 transition-opacity hover:bg-[var(--el-fill-color-dark)] group-hover:opacity-100"
-                role="button"
-                aria-label="关闭标签"
-                @click.stop="closeTab(tab.path)"
+            <div class="min-w-0 flex-1 overflow-x-auto">
+              <div
+                v-for="tab in tabs"
+                :key="tab.path"
+                class="admin-tab group flex h-[28px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] transition-colors"
+                :class="
+                  route.path === tab.path
+                    ? 'border-[var(--el-color-primary)] bg-[var(--el-color-primary-light-9)] font-medium text-[var(--el-color-primary)]'
+                    : 'border-[var(--el-border-color)] text-[var(--el-text-color-regular)] hover:border-[var(--el-color-primary-light-5)] hover:text-[var(--el-color-primary)]'
+                "
+                @click="navigateTo(tab.path)"
+                @contextmenu.prevent="openTabMenu($event, tab.path)"
               >
-                <UIcon name="i-lucide-x" class="h-3 w-3" />
-              </span>
+                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-60" aria-hidden="true" />
+                <span class="max-w-[120px] truncate">{{ tab.title }}</span>
+                <span
+                  v-if="tab.path !== '/admin'"
+                  class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[var(--el-text-color-placeholder)] transition-colors hover:bg-[var(--el-fill-color-dark)] hover:text-[var(--el-color-primary)]"
+                  role="button"
+                  aria-label="关闭标签"
+                  @click.stop="closeTab(tab.path)"
+                >
+                  <UIcon name="i-lucide-x" class="h-3 w-3" />
+                </span>
+              </div>
             </div>
 
-            <ElButton
-              text
-              size="small"
-              class="!ml-auto !hidden !h-7 !shrink-0 !text-[12px] !text-[var(--el-text-color-placeholder)] sm:!inline-flex"
-              @click="closeOthers"
-              >关闭其他</ElButton
-            >
+            <AdminMenuSearch :items="menuItems" />
           </div>
         </header>
 
@@ -330,6 +353,27 @@ function toggleSidebar(): void {
               @click="closeAll"
             >
               <UIcon name="i-lucide-trash-2" class="h-3.5 w-3.5" />关闭全部
+            </button>
+            <div
+              v-if="hasLeftTabs || hasRightTabs"
+              class="my-1 h-px bg-[var(--el-border-color-lighter)]"
+              aria-hidden="true"
+            />
+            <button
+              v-if="hasLeftTabs"
+              type="button"
+              class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-[var(--el-text-color-regular)] transition-colors hover:bg-[var(--el-fill-color-light)] hover:text-[var(--el-color-primary)]"
+              @click="closeSideFromMenu(tabMenu.path, 'left')"
+            >
+              <UIcon name="i-lucide-arrow-left" class="h-3.5 w-3.5" />关闭左侧
+            </button>
+            <button
+              v-if="hasRightTabs"
+              type="button"
+              class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-[var(--el-text-color-regular)] transition-colors hover:bg-[var(--el-fill-color-light)] hover:text-[var(--el-color-primary)]"
+              @click="closeSideFromMenu(tabMenu.path, 'right')"
+            >
+              <UIcon name="i-lucide-arrow-right" class="h-3.5 w-3.5" />关闭右侧
             </button>
           </div>
         </Teleport>

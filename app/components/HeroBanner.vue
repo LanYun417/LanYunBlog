@@ -82,7 +82,7 @@ function scrollToContent(): void {
 </script>
 
 <template>
-  <section class="hero-root relative flex min-h-[100svh] items-center justify-center overflow-hidden px-4 pb-24 pt-24">
+  <section class="hero-root relative flex h-[100vh] h-[100dvh] items-center justify-center overflow-hidden px-4 pt-24">
     <!-- 底层渐变：未设置横幅或图片失败时的兜底 -->
     <div class="hero-sky absolute inset-0" />
 
@@ -91,7 +91,7 @@ function scrollToContent(): void {
       v-if="banner && !bannerFailed"
       :src="banner"
       alt="横幅背景"
-      class="absolute inset-0 h-full w-full object-cover"
+      class="hero-banner-img absolute inset-0 h-full w-full object-cover"
       @error="bannerFailed = true"
     />
 
@@ -100,14 +100,12 @@ function scrollToContent(): void {
     <div class="hero-glow absolute inset-x-0 bottom-0 h-1/2" />
 
     <div class="hero-inner relative z-10 flex flex-col items-center text-center">
-      <div class="hero-avatar rounded-full bg-white/15 p-1.5 backdrop-blur-sm">
-        <UAvatar
-          :src="author?.avatar"
-          :alt="author?.nickname"
-          :text="author?.nickname?.slice(0, 1)"
-          class="h-24 w-24 text-3xl ring-2 ring-white/70 transition-transform duration-500 hover:scale-105"
-        />
-      </div>
+      <UAvatar
+        :src="author?.avatar"
+        :alt="author?.nickname"
+        :text="author?.nickname?.slice(0, 1)"
+        class="hero-avatar h-24 w-24 text-3xl ring-[3px] ring-white/85 shadow-[0_10px_36px_rgba(13,38,76,0.35)] transition-transform duration-500 hover:scale-105"
+      />
 
       <h1
         class="hero-name mt-6 text-[34px] font-semibold tracking-tight text-white drop-shadow-[0_2px_18px_rgba(13,38,76,0.35)] sm:text-[46px]"

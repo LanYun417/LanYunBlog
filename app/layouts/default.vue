@@ -26,7 +26,7 @@ useHead(head);
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-[#f5f6f8]">
+  <div class="flex min-h-screen flex-col bg-[var(--ly-page-bg)]">
     <SiteHeader :site="site" :categories="data?.categories ?? []" />
     <main class="flex-1">
       <slot />

@@ -35,9 +35,22 @@ export function useAdminTabs() {
     tabs.value = tabs.value.filter((tab) => tab.path === path || tab.path === '/admin');
   }
 
+  /** 关闭左侧 / 右侧标签 */
+  function closeSide(path: string, side: 'left' | 'right'): void {
+    const index = tabs.value.findIndex((tab) => tab.path === path);
+    if (index === -1) return;
+    const keep = tabs.value.filter((tab, i) =>
+      side === 'left' ? i >= index || tab.path === '/admin' : i <= index || tab.path === '/admin',
+    );
+    tabs.value = keep;
+    if (!keep.some((tab) => tab.path === route.path)) {
+      void router.push(path);
+    }
+  }
+
   function reset(): void {
     tabs.value = [];
   }
 
-  return { tabs, addTab, closeTab, closeOthers, reset, locale: zhCn };
+  return { tabs, addTab, closeTab, closeOthers, closeSide, reset, locale: zhCn };
 }

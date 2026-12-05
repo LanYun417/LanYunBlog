@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { CHART_COLORS, GRID_STYLE, axisStyle, readChartTheme, tooltipStyle } from '~/utils/chart';
+
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '仪表盘' });
 
 interface DashboardData {
@@ -20,6 +22,9 @@ interface DashboardData {
 }
 
 const { data } = await useFetch<DashboardData>('/api/admin/stats');
+
+const { isDark } = useTheme();
+const chartTheme = computed(() => readChartTheme(isDark.value));
 
 const cards = computed(() => [
   {
@@ -52,8 +57,42 @@ const cards = computed(() => [
   },
 ]);
 
-const trendMax = computed(() => Math.max(1, ...(data.value?.trend ?? []).map((item) => item.count)));
 const trend = computed(() => data.value?.trend ?? []);
+
+/** 文章产出趋势（ECharts 柱状图） */
+const trendOption = computed(() => ({
+  color: CHART_COLORS,
+  grid: GRID_STYLE,
+  tooltip: { trigger: 'axis', ...tooltipStyle(chartTheme.value) },
+  xAxis: {
+    type: 'category',
+    data: trend.value.map((item) => item.month.slice(2)),
+    ...axisStyle(chartTheme.value, false),
+  },
+  yAxis: { type: 'value', ...axisStyle(chartTheme.value) },
+  series: [
+    {
+      name: '文章数',
+      type: 'bar',
+      barWidth: 26,
+      itemStyle: {
+        borderRadius: [6, 6, 0, 0],
+        color: {
+          type: 'linear',
+          x: 0,
+          y: 0,
+          x2: 0,
+          y2: 1,
+          colorStops: [
+            { offset: 0, color: '#409eff' },
+            { offset: 1, color: 'rgba(64,158,255,0.35)' },
+          ],
+        },
+      },
+      data: trend.value.map((item) => item.count),
+    },
+  ],
+}));
 
 const toneClass: Record<string, string> = {
   blue: 'bg-blue-50 text-blue-600',
@@ -101,18 +140,12 @@ const toneClass: Record<string, string> = {
           <span class="text-[12px] text-slate-400">按发布月份统计</span>
         </div>
 
-        <div v-if="trend.length" class="flex h-44 items-end gap-3">
-          <div v-for="item in trend" :key="item.month" class="group flex flex-1 flex-col items-center gap-2">
-            <span class="text-[11px] text-slate-400 opacity-0 transition-opacity group-hover:opacity-100">{{
-              item.count
-            }}</span>
-            <div
-              class="w-full max-w-[38px] rounded-t-md bg-gradient-to-t from-blue-500 to-sky-300 transition-all hover:from-blue-600"
-              :style="{ height: `${Math.max(6, (item.count / trendMax) * 130)}px` }"
-            />
-            <span class="text-[11px] text-slate-400">{{ item.month.slice(2) }}</span>
-          </div>
-        </div>
+        <ClientOnly v-if="trend.length">
+          <VChart :option="trendOption" class="!h-[176px] !w-full" autoresize />
+          <template #fallback>
+            <div class="flex h-[176px] items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+          </template>
+        </ClientOnly>
         <ElEmpty v-else description="暂无数据" :image-size="72" />
       </div>
 

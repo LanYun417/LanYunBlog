@@ -1,0 +1,122 @@
+import type { H3Event } from 'h3';
+
+/** 日志类型：请求日志 / 登录日志 / 操作日志 */
+export type LogType = 'request' | 'login' | 'operation';
+
+export interface LogRecord {
+  type: LogType;
+  /** 请求方法，如 GET / POST */
+  method: string;
+  /** 请求路径（含 query） */
+  path: string;
+  /** 状态码 */
+  status: number;
+  /** 耗时（毫秒） */
+  duration: number;
+  ip: string;
+  /** IP 归属地，如「江苏省 南京市」 */
+  location: string;
+  /** 运营商 */
+  isp: string;
+  /** User-Agent */
+  ua: string;
+  /** 操作人标识（登录用户或管理员） */
+  actor: string;
+  /** 动作描述，如「登录成功」「创建文章」 */
+  action: string;
+  /** 附加详情 */
+  detail: string;
+  /** 响应体大小 */
+  size: number;
+}
+
+/** 内网与保留地址不做归属地查询，直接标记 */
+const PRIVATE_PATTERNS = [
+  /^127\./,
+  /^10\./,
+  /^192\.168\./,
+  /^172\.(1[6-9]|2\d|3[01])\./,
+  /^169\.254\./,
+  /^::1$/,
+  /^fc00:/i,
+  /^fe80:/i,
+];
+
+export function isPrivateIp(ip: string): boolean {
+  if (!ip || ip === 'unknown') return true;
+  const normalized = ip.replace(/^::ffff:/i, '');
+  return PRIVATE_PATTERNS.some((pattern) => pattern.test(normalized));
+}
+
+/** 取真实客户端 IP：优先反向代理头 */
+export function getClientIp(event: H3Event): string {
+  const forwarded = getHeader(event, 'x-forwarded-for');
+  const first = forwarded?.split(',')[0]?.trim();
+  if (first) return first;
+  const real = getHeader(event, 'x-real-ip');
+  if (real) return real.trim();
+  return (event.node.req.socket.remoteAddress ?? 'unknown').replace(/^::ffff:/, '');
+}
+
+const IP2REGION_KEY = Symbol.for('lyblog.ip2region');
+
+interface Ip2Holder {
+  lookup: ((ip: string) => { extensions?: { region?: string } } | null) | null;
+  ready: Promise<void> | null;
+}
+
+const holder: Ip2Holder = ((globalThis as Record<symbol, unknown>)[IP2REGION_KEY] as Ip2Holder) ?? {
+  lookup: null,
+  ready: null,
+};
+(globalThis as Record<symbol, unknown>)[IP2REGION_KEY] = holder;
+
+/**
+ * 懒加载 ip2region 查询器。库自带 xdb 数据文件，无需额外下载；
+ * 开发态热更新会反复重建模块，因此挂在 globalThis 上复用连接。
+ */
+async function ensureIp2Region(): Promise<void> {
+  if (holder.lookup) return;
+  if (!holder.ready) {
+    holder.ready = (async () => {
+      try {
+        const { IP2Region } = await import('ip2region/node');
+        const { createRequire } = await import('node:module');
+        const require = createRequire(import.meta.url);
+        const v4Path = require.resolve('ip2region/data/ip2region_v4.xdb');
+        const client = await IP2Region.open({
+          databases: { 4: { path: v4Path, format: 'xdb' } },
+        });
+        holder.lookup = (ip: string) => client.lookup(ip);
+      } catch {
+        // 归属地查询失败不影响日志记录本身
+        holder.lookup = () => null;
+      }
+    })();
+  }
+  await holder.ready;
+}
+
+export interface GeoInfo {
+  location: string;
+  isp: string;
+}
+
+/** 查询 IP 归属地；内网与查不到的地址返回空归属地 */
+export async function lookupLocation(ip: string): Promise<GeoInfo> {
+  if (isPrivateIp(ip)) return { location: '内网地址', isp: '' };
+
+  await ensureIp2Region();
+  const result = holder.lookup?.(ip);
+  const region = result?.extensions?.region;
+  if (!region) return { location: '未知', isp: '' };
+
+  // xdb region 格式：国家|省份|城市|运营商|国家码
+  const [country = '', province = '', city = '', isp = ''] = region.split('|');
+  const parts = [country, province, city].filter(Boolean);
+  const unique = [...new Set(parts)];
+  return {
+    location: unique.length ? unique.join(' ') : '未知',
+    isp: isp && isp !== '0' ? isp : '',
+  };
+}

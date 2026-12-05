@@ -25,6 +25,44 @@ const menuOpen = ref(false);
 const searchOpen = ref(false);
 const keyword = ref('');
 
+/**
+ * 向下滚动隐藏导航、向上滚动重新出现（参考 Lyblog 的 ClientTopNav）。
+ * 顶部附近与展开搜索/菜单时始终显示，避免操作入口被藏起来。
+ */
+const hidden = ref(false);
+
+/** 记录上一次滚动位置，用来判断方向 */
+let lastY = 0;
+
+watch(
+  y,
+  (current) => {
+    // 抖动阈值：小幅滚动不改变状态，避免导航闪来闪去
+    const delta = current - lastY;
+    if (Math.abs(delta) < 8) return;
+    const scrollingDown = delta > 0;
+    lastY = current;
+
+    // 顶部附近始终显示
+    if (current < 80) {
+      hidden.value = false;
+      return;
+    }
+    // 搜索框或移动端菜单展开时始终显示
+    if (searchOpen.value || menuOpen.value) {
+      hidden.value = false;
+      return;
+    }
+    hidden.value = scrollingDown;
+  },
+  { flush: 'post' },
+);
+
+/** 打开搜索或菜单时强制显示 */
+watch([searchOpen, menuOpen], ([search, menu]) => {
+  if (search || menu) hidden.value = false;
+});
+
 /** 只有首页顶部才让导航透明叠在 hero 上，其余页面直接白底 */
 const isHome = computed(() => route.path === '/');
 const transparent = computed(() => isHome.value && y.value < 80 && !menuOpen.value);
@@ -70,12 +108,13 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 
 <template>
   <header
-    class="fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,border-color] duration-300"
-    :class="
+    class="fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,border-color,transform] duration-300"
+    :class="[
       transparent
         ? 'border-b border-white/10 bg-transparent'
-        : 'border-b border-black/5 bg-white/85 shadow-[0_1px_20px_rgba(16,24,40,0.06)] backdrop-blur-xl'
-    "
+        : 'border-b border-black/5 bg-white/85 shadow-[0_1px_20px_rgba(16,24,40,0.06)] backdrop-blur-xl dark:border-white/10 dark:bg-[#151922]/85 dark:shadow-[0_1px_20px_rgba(0,0,0,0.35)]',
+      hidden ? '-translate-y-full' : 'translate-y-0',
+    ]"
   >
     <UContainer class="flex h-16 items-center gap-3">
       <NuxtLink to="/" class="flex shrink-0 items-center gap-2.5" aria-label="返回首页">
@@ -107,6 +146,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
       </nav>
 
       <div class="ml-auto flex items-center gap-1.5">
+        <ThemeToggle />
         <UTooltip text="搜索文章" :kbds="['/']">
           <UButton
             :icon="searchOpen ? 'i-lucide-x' : 'i-lucide-search'"
@@ -144,7 +184,10 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
       leave-active-class="transition duration-150 ease-in"
       leave-to-class="opacity-0 -translate-y-1"
     >
-      <div v-if="searchOpen" class="border-t border-black/5 bg-white/95 backdrop-blur-xl">
+      <div
+        v-if="searchOpen"
+        class="border-t border-black/5 bg-white/95 backdrop-blur-xl dark:border-white/10 dark:bg-[#151922]/95"
+      >
         <UContainer class="py-3">
           <form class="flex items-center gap-2" @submit.prevent="submitSearch">
             <UInput
@@ -178,7 +221,10 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
       leave-active-class="transition duration-150 ease-in"
       leave-to-class="opacity-0 -translate-y-2"
     >
-      <div v-if="menuOpen" class="border-t border-black/5 bg-white/95 backdrop-blur-xl lg:hidden">
+      <div
+        v-if="menuOpen"
+        class="border-t border-black/5 bg-white/95 backdrop-blur-xl dark:border-white/10 dark:bg-[#151922]/95 lg:hidden"
+      >
         <UContainer class="grid grid-cols-2 gap-2 py-4">
           <NuxtLink
             v-for="item in navs"

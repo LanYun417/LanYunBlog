@@ -18,6 +18,55 @@
   --ly-accent: #2f7cf6;
   --ly-accent-soft: rgba(47, 124, 246, 0.08);
   --ly-radius: 14px;
+  --ly-page-bg: #f5f6f8;
+  --ly-page-fg: #16181d;
+  --ly-card-bg: #ffffff;
+  --ly-card-border: #e8eaef;
+  --ly-soft-bg: #f7f8fb;
+}
+
+/* ---------- 夜间模式：客户端与后台共用 ---------- */
+
+html.dark {
+  --ly-page-bg: #0f1115;
+  --ly-page-fg: #e5eaf3;
+  --ly-card-bg: #171a21;
+  --ly-card-border: #262a33;
+  --ly-soft-bg: #1c2029;
+
+  color-scheme: dark;
+
+  /*
+   * 反转 slate 色阶：后台大量使用 text-slate-400/700/800 这类硬编码色阶，
+   * 逐处替换成本高且易漏。Tailwind v4 的色阶本质是 CSS 变量，
+   * 在暗色下整体重映射即可让所有文字/边框自动反色。
+   */
+  --color-slate-50: #1a1d24;
+  --color-slate-100: #1f232b;
+  --color-slate-200: #2a2f39;
+  --color-slate-300: #3d434f;
+  --color-slate-400: #8b93a1;
+  --color-slate-500: #a4acba;
+  --color-slate-600: #c2c9d4;
+  --color-slate-700: #dfe4ec;
+  --color-slate-800: #eef1f6;
+  --color-slate-900: #f8fafc;
+}
+
+html.dark body {
+  background-color: var(--ly-page-bg);
+  color: var(--ly-page-fg);
+}
+
+/* 后台卡片跟随主题 */
+html.dark .admin-card {
+  border-color: var(--ly-card-border);
+  background: var(--ly-card-bg);
+}
+
+/* 客户端自定义的硬编码浅色底改为跟随主题 */
+html.dark .article-body th {
+  background: var(--ly-soft-bg);
 }
 
 html {
@@ -25,9 +74,12 @@ html {
 }
 
 body {
-  background-color: #f5f6f8;
-  color: var(--color-ink-900);
+  background-color: var(--ly-page-bg);
+  color: var(--ly-page-fg);
   -webkit-font-smoothing: antialiased;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
 }
 
 ::selection {
@@ -71,6 +123,15 @@ body {
 .hero-glow {
   pointer-events: none;
   background: linear-gradient(180deg, transparent, rgb(18 42 88 / 28%));
+}
+
+/*
+ * 横幅背景图：参考 Lyblog 的柔和观感——原图以 10% 透明度叠在渐变上，
+ * 这里用轻微模糊 + 渐变压暗达到同样的朦胧效果，同时保留背景图本身的信息量。
+ */
+.hero-banner-img {
+  filter: blur(2px) saturate(1.05);
+  transform: scale(1.04);
 }
 
 /* ---------- 客户端：滚动揭示与页面过渡 ---------- */

@@ -1,3 +1,7 @@
+// 显式引入而非依赖全局自动导入：IDE 常把 nuxt.config.ts 归到 server 项目，
+// 那里只有 Nitro 的 defineNitroConfig，会误报「找不到 defineNuxtConfig」
+import { defineNuxtConfig } from 'nuxt/config';
+
 export default defineNuxtConfig({
   modules: [
     '@nuxt/icon/module',
@@ -17,7 +21,15 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
 
-  css: ['~/assets/css/main.css'],
+  css: ['~/assets/css/main.css', 'element-plus/theme-chalk/dark/css-vars.css'],
+
+  // 全站主题：客户端与后台共用同一份状态，storageKey 固定便于两端共享
+  colorMode: {
+    preference: 'system',
+    fallback: 'light',
+    classSuffix: '',
+    storageKey: 'lyblog-color-mode',
+  },
 
   app: {
     pageTransition: { name: 'page', mode: 'out-in' },
@@ -72,6 +84,14 @@ export default defineNuxtConfig({
   // 后台是纯管理界面，关闭 SSR 让鉴权与表格交互都走客户端，首屏更快也更简单
   routeRules: {
     '/admin/**': { ssr: false },
+  },
+
+  // 按需注册 ECharts 图表与组件，避免把整个 echarts 打进产物
+  echarts: {
+    renderer: 'canvas',
+    charts: ['BarChart', 'LineChart', 'PieChart'],
+    components: ['GridComponent', 'TooltipComponent', 'LegendComponent', 'TitleComponent', 'DatasetComponent'],
+    features: ['LabelLayout', 'UniversalTransition'],
   },
 
   typescript: {

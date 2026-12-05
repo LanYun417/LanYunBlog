@@ -1,0 +1,640 @@
+<script setup lang="ts">
+import { CHART_COLORS, GRID_STYLE, axisStyle, readChartTheme, tooltipStyle } from '~/utils/chart';
+
+definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '日志管理', group: '系统' });
+
+type LogTab = 'request' | 'login' | 'operation';
+
+interface RequestItem {
+  id: number;
+  method: string;
+  path: string;
+  status: number;
+  duration: number;
+  ip: string;
+  location: string;
+  isp: string;
+  ua: string;
+  size: number;
+  time: string;
+}
+
+interface LoginItem {
+  id: number;
+  success: boolean;
+  ip: string;
+  location: string;
+  isp: string;
+  ua: string;
+  reason: string;
+  time: string;
+}
+
+interface OperationItem {
+  id: number;
+  action: string;
+  target: string;
+  method: string;
+  path: string;
+  status: number;
+  ip: string;
+  location: string;
+  isp: string;
+  ua: string;
+  detail: string;
+  time: string;
+}
+
+interface LogStats {
+  requestTotal: number;
+  loginTotal: number;
+  operationTotal: number;
+  todayCount: number;
+  errorCount: number;
+  failedLoginCount: number;
+  uniqueIps: number;
+  trend: Array<{ day: string; count: number }>;
+  topPaths: Array<{ path: string; count: number }>;
+  locations: Array<{ location: string; count: number }>;
+  statuses: Array<{ status: number; count: number }>;
+}
+
+const { isDark } = useTheme();
+const chartTheme = computed(() => readChartTheme(isDark.value));
+
+const activeTab = ref<LogTab>('request');
+const page = ref(1);
+const pageSize = ref(20);
+const total = ref(0);
+const keyword = ref('');
+const ipFilter = ref('');
+const dateRange = ref<[string, string] | null>(null);
+const statusFilter = ref('');
+const successFilter = ref('');
+const requestItems = ref<RequestItem[]>([]);
+const loginItems = ref<LoginItem[]>([]);
+const operationItems = ref<OperationItem[]>([]);
+const statusSummary = ref<Array<{ status: number; count: number }>>([]);
+const actionSummary = ref<Array<{ action: string; count: number }>>([]);
+const averageDuration = ref(0);
+
+const statsLoading = useFetch<LogStats>('/api/admin/logs/stats', {
+  key: 'admin-log-stats',
+  server: false,
+  default: () => null,
+});
+
+/** 组装查询参数，不同标签页关心的筛选条件不一样 */
+const query = computed(() => {
+  const params: Record<string, string | number> = {
+    page: page.value,
+    pageSize: pageSize.value,
+  };
+  if (keyword.value.trim()) params.keyword = keyword.value.trim();
+  if (ipFilter.value.trim()) params.ip = ipFilter.value.trim();
+  if (dateRange.value?.[0]) params.startDate = dateRange.value[0];
+  if (dateRange.value?.[1]) params.endDate = dateRange.value[1];
+  if (activeTab.value === 'request' && statusFilter.value) params.status = statusFilter.value;
+  if (activeTab.value === 'login' && successFilter.value) params.success = successFilter.value;
+  return params;
+});
+
+const { data, refresh } = useFetch<{
+  items: Array<RequestItem | LoginItem | OperationItem>;
+  total: number;
+  statusSummary?: Array<{ status: number; count: number }>;
+  actionSummary?: Array<{ action: string; count: number }>;
+  averageDuration?: number;
+}>(() => `/api/admin/logs/${activeTab.value}`, {
+  key: 'admin-logs',
+  server: false,
+  query,
+  watch: [query],
+});
+
+watchEffect(() => {
+  const payload = data.value;
+  if (!payload) return;
+  total.value = payload.total;
+  statusSummary.value = payload.statusSummary ?? [];
+  actionSummary.value = payload.actionSummary ?? [];
+  averageDuration.value = payload.averageDuration ?? 0;
+
+  if (activeTab.value === 'request') requestItems.value = payload.items as RequestItem[];
+  else if (activeTab.value === 'login') loginItems.value = payload.items as LoginItem[];
+  else operationItems.value = payload.items as OperationItem[];
+});
+
+watch(activeTab, () => {
+  page.value = 1;
+});
+
+function search(): void {
+  page.value = 1;
+  void refresh();
+}
+
+function resetFilters(): void {
+  keyword.value = '';
+  ipFilter.value = '';
+  dateRange.value = null;
+  statusFilter.value = '';
+  successFilter.value = '';
+  page.value = 1;
+  void refresh();
+}
+
+function statusType(code: number): 'success' | 'warning' | 'danger' | 'info' {
+  if (code >= 500) return 'danger';
+  if (code >= 400) return 'warning';
+  if (code >= 300) return 'info';
+  return 'success';
+}
+
+function methodType(method: string): 'success' | 'warning' | 'danger' | 'info' | 'primary' {
+  if (method === 'GET') return 'success';
+  if (method === 'POST') return 'primary';
+  if (method === 'PUT' || method === 'PATCH') return 'warning';
+  if (method === 'DELETE') return 'danger';
+  return 'info';
+}
+
+/** 清理历史日志 */
+const clearDialog = ref(false);
+const clearDays = ref(30);
+
+async function clearLogs(): Promise<void> {
+  await $fetch('/api/admin/logs/clear', {
+    method: 'POST',
+    body: { days: clearDays.value },
+  });
+  clearDialog.value = false;
+  await Promise.all([refresh(), statsLoading.refresh()]);
+  ElMessage.success('历史日志已清理');
+}
+
+/** 顶部统计卡片 */
+const cards = computed(() => {
+  const s = statsLoading.data.value;
+  return [
+    {
+      label: '请求总数',
+      value: s?.requestTotal ?? 0,
+      hint: `今日 ${s?.todayCount ?? 0} 次`,
+      icon: 'i-lucide-globe',
+      tone: 'blue',
+    },
+    { label: '独立 IP', value: s?.uniqueIps ?? 0, hint: '去重后的访客', icon: 'i-lucide-users', tone: 'cyan' },
+    {
+      label: '错误请求',
+      value: s?.errorCount ?? 0,
+      hint: '状态码 ≥ 400',
+      icon: 'i-lucide-triangle-alert',
+      tone: 'orange',
+    },
+    {
+      label: '登录失败',
+      value: s?.failedLoginCount ?? 0,
+      hint: `登录记录 ${s?.loginTotal ?? 0} 条`,
+      icon: 'i-lucide-shield-alert',
+      tone: 'red',
+    },
+  ];
+});
+
+const toneClass: Record<string, string> = {
+  blue: 'bg-blue-50 text-blue-600',
+  cyan: 'bg-cyan-50 text-cyan-600',
+  orange: 'bg-orange-50 text-orange-600',
+  red: 'bg-red-50 text-red-600',
+};
+
+/** 近 7 天请求趋势 */
+const trendOption = computed(() => {
+  const trend = statsLoading.data.value?.trend ?? [];
+  return {
+    color: CHART_COLORS,
+    grid: GRID_STYLE,
+    tooltip: { trigger: 'axis', ...tooltipStyle(chartTheme.value) },
+    xAxis: {
+      type: 'category',
+      data: trend.map((item) => item.day.slice(5)),
+      ...axisStyle(chartTheme.value),
+      splitLine: { show: false },
+    },
+    yAxis: { type: 'value', ...axisStyle(chartTheme.value) },
+    series: [
+      {
+        name: '请求数',
+        type: 'line',
+        smooth: true,
+        symbolSize: 6,
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(64,158,255,0.32)' },
+              { offset: 1, color: 'rgba(64,158,255,0.02)' },
+            ],
+          },
+        },
+        lineStyle: { width: 2 },
+        data: trend.map((item) => item.count),
+      },
+    ],
+  };
+});
+
+/** 状态码分布饼图 */
+const statusOption = computed(() => {
+  const rows = statsLoading.data.value?.statuses ?? [];
+  return {
+    color: CHART_COLORS,
+    tooltip: { trigger: 'item', ...tooltipStyle(chartTheme.value) },
+    legend: {
+      bottom: 0,
+      icon: 'circle',
+      itemWidth: 8,
+      textStyle: { color: 'var(--el-text-color-secondary)', fontSize: 11 },
+    },
+    series: [
+      {
+        name: '状态码',
+        type: 'pie',
+        radius: ['48%', '70%'],
+        center: ['50%', '44%'],
+        itemStyle: { borderRadius: 4, borderColor: chartTheme.value.bg, borderWidth: 2 },
+        label: { show: false },
+        data: rows.map((row) => ({ name: String(row.status), value: row.count })),
+      },
+    ],
+  };
+});
+
+/** 访问量 TOP 路径横向条形图 */
+const pathOption = computed(() => {
+  const rows = [...(statsLoading.data.value?.topPaths ?? [])].reverse();
+  return {
+    color: CHART_COLORS,
+    grid: { left: 8, right: 30, top: 10, bottom: 10, containLabel: true },
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, ...tooltipStyle(chartTheme.value) },
+    xAxis: {
+      type: 'value',
+      ...axisStyle(chartTheme.value),
+      splitLine: { lineStyle: { color: 'var(--el-border-color-lighter)', type: 'dashed' } },
+    },
+    yAxis: {
+      type: 'category',
+      data: rows.map((row) => (row.path.length > 26 ? `${row.path.slice(0, 26)}…` : row.path)),
+      ...axisStyle(chartTheme.value),
+      splitLine: { show: false },
+    },
+    series: [
+      {
+        name: '访问次数',
+        type: 'bar',
+        barWidth: 10,
+        itemStyle: { borderRadius: [0, 5, 5, 0] },
+        data: rows.map((row) => row.count),
+      },
+    ],
+  };
+});
+
+/** 归属地分布 */
+const locationOption = computed(() => {
+  const rows = statsLoading.data.value?.locations ?? [];
+  return {
+    color: CHART_COLORS,
+    tooltip: { trigger: 'item', ...tooltipStyle(chartTheme.value) },
+    series: [
+      {
+        name: '归属地',
+        type: 'pie',
+        radius: '62%',
+        center: ['50%', '50%'],
+        itemStyle: { borderRadius: 4, borderColor: chartTheme.value.bg, borderWidth: 2 },
+        label: { show: false },
+        data: rows.map((row) => ({ name: row.location, value: row.count })),
+      },
+    ],
+  };
+});
+
+/** 操作类型分布 */
+const actionOption = computed(() => {
+  const rows = actionSummary.value;
+  return {
+    color: CHART_COLORS,
+    tooltip: { trigger: 'item', ...tooltipStyle(chartTheme.value) },
+    series: [
+      {
+        name: '操作类型',
+        type: 'pie',
+        radius: '62%',
+        center: ['50%', '50%'],
+        itemStyle: { borderRadius: 4, borderColor: chartTheme.value.bg, borderWidth: 2 },
+        label: { show: false },
+        data: rows.map((row) => ({ name: row.action, value: row.count })),
+      },
+    ],
+  };
+});
+
+/** 状态码分布：只展示 4xx / 5xx，正常请求太多反而淹没重点 */
+const errorOption = computed(() => {
+  const rows = (statsLoading.data.value?.statuses ?? []).filter((row) => row.status >= 400);
+  return {
+    color: ['#f59e0b', '#f5222d'],
+    tooltip: { trigger: 'item', ...tooltipStyle(chartTheme.value) },
+    series: [
+      {
+        name: '异常状态码',
+        type: 'pie',
+        radius: '62%',
+        center: ['50%', '50%'],
+        itemStyle: { borderRadius: 4, borderColor: chartTheme.value.bg, borderWidth: 2 },
+        label: { show: false },
+        data: rows.map((row) => ({ name: String(row.status), value: row.count })),
+      },
+    ],
+  };
+});
+</script>
+
+<template>
+  <div class="space-y-4">
+    <!-- 统计卡片 -->
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div v-for="card in cards" :key="card.label" class="admin-card px-5 py-4">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-[12.5px] text-slate-400">{{ card.label }}</p>
+            <p class="mt-2 text-[26px] font-semibold leading-none text-slate-800">{{ card.value }}</p>
+          </div>
+          <span class="flex h-10 w-10 items-center justify-center rounded-xl" :class="toneClass[card.tone]">
+            <UIcon :name="card.icon" class="h-5 w-5" />
+          </span>
+        </div>
+        <p class="mt-3 text-[12px] text-slate-400">{{ card.hint }}</p>
+      </div>
+    </div>
+
+    <!-- 图表区 -->
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div class="admin-card px-5 py-4">
+        <div class="mb-2 flex items-center justify-between">
+          <h2 class="text-[14px] font-medium text-slate-700">近 7 天请求趋势</h2>
+          <span class="text-[12px] text-slate-400">平均耗时 {{ averageDuration }}ms</span>
+        </div>
+        <ClientOnly>
+          <VChart :option="trendOption" class="!h-[220px] !w-full" autoresize />
+          <template #fallback>
+            <div class="flex h-[220px] items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+          </template>
+        </ClientOnly>
+      </div>
+
+      <div class="admin-card px-5 py-4">
+        <h2 class="mb-2 text-[14px] font-medium text-slate-700">状态码分布</h2>
+        <ClientOnly>
+          <VChart :option="statusOption" class="!h-[220px] !w-full" autoresize />
+          <template #fallback>
+            <div class="flex h-[220px] items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+          </template>
+        </ClientOnly>
+      </div>
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+      <div class="admin-card px-5 py-4">
+        <h2 class="mb-2 text-[14px] font-medium text-slate-700">异常状态码分布</h2>
+        <ClientOnly>
+          <VChart :option="errorOption" class="!h-[240px] !w-full" autoresize />
+          <template #fallback>
+            <div class="flex h-[240px] items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+          </template>
+        </ClientOnly>
+      </div>
+
+      <div class="admin-card px-5 py-4">
+        <h2 class="mb-2 text-[14px] font-medium text-slate-700">操作类型分布</h2>
+        <ClientOnly>
+          <VChart :option="actionOption" class="!h-[240px] !w-full" autoresize />
+          <template #fallback>
+            <div class="flex h-[240px] items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+          </template>
+        </ClientOnly>
+      </div>
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+      <div class="admin-card px-5 py-4">
+        <h2 class="mb-2 text-[14px] font-medium text-slate-700">热门访问路径</h2>
+        <ClientOnly>
+          <VChart :option="pathOption" class="!h-[240px] !w-full" autoresize />
+          <template #fallback>
+            <div class="flex h-[240px] items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+          </template>
+        </ClientOnly>
+      </div>
+
+      <div class="admin-card px-5 py-4">
+        <h2 class="mb-2 text-[14px] font-medium text-slate-700">访客归属地分布</h2>
+        <ClientOnly>
+          <VChart :option="locationOption" class="!h-[240px] !w-full" autoresize />
+          <template #fallback>
+            <div class="flex h-[240px] items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+          </template>
+        </ClientOnly>
+      </div>
+    </div>
+
+    <!-- 日志列表 -->
+    <div class="admin-card">
+      <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-3">
+        <ElRadioGroup v-model="activeTab" size="small">
+          <ElRadioButton value="request">HTTP 请求</ElRadioButton>
+          <ElRadioButton value="login">登录日志</ElRadioButton>
+          <ElRadioButton value="operation">操作日志</ElRadioButton>
+        </ElRadioGroup>
+
+        <div class="ml-auto flex flex-wrap items-center gap-2">
+          <ElInput
+            v-model="keyword"
+            placeholder="搜索路径 / IP / UA"
+            size="small"
+            clearable
+            class="!w-[190px]"
+            @keyup.enter="search"
+          />
+          <ElInput
+            v-model="ipFilter"
+            placeholder="IP 精确筛选"
+            size="small"
+            clearable
+            class="!w-[140px]"
+            @keyup.enter="search"
+          />
+          <ElDatePicker
+            v-model="dateRange"
+            type="daterange"
+            size="small"
+            range-separator="~"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            value-format="YYYY-MM-DD"
+            class="!w-[230px]"
+          />
+          <ElSelect
+            v-if="activeTab === 'request'"
+            v-model="statusFilter"
+            placeholder="状态码"
+            size="small"
+            clearable
+            class="!w-[110px]"
+          >
+            <ElOption label="2xx" :value="200" />
+            <ElOption label="3xx" :value="301" />
+            <ElOption label="4xx" :value="404" />
+            <ElOption label="5xx" :value="500" />
+          </ElSelect>
+          <ElSelect
+            v-else-if="activeTab === 'login'"
+            v-model="successFilter"
+            placeholder="结果"
+            size="small"
+            clearable
+            class="!w-[100px]"
+          >
+            <ElOption label="成功" value="1" />
+            <ElOption label="失败" value="0" />
+          </ElSelect>
+          <ElButton size="small" type="primary" @click="search">
+            <ElIcon><UIcon name="i-lucide-search" class="h-3.5 w-3.5" /></ElIcon>
+            <span>查询</span>
+          </ElButton>
+          <ElButton size="small" @click="resetFilters">重置</ElButton>
+          <ElButton size="small" type="danger" plain @click="clearDialog = true">
+            <ElIcon><UIcon name="i-lucide-trash-2" class="h-3.5 w-3.5" /></ElIcon>
+            <span>清理</span>
+          </ElButton>
+        </div>
+      </div>
+
+      <!-- HTTP 请求日志 -->
+      <ElTable v-if="activeTab === 'request'" :data="requestItems" class="admin-table" size="default">
+        <ElTableColumn label="方法" width="76">
+          <template #default="{ row }">
+            <ElTag :type="methodType(row.method)" size="small" effect="light">{{ row.method }}</ElTag>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="path" label="请求路径" min-width="240" show-overflow-tooltip />
+        <ElTableColumn label="状态码" width="88">
+          <template #default="{ row }">
+            <ElTag :type="statusType(row.status)" size="small" effect="light">{{ row.status }}</ElTag>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn label="耗时" width="88">
+          <template #default="{ row }">
+            <span :class="row.duration > 1000 ? 'text-orange-500' : 'text-slate-500'">{{ row.duration }}ms</span>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn label="IP / 归属地" min-width="190">
+          <template #default="{ row }">
+            <div class="text-[12.5px] text-slate-700">{{ row.ip }}</div>
+            <div class="text-[11.5px] text-slate-400">
+              {{ row.location }}<template v-if="row.isp"> · {{ row.isp }}</template>
+            </div>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="ua" label="User-Agent" min-width="200" show-overflow-tooltip />
+        <ElTableColumn prop="time" label="时间" width="160" />
+      </ElTable>
+
+      <!-- 登录日志 -->
+      <ElTable v-else-if="activeTab === 'login'" :data="loginItems" class="admin-table" size="default">
+        <ElTableColumn label="结果" width="90">
+          <template #default="{ row }">
+            <ElTag :type="row.success ? 'success' : 'danger'" size="small" effect="light">
+              {{ row.success ? '成功' : '失败' }}
+            </ElTag>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="reason" label="说明" min-width="140" />
+        <ElTableColumn label="IP / 归属地" min-width="190">
+          <template #default="{ row }">
+            <div class="text-[12.5px] text-slate-700">{{ row.ip }}</div>
+            <div class="text-[11.5px] text-slate-400">
+              {{ row.location }}<template v-if="row.isp"> · {{ row.isp }}</template>
+            </div>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="ua" label="User-Agent" min-width="220" show-overflow-tooltip />
+        <ElTableColumn prop="time" label="时间" width="160" />
+      </ElTable>
+
+      <!-- 操作日志 -->
+      <ElTable v-else :data="operationItems" class="admin-table" size="default">
+        <ElTableColumn prop="action" label="操作" width="120">
+          <template #default="{ row }">
+            <ElTag size="small" effect="plain" type="primary">{{ row.action }}</ElTag>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="target" label="对象" width="90" />
+        <ElTableColumn label="方法" width="76">
+          <template #default="{ row }">
+            <ElTag :type="methodType(row.method)" size="small" effect="light">{{ row.method }}</ElTag>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="path" label="接口" min-width="220" show-overflow-tooltip />
+        <ElTableColumn label="结果" width="90">
+          <template #default="{ row }">
+            <ElTag :type="statusType(row.status)" size="small" effect="light">{{ row.status }}</ElTag>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn label="IP / 归属地" min-width="180">
+          <template #default="{ row }">
+            <div class="text-[12.5px] text-slate-700">{{ row.ip }}</div>
+            <div class="text-[11.5px] text-slate-400">{{ row.location }}</div>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="detail" label="详情" min-width="140" show-overflow-tooltip />
+        <ElTableColumn prop="time" label="时间" width="160" />
+      </ElTable>
+
+      <div class="flex items-center justify-between border-t border-slate-100 px-5 py-3">
+        <span class="text-[12.5px] text-slate-400">共 {{ total }} 条记录</span>
+        <ElPagination
+          v-model:current-page="page"
+          v-model:page-size="pageSize"
+          :total="total"
+          :page-sizes="[20, 50, 100]"
+          layout="sizes, prev, pager, next"
+          small
+          background
+          @current-change="() => refresh()"
+          @size-change="() => refresh()"
+        />
+      </div>
+    </div>
+
+    <!-- 清理对话框 -->
+    <ElDialog v-model="clearDialog" title="清理历史日志" width="420px">
+      <p class="text-[13px] text-slate-600">将删除早于指定天数之前的所有日志记录，操作不可撤销。</p>
+      <div class="mt-4 flex items-center gap-3">
+        <span class="text-[13px] text-slate-500">保留最近</span>
+        <ElInputNumber v-model="clearDays" :min="1" :max="365" size="small" />
+        <span class="text-[13px] text-slate-500">天</span>
+      </div>
+      <template #footer>
+        <ElButton @click="clearDialog = false">取消</ElButton>
+        <ElButton type="danger" @click="clearLogs">确认清理</ElButton>
+      </template>
+    </ElDialog>
+  </div>
+</template>

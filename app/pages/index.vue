@@ -12,7 +12,7 @@ useSeoMeta({
   <div>
     <HeroBanner :author="data?.author" :stats="data?.stats" :banner="data?.site.banner" />
 
-    <div id="content" class="relative z-10 -mt-10 rounded-t-[28px] bg-[#f5f6f8] pb-20 pt-8">
+    <div id="content" class="relative z-10 rounded-t-[28px] bg-[var(--ly-page-bg)] pb-20 pt-8">
       <UContainer>
         <div class="grid gap-6 lg:grid-cols-[330px_minmax(0,1fr)]">
           <SidebarPanel

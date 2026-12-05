@@ -8,7 +8,9 @@ export default defineEventHandler(async (event) => {
   const uploads = parts.filter((part) => part.filename && part.data?.length);
   if (!uploads.length) throw createError({ statusCode: 400, statusMessage: '没有收到文件' });
 
-  const files = uploads.map((part) => saveUpload({ filename: part.filename, type: part.type, data: part.data }));
+  const files = await Promise.all(
+    uploads.map((part) => saveUpload({ filename: part.filename, type: part.type, data: part.data })),
+  );
 
   return { files, file: files[0] };
 });
