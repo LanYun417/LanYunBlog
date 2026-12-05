@@ -154,7 +154,7 @@ function scrollToContent(): void {
     <UTooltip text="向下浏览">
       <button
         type="button"
-        class="hero-hint icon-action absolute bottom-8 left-1/2 z-10 -translate-x-1/2 rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white"
+        class="hero-hint icon-action absolute bottom-8 left-1/2 z-10 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full text-white/80 hover:bg-white/10 hover:text-white"
         aria-label="向下浏览文章列表"
         @click="scrollToContent"
       >
