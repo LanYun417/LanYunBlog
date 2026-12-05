@@ -44,7 +44,7 @@ function initial(name: string): string {
               {{ item.name }}
               <UIcon
                 name="i-lucide-arrow-up-right"
-                class="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100"
+                class="h-3.5 w-3.5 -translate-x-1 translate-y-1 opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100"
               />
             </span>
             <span class="mt-1 block line-clamp-2 text-[13px] leading-relaxed text-muted">{{

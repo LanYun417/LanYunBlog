@@ -257,6 +257,57 @@ html:root {
   font-weight: 500;
 }
 
+/* 后台图标动效：按钮、侧栏菜单统一缩放反馈 */
+.el-button .iconify {
+  transition: transform 0.18s ease;
+}
+
+.el-button:hover .iconify {
+  transform: scale(1.08);
+}
+
+.admin-menu .el-menu-item .iconify,
+.admin-menu .el-sub-menu__title .iconify {
+  transition: transform 0.18s ease;
+}
+
+.admin-menu .el-menu-item:hover .iconify,
+.admin-menu .el-sub-menu__title:hover .iconify,
+.admin-menu .el-menu-item.is-active .iconify {
+  transform: scale(1.12);
+}
+
+/* 表格行内图标按钮：悬浮给底色，按下给缩放 */
+.admin-icon-btn {
+  height: 28px;
+  padding: 0 6px !important;
+  border-radius: 6px;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.admin-icon-btn:hover {
+  background: rgb(47 124 246 / 8%);
+}
+
+.admin-icon-btn:active {
+  transform: scale(0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-button .iconify,
+  .el-button:hover .iconify,
+  .admin-menu .el-menu-item .iconify,
+  .admin-menu .el-menu-item:hover .iconify,
+  .admin-menu .el-menu-item.is-active .iconify,
+  .admin-icon-btn {
+    transition: none;
+    transform: none;
+  }
+}
+
 /* Tailwind 的 preflight 会重置 button/img，这里只补回 Element Plus 需要的部分 */
 .el-button > span {
   display: inline-flex;
@@ -300,6 +351,56 @@ html:root {
 
 .el-table .cell {
   line-height: 1.6;
+}
+
+/* ---------- 图标交互：统一动效 ---------- */
+
+/* 只动 transform 与颜色，不触发重排；同时给键盘焦点可见的反馈 */
+.icon-action {
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+
+.icon-action:hover {
+  transform: translateY(-1px);
+}
+
+.icon-action:active {
+  transform: scale(0.94);
+}
+
+.icon-action .iconify {
+  transition: transform 0.18s ease;
+}
+
+.icon-action:hover .iconify {
+  transform: scale(1.12);
+}
+
+/* 外链、刷新一类语义，用轻微旋转表达“有动作” */
+.icon-rotate:hover .iconify {
+  transform: rotate(8deg);
+}
+
+.icon-action:focus-visible {
+  outline: 2px solid var(--ly-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-action,
+  .icon-action:hover,
+  .icon-action:active,
+  .icon-action .iconify,
+  .icon-action:hover .iconify,
+  .icon-rotate:hover .iconify {
+    transition: none;
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

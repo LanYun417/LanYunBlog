@@ -55,7 +55,7 @@ useSeoMeta({
           v-for="(photo, index) in photos"
           :key="photo.id"
           type="button"
-          class="group block w-full overflow-hidden rounded-xl bg-elevated"
+          class="group relative block w-full overflow-hidden rounded-xl bg-elevated"
           @click="open(index)"
         >
           <img
@@ -64,6 +64,15 @@ useSeoMeta({
             loading="lazy"
             class="w-full transition-transform duration-500 group-hover:scale-[1.03]"
           />
+          <span
+            class="absolute inset-0 flex items-center justify-center bg-slate-900/0 transition-colors duration-300 group-hover:bg-slate-900/25"
+          >
+            <span
+              class="flex h-9 w-9 scale-90 items-center justify-center rounded-full bg-white/90 text-primary opacity-0 shadow-sm transition-all duration-200 group-hover:scale-100 group-hover:opacity-100"
+            >
+              <UIcon name="i-lucide-maximize-2" class="h-4 w-4" />
+            </span>
+          </span>
         </button>
       </div>
 

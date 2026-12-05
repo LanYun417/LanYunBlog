@@ -48,6 +48,23 @@ function submitSearch(): void {
 function isActive(to: string): boolean {
   return to === '/' ? route.path === '/' : route.path.startsWith(to);
 }
+
+/** 键盘快捷：/ 唤起搜索，Esc 收起；在输入框里输入时不劫持 */
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+  const target = event.target as HTMLElement | null;
+  const typing = !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+
+  if (event.key === '/' && !typing && !searchOpen.value) {
+    event.preventDefault();
+    searchOpen.value = true;
+    return;
+  }
+
+  if (event.key === 'Escape') {
+    searchOpen.value = false;
+    menuOpen.value = false;
+  }
+});
 </script>
 
 <template>
@@ -88,23 +105,34 @@ function isActive(to: string): boolean {
       </nav>
 
       <div class="ml-auto flex items-center gap-1.5">
-        <UButton
-          icon="i-lucide-search"
-          :color="transparent ? 'neutral' : 'neutral'"
-          :variant="transparent ? 'ghost' : 'ghost'"
-          :class="transparent ? 'text-white hover:bg-white/15' : ''"
-          aria-label="搜索文章"
-          @click="searchOpen = !searchOpen"
-        />
-        <UButton
-          :icon="menuOpen ? 'i-lucide-x' : 'i-lucide-menu'"
-          variant="ghost"
-          color="neutral"
-          class="lg:hidden"
-          :class="transparent ? 'text-white hover:bg-white/15' : ''"
-          aria-label="打开导航"
-          @click="menuOpen = !menuOpen"
-        />
+        <UTooltip text="搜索文章" :kbds="['/']">
+          <UButton
+            :icon="searchOpen ? 'i-lucide-x' : 'i-lucide-search'"
+            variant="ghost"
+            color="neutral"
+            class="icon-action rounded-full"
+            :class="
+              transparent ? 'text-white hover:bg-white/15' : 'text-muted hover:bg-elevated hover:text-highlighted'
+            "
+            :aria-label="searchOpen ? '关闭搜索' : '搜索文章'"
+            :aria-expanded="searchOpen"
+            @click="searchOpen = !searchOpen"
+          />
+        </UTooltip>
+        <UTooltip text="导航菜单">
+          <UButton
+            :icon="menuOpen ? 'i-lucide-x' : 'i-lucide-menu'"
+            variant="ghost"
+            color="neutral"
+            class="icon-action rounded-full lg:hidden"
+            :class="
+              transparent ? 'text-white hover:bg-white/15' : 'text-muted hover:bg-elevated hover:text-highlighted'
+            "
+            :aria-label="menuOpen ? '关闭导航' : '打开导航'"
+            :aria-expanded="menuOpen"
+            @click="menuOpen = !menuOpen"
+          />
+        </UTooltip>
       </div>
     </UContainer>
 
@@ -125,7 +153,18 @@ function isActive(to: string): boolean {
               class="flex-1"
               autofocus
             />
-            <UButton type="submit" size="lg" label="搜索" />
+            <UButton type="submit" size="lg" label="搜索" class="icon-action" />
+            <UTooltip text="关闭（Esc）">
+              <UButton
+                icon="i-lucide-x"
+                variant="ghost"
+                color="neutral"
+                size="lg"
+                class="icon-action rounded-full"
+                aria-label="关闭搜索"
+                @click="searchOpen = false"
+              />
+            </UTooltip>
           </form>
         </UContainer>
       </div>

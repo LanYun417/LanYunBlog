@@ -58,8 +58,12 @@ const flatCategories = computed(() => {
         <li v-for="(item, index) in hot?.items ?? []" :key="item.id">
           <NuxtLink :to="`/articles/${item.slug}`" class="group flex gap-2.5">
             <span
-              class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold"
-              :class="index < 3 ? 'bg-primary/10 text-primary' : 'bg-elevated text-dimmed'"
+              class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold transition-all duration-200 group-hover:scale-110"
+              :class="
+                index < 3
+                  ? 'bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white'
+                  : 'bg-elevated text-dimmed group-hover:bg-primary/15 group-hover:text-primary'
+              "
               >{{ index + 1 }}</span
             >
             <span
@@ -78,10 +82,16 @@ const flatCategories = computed(() => {
         <li v-for="item in flatCategories" :key="item.id">
           <NuxtLink
             :to="`/categories/${item.slug}`"
-            class="flex items-center justify-between rounded-lg px-2 py-1.5 text-[13.5px] text-muted transition-colors hover:bg-elevated hover:text-primary"
+            class="group flex items-center justify-between rounded-lg px-2 py-1.5 text-[13.5px] text-muted transition-colors hover:bg-elevated hover:text-primary"
           >
             <span :style="{ paddingLeft: `${item.depth * 12}px` }">{{ item.name }}</span>
-            <span class="text-[12px] text-dimmed">{{ item.articleCount }}</span>
+            <span class="flex items-center gap-1 text-[12px] text-dimmed">
+              {{ item.articleCount }}
+              <UIcon
+                name="i-lucide-chevron-right"
+                class="h-3 w-3 -translate-x-1 opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100"
+              />
+            </span>
           </NuxtLink>
         </li>
         <li v-if="!flatCategories.length" class="text-[13px] text-dimmed">暂无分类</li>
@@ -96,7 +106,7 @@ const flatCategories = computed(() => {
             color="neutral"
             variant="soft"
             size="sm"
-            class="transition-colors hover:bg-primary/10 hover:text-primary"
+            class="transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/10 hover:text-primary"
           >
             {{ tag.name }} · {{ tag.articleCount }}
           </UBadge>

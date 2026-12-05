@@ -25,6 +25,11 @@ useSeoMeta({ title: '相册', description: '用照片记录的一些片段' });
               class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
             <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+            <span
+              class="absolute right-4 top-4 flex h-8 w-8 translate-y-1 items-center justify-center rounded-full bg-white/20 text-white opacity-0 backdrop-blur-sm transition-all duration-200 group-hover:translate-y-0 group-hover:bg-white/30 group-hover:opacity-100"
+            >
+              <UIcon name="i-lucide-arrow-up-right" class="h-4 w-4" />
+            </span>
             <div class="absolute inset-x-0 bottom-0 flex items-end justify-between p-5">
               <div>
                 <p class="text-[17px] font-medium text-white">{{ album.name }}</p>

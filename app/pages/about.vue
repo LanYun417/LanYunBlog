@@ -75,9 +75,12 @@ useSeoMeta({
                       class="group flex items-center gap-2.5 text-[13.5px] text-muted transition-colors hover:text-primary"
                     >
                       <span
-                        class="flex h-8 w-8 items-center justify-center rounded-lg bg-elevated group-hover:bg-primary/10"
+                        class="flex h-8 w-8 items-center justify-center rounded-lg bg-elevated transition-all duration-200 group-hover:bg-primary/10 group-hover:ring-1 group-hover:ring-primary/20"
                       >
-                        <UIcon :name="item.icon" class="h-4 w-4" />
+                        <UIcon
+                          :name="item.icon"
+                          class="h-4 w-4 transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-110"
+                        />
                       </span>
                       <span class="min-w-0 truncate">{{ item.value }}</span>
                     </a>

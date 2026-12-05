@@ -56,6 +56,37 @@ function jumpTo(id: string): void {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+/**
+ * 目录跟随滚动高亮：用 IntersectionObserver 而不是 scroll 事件，
+ * 只观察标题元素，长文也不会产生高频计算。
+ */
+const activeHeading = ref('');
+let headingObserver: IntersectionObserver | null = null;
+
+function observeHeadings(): void {
+  if (!import.meta.client) return;
+  headingObserver?.disconnect();
+
+  headingObserver = new IntersectionObserver(
+    (entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (visible.length) activeHeading.value = visible[0].target.id;
+    },
+    { rootMargin: '-96px 0px -65% 0px' },
+  );
+
+  for (const heading of parsed.value.headings) {
+    const element = document.getElementById(heading.id);
+    if (element) headingObserver.observe(element);
+  }
+}
+
+onMounted(() => nextTick(observeHeadings));
+watch(parsed, () => nextTick(observeHeadings));
+onBeforeUnmount(() => headingObserver?.disconnect());
+
 const metrics = computed(() => [
   { icon: 'i-lucide-calendar', text: formatDate(article.value?.publishedAt || article.value?.createdAt) },
   { icon: 'i-lucide-eye', text: `${article.value?.views ?? 0} 次阅读` },
@@ -102,7 +133,11 @@ const metrics = computed(() => [
 
           <div v-if="article.tags.length" class="mt-4 flex flex-wrap justify-center gap-2">
             <NuxtLink v-for="tag in article.tags" :key="tag.slug" :to="`/tags/${tag.slug}`">
-              <UBadge color="neutral" variant="soft" class="bg-white/15 text-white backdrop-blur-sm hover:bg-white/25">
+              <UBadge
+                color="neutral"
+                variant="solid"
+                class="bg-white/90 text-primary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-white"
+              >
                 # {{ tag.name }}
               </UBadge>
             </NuxtLink>
@@ -113,7 +148,7 @@ const metrics = computed(() => [
 
     <div class="pb-20">
       <UContainer>
-        <div class="mx-auto grid max-w-[1080px] gap-8 xl:grid-cols-[minmax(0,1fr)_220px]">
+        <div class="mx-auto grid max-w-[1080px] gap-8 lg:grid-cols-[minmax(0,1fr)_220px]">
           <div class="min-w-0">
             <UCard :ui="{ body: 'p-6 sm:p-9' }" class="shadow-[0_2px_24px_rgba(16,24,40,0.05)]">
               <div class="article-body" v-html="parsed.html" />
@@ -131,9 +166,14 @@ const metrics = computed(() => [
 
             <nav class="mt-5 grid gap-3 sm:grid-cols-2">
               <NuxtLink v-if="data?.prev" :to="`/articles/${data.prev.slug}`" class="group">
-                <UCard class="h-full transition-colors group-hover:border-primary/30">
+                <UCard
+                  class="h-full transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/30 group-hover:shadow-md"
+                >
                   <p class="flex items-center gap-1 text-[12px] text-dimmed">
-                    <UIcon name="i-lucide-arrow-left" class="h-3.5 w-3.5" />上一篇
+                    <UIcon
+                      name="i-lucide-arrow-left"
+                      class="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-1"
+                    />上一篇
                   </p>
                   <p class="mt-1.5 line-clamp-1 text-[14px] font-medium text-highlighted group-hover:text-primary">
                     {{ data.prev.title }}
@@ -141,9 +181,14 @@ const metrics = computed(() => [
                 </UCard>
               </NuxtLink>
               <NuxtLink v-if="data?.next" :to="`/articles/${data.next.slug}`" class="group sm:col-start-2">
-                <UCard class="h-full text-right transition-colors group-hover:border-primary/30">
+                <UCard
+                  class="h-full text-right transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/30 group-hover:shadow-md"
+                >
                   <p class="flex items-center justify-end gap-1 text-[12px] text-dimmed">
-                    下一篇<UIcon name="i-lucide-arrow-right" class="h-3.5 w-3.5" />
+                    下一篇<UIcon
+                      name="i-lucide-arrow-right"
+                      class="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                    />
                   </p>
                   <p class="mt-1.5 line-clamp-1 text-[14px] font-medium text-highlighted group-hover:text-primary">
                     {{ data.next.title }}
@@ -153,18 +198,29 @@ const metrics = computed(() => [
             </nav>
           </div>
 
-          <aside v-if="parsed.headings.length" class="hidden xl:block">
+          <aside v-if="parsed.headings.length" class="hidden lg:block">
             <div class="sticky top-24">
-              <p class="mb-3 text-[12px] font-medium uppercase tracking-wider text-dimmed">目录</p>
-              <ul class="space-y-1.5 border-l border-black/10 pl-3">
+              <p class="mb-3 flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-wider text-dimmed">
+                <UIcon name="i-lucide-list-tree" class="h-3.5 w-3.5" />目录
+              </p>
+              <ul class="space-y-0.5 border-l border-black/10">
                 <li v-for="heading in parsed.headings" :key="heading.id">
                   <button
                     type="button"
-                    class="block w-full text-left text-[13px] leading-snug text-muted transition-colors hover:text-primary"
-                    :class="heading.level === 3 ? 'pl-3 text-[12.5px]' : ''"
+                    class="group -ml-px flex w-full items-start gap-2 border-l-2 py-1.5 pl-3 text-left text-[13px] leading-snug transition-colors"
+                    :class="[
+                      heading.level === 3 ? 'pl-6 text-[12.5px]' : '',
+                      activeHeading === heading.id
+                        ? 'border-primary font-medium text-primary'
+                        : 'border-transparent text-muted hover:border-primary/40 hover:text-primary',
+                    ]"
                     @click="jumpTo(heading.id)"
                   >
-                    {{ heading.text }}
+                    <span
+                      class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-current transition-opacity duration-200"
+                      :class="activeHeading === heading.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-60'"
+                    />
+                    <span class="min-w-0">{{ heading.text }}</span>
                   </button>
                 </li>
               </ul>

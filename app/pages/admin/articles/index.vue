@@ -105,15 +105,15 @@ watch([status, categoryId], () => search());
       </div>
 
       <ElTable v-loading="pending" :data="list" class="admin-table" row-key="id">
-        <ElTableColumn label="封面" width="76">
+        <ElTableColumn label="封面" width="68">
           <template #default="{ row }">
-            <div class="h-9 w-14 overflow-hidden rounded-md bg-slate-100">
+            <div class="h-9 w-12 overflow-hidden rounded-md bg-slate-100">
               <img v-if="row.cover" :src="row.cover" alt="" class="h-full w-full object-cover" />
             </div>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="标题" min-width="230">
+        <ElTableColumn label="标题" min-width="200">
           <template #default="{ row }">
             <div class="flex items-center gap-2">
               <ElTag v-if="row.isTop" type="danger" size="small" effect="plain">置顶</ElTag>
@@ -123,14 +123,14 @@ watch([status, categoryId], () => search());
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="分类" width="100">
+        <ElTableColumn label="分类" width="88">
           <template #default="{ row }">
             <ElTag v-if="row.categoryName" size="small" effect="light">{{ row.categoryName }}</ElTag>
             <span v-else class="text-[12px] text-slate-400">未分类</span>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="标签" min-width="130">
+        <ElTableColumn label="标签" min-width="108">
           <template #default="{ row }">
             <div class="flex flex-wrap gap-1">
               <ElTag v-for="tag in row.tags.slice(0, 2)" :key="tag.slug" size="small" type="info" effect="plain">{{
@@ -142,7 +142,7 @@ watch([status, categoryId], () => search());
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="状态" width="88">
+        <ElTableColumn label="状态" width="80">
           <template #default="{ row }">
             <ElTag :type="row.status === 'published' ? 'success' : 'info'" size="small">
               {{ row.status === 'published' ? '已发布' : '草稿' }}
@@ -150,27 +150,48 @@ watch([status, categoryId], () => search());
           </template>
         </ElTableColumn>
 
-        <ElTableColumn prop="views" label="阅读" width="76" sortable />
+        <ElTableColumn prop="views" label="阅读" width="64" sortable />
 
-        <ElTableColumn label="发布时间" width="112">
+        <ElTableColumn label="发布时间" width="100">
           <template #default="{ row }">
             <span class="text-[12.5px] text-slate-500">{{ formatDate(row.publishedAt) || '——' }}</span>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="操作" width="150" fixed="right">
+        <ElTableColumn label="操作" width="120" fixed="right">
           <template #default="{ row }">
-            <ElButton text size="small" class="!text-blue-600" @click="router.push(`/admin/articles/${row.id}/edit`)"
-              >编辑</ElButton
-            >
-            <ElButton
-              text
-              size="small"
-              class="!text-slate-500"
-              @click="navigateTo(`/articles/${row.slug}`, { open: { target: '_blank' } })"
-              >查看</ElButton
-            >
-            <ElButton text size="small" class="!text-red-500" @click="remove(row)">删除</ElButton>
+            <div class="flex items-center gap-0.5">
+              <ElButton
+                text
+                size="small"
+                title="编辑文章"
+                aria-label="编辑文章"
+                class="admin-icon-btn !text-blue-600"
+                @click="router.push(`/admin/articles/${row.id}/edit`)"
+              >
+                <ElIcon><UIcon name="i-lucide-pencil" class="h-4 w-4" /></ElIcon>
+              </ElButton>
+              <ElButton
+                text
+                size="small"
+                title="前台查看"
+                aria-label="前台查看"
+                class="admin-icon-btn !text-slate-500"
+                @click="navigateTo(`/articles/${row.slug}`, { open: { target: '_blank' } })"
+              >
+                <ElIcon><UIcon name="i-lucide-external-link" class="h-4 w-4" /></ElIcon>
+              </ElButton>
+              <ElButton
+                text
+                size="small"
+                title="删除"
+                aria-label="删除"
+                class="admin-icon-btn !text-red-500"
+                @click="remove(row)"
+              >
+                <ElIcon><UIcon name="i-lucide-trash-2" class="h-4 w-4" /></ElIcon>
+              </ElButton>
+            </div>
           </template>
         </ElTableColumn>
 

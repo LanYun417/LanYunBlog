@@ -39,19 +39,24 @@ const coverStyle = computed(() => {
         <p class="mt-2 line-clamp-2 text-[14px] leading-relaxed text-muted">{{ article.summary }}</p>
 
         <div class="mt-auto flex flex-wrap items-center gap-3 pt-4 text-[12.5px] text-dimmed">
-          <span class="inline-flex items-center gap-1"
-            ><UIcon name="i-lucide-eye" class="h-3.5 w-3.5" />{{ article.views }}</span
+          <span class="inline-flex items-center gap-1 transition-colors group-hover:text-primary"
+            ><UIcon name="i-lucide-eye" class="h-3.5 w-3.5 transition-transform group-hover:scale-110" />{{
+              article.views
+            }}</span
           >
           <span v-if="article.tags.length" class="inline-flex items-center gap-1.5">
-            <UIcon name="i-lucide-tag" class="h-3.5 w-3.5" />
+            <UIcon name="i-lucide-tag" class="h-3.5 w-3.5 transition-transform group-hover:-rotate-12" />
             <span v-for="tag in article.tags.slice(0, 3)" :key="tag.slug" class="rounded-full bg-elevated px-2 py-0.5">
               {{ tag.name }}
             </span>
           </span>
           <span
-            class="ml-auto inline-flex items-center gap-1 font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100"
+            class="ml-auto inline-flex items-center gap-1 font-medium text-primary opacity-0 transition-all duration-200 group-hover:opacity-100"
           >
-            阅读全文<UIcon name="i-lucide-arrow-right" class="h-3.5 w-3.5" />
+            阅读全文<UIcon
+              name="i-lucide-arrow-right"
+              class="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+            />
           </span>
         </div>
       </div>
@@ -67,6 +72,12 @@ const coverStyle = computed(() => {
           loading="lazy"
           class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
         />
+        <span class="absolute inset-0 bg-slate-900/0 transition-colors duration-300 group-hover:bg-slate-900/10" />
+        <span
+          class="absolute right-3 top-3 flex h-7 w-7 translate-y-1 items-center justify-center rounded-full bg-white/90 text-primary opacity-0 shadow-sm transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100"
+        >
+          <UIcon name="i-lucide-arrow-up-right" class="h-3.5 w-3.5" />
+        </span>
       </div>
     </article>
   </NuxtLink>

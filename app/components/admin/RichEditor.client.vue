@@ -80,6 +80,9 @@ function setLink(): void {
   editor.value.chain().focus().extendMarkRange('link').setLink({ href: url.trim() }).run();
 }
 
+/** 字数统计：去掉标签与空白后按字符计，随输入实时更新 */
+const charCount = computed(() => props.modelValue.replace(/<[^>]+>/g, '').replace(/\s+/g, '').length);
+
 interface Tool {
   icon: string;
   label: string;
@@ -165,8 +168,8 @@ const tools = computed<Tool[]>(() => {
       <ElTooltip v-for="tool in tools" :key="tool.label" :content="tool.label" placement="bottom" :show-after="400">
         <button
           type="button"
-          class="flex h-8 w-8 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-white hover:text-blue-600"
-          :class="tool.active?.() ? 'bg-white text-blue-600 shadow-sm' : ''"
+          class="flex h-8 w-8 items-center justify-center rounded-md text-slate-500 transition-all duration-150 hover:bg-white hover:text-blue-600 active:scale-90"
+          :class="tool.active?.() ? 'bg-white text-blue-600 shadow-sm ring-1 ring-blue-100' : ''"
           @click="tool.action()"
         >
           <UIcon :name="tool.icon" class="h-4 w-4" />
@@ -177,5 +180,17 @@ const tools = computed<Tool[]>(() => {
     </div>
 
     <EditorContent :editor="editor" class="max-h-[560px] min-h-[420px] overflow-auto px-6 py-5" />
+
+    <div
+      class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-4 py-2 text-[12px] text-slate-400"
+    >
+      <span class="inline-flex items-center gap-1.5">
+        <UIcon name="i-lucide-pilcrow" class="h-3.5 w-3.5" />{{ charCount }} 字
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <UIcon name="i-lucide-keyboard" class="h-3.5 w-3.5" />
+        支持 Markdown 快捷输入：# 标题、&gt; 引用、- 列表
+      </span>
+    </div>
   </div>
 </template>

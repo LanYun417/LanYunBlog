@@ -22,7 +22,7 @@ function scrollToContent(): void {
 <template>
   <section class="ly-hero relative flex min-h-[620px] items-center justify-center overflow-hidden px-4 pb-20 pt-24">
     <div class="relative z-10 flex flex-col items-center text-center">
-      <div class="rounded-full bg-white/15 p-1.5 backdrop-blur-sm">
+      <div class="rounded-full bg-white/15 p-1.5 backdrop-blur-sm transition-transform duration-300 hover:scale-105">
         <UAvatar
           :src="author?.avatar"
           :alt="author?.nickname"
@@ -44,28 +44,31 @@ function scrollToContent(): void {
       </div>
 
       <div v-if="socials.length" class="mt-8 flex items-center gap-2">
-        <UButton
-          v-for="item in socials"
-          :key="item.url"
-          :to="item.url"
-          target="_blank"
-          :icon="item.icon || 'i-lucide-link'"
-          color="neutral"
-          variant="ghost"
-          size="lg"
-          class="rounded-full bg-white/10 text-white backdrop-blur-sm hover:bg-white/20"
-          :aria-label="item.name"
-        />
+        <UTooltip v-for="item in socials" :key="item.url" :text="item.name">
+          <UButton
+            :to="item.url"
+            target="_blank"
+            rel="noopener"
+            :icon="item.icon || 'i-lucide-link'"
+            color="neutral"
+            variant="ghost"
+            size="lg"
+            class="icon-action rounded-full bg-white/10 text-white ring-1 ring-white/10 backdrop-blur-sm hover:bg-white/20 hover:ring-white/30"
+            :aria-label="item.name"
+          />
+        </UTooltip>
       </div>
     </div>
 
-    <button
-      type="button"
-      class="absolute bottom-8 left-1/2 z-10 -translate-x-1/2 rounded-full p-2 text-white/70 transition-colors hover:text-white"
-      aria-label="向下浏览"
-      @click="scrollToContent"
-    >
-      <UIcon name="i-lucide-chevron-down" class="h-6 w-6 animate-bounce" />
-    </button>
+    <UTooltip text="向下浏览">
+      <button
+        type="button"
+        class="icon-action absolute bottom-8 left-1/2 z-10 -translate-x-1/2 rounded-full p-2 text-white/70 ring-1 ring-white/0 hover:bg-white/10 hover:text-white hover:ring-white/25"
+        aria-label="向下浏览文章列表"
+        @click="scrollToContent"
+      >
+        <UIcon name="i-lucide-chevron-down" class="h-6 w-6 animate-bounce" />
+      </button>
+    </UTooltip>
   </section>
 </template>
