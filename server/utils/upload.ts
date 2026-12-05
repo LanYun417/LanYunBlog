@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, unlinkSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import type { StoredFile } from '#shared/types/blog';
@@ -56,9 +57,12 @@ async function toWebP(data: Buffer): Promise<{ buffer: Buffer } | null> {
 }
 
 /**
- * 保存上传文件：按年/月分目录，文件名随机化。
+ * 保存上传文件：按年/月分目录，文件名取内容哈希（秒传去重）。
  * 只允许白名单扩展名，且大小受 MAX_SIZE 限制，避免上传可执行脚本。
  * 位图统一转成 WebP，减少体积并统一格式。
+ *
+ * 同内容二次上传时文件已存在：跳过写盘并按已有记录直接返回（duplicated），
+ * files.path 有唯一约束，天然适合按内容寻址。
  */
 export async function saveUpload(input: UploadInput): Promise<StoredFile> {
   if (!input.data?.length) {
@@ -74,26 +78,37 @@ export async function saveUpload(input: UploadInput): Promise<StoredFile> {
     throw createError({ statusCode: 415, statusMessage: `不支持的文件类型：${extension || '未知'}` });
   }
 
-  const now = new Date();
-  const folder = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const dir = join(useUploadDir(), folder);
-  ensureDir(dir);
-
   // 位图尝试转 WebP；失败则保留原格式
   const converted = CONVERTIBLE.has(extension) ? await toWebP(input.data) : null;
   const payload = converted?.buffer ?? input.data;
   const storedExtension = converted ? 'webp' : extension;
+  const mime = converted ? 'image/webp' : input.type || mimeOf(`x.${storedExtension}`);
+  const name = original || `${createHash('sha1').update(payload).digest('hex')}.${storedExtension}`;
 
-  const fileName = randomFileName(storedExtension);
+  // 内容哈希命名：同一份文件（转换结果一致）永远落在同一路径
+  const hash = createHash('sha1').update(payload).digest('hex');
+  const now = new Date();
+  const folder = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const fileName = `${hash}.${storedExtension}`;
+  const dir = join(useUploadDir(), folder);
   const absolute = join(dir, fileName);
-  writeFileSync(absolute, payload);
-
   const relative = `${folder}/${fileName}`;
   const url = `/uploads/${relative}`;
-  const name = original || fileName;
-  const mime = converted ? 'image/webp' : input.type || mimeOf(absolute);
 
-  const result = useDb()
+  const db = useDb();
+  const selectSql = 'SELECT id, name, path, url, mime, size, created_at AS createdAt FROM files WHERE path = ?';
+
+  // 秒传：磁盘已有同内容文件，直接复用，不再写盘
+  const reused = existsSync(absolute) ? (db.prepare(selectSql).get(relative) as StoredFile | undefined) : undefined;
+  if (reused) {
+    return { ...reused, duplicated: true };
+  }
+
+  ensureDir(dir);
+  writeFileSync(absolute, payload);
+
+  // 记录缺失（文件被手工清理过）时补一条，path 唯一约束不会冲突
+  const result = db
     .prepare('INSERT INTO files (name, path, url, mime, size) VALUES (?, ?, ?, ?, ?)')
     .run(name, relative, url, mime, payload.length);
 
@@ -105,6 +120,7 @@ export async function saveUpload(input: UploadInput): Promise<StoredFile> {
     mime,
     size: payload.length,
     createdAt: new Date().toISOString(),
+    duplicated: false,
   };
 }
 

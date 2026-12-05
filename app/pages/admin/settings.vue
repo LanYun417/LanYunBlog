@@ -32,9 +32,9 @@ const saving = ref(false);
 const logoInput = ref<HTMLInputElement>();
 const faviconInput = ref<HTMLInputElement>();
 const bannerInput = ref<HTMLInputElement>();
-const uploading = ref<'logo' | 'favicon' | null>(null);
+const uploading = ref<'logo' | 'favicon' | 'banner' | null>(null);
 
-async function upload(type: 'logo' | 'favicon', event: Event): Promise<void> {
+async function upload(type: 'logo' | 'favicon' | 'banner', event: Event): Promise<void> {
   const file = (event.target as HTMLInputElement).files?.[0];
   if (!file) return;
 
@@ -42,14 +42,19 @@ async function upload(type: 'logo' | 'favicon', event: Event): Promise<void> {
   try {
     const payload = new FormData();
     payload.append('file', file);
-    const result = await $fetch<{ file: { url: string } }>('/api/admin/upload', { method: 'POST', body: payload });
+    const result = await $fetch<{ file: { url: string; duplicated?: boolean } }>('/api/admin/upload', {
+      method: 'POST',
+      body: payload,
+    });
     form[type] = result.file.url;
+    ElMessage.success(result.file.duplicated ? '文件已存在，秒传成功' : '上传成功');
   } catch {
     ElMessage.error('上传失败');
   } finally {
     uploading.value = null;
     if (type === 'logo' && logoInput.value) logoInput.value.value = '';
     if (type === 'favicon' && faviconInput.value) faviconInput.value.value = '';
+    if (type === 'banner' && bannerInput.value) bannerInput.value.value = '';
   }
 }
 

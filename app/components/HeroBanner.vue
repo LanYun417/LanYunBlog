@@ -9,29 +9,12 @@ const props = defineProps<{
 
 const socials = computed(() => props.author?.socials?.filter((item) => item.url) ?? []);
 
-/** 统计数字：默认即真实值（SSR 与补间失败都正确），GSAP 只负责从 0 的过渡 */
+/** 统计指标：SSR 即输出真实值，不做客户端补间，避免动画框架把内容卡在不可见 */
 const metrics = computed(() => [
   { key: 'articles' as const, label: '文章', value: props.stats?.articles ?? 0 },
   { key: 'categories' as const, label: '分类', value: props.stats?.categories ?? 0 },
   { key: 'views' as const, label: '访问', value: props.stats?.views ?? 0 },
 ]);
-
-const displayed = reactive({
-  articles: props.stats?.articles ?? 0,
-  categories: props.stats?.categories ?? 0,
-  views: props.stats?.views ?? 0,
-});
-
-watch(
-  metrics,
-  (items) =>
-    Object.assign(displayed, {
-      articles: items[0]?.value ?? 0,
-      categories: items[1]?.value ?? 0,
-      views: items[2]?.value ?? 0,
-    }),
-  { immediate: true },
-);
 
 /** 背景图加载失败时回落到渐变，不让横幅变白板 */
 const bannerFailed = ref(false);
@@ -42,38 +25,33 @@ watch(
   },
 );
 
-onMounted(() => {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduced) return;
+/** 默认横幅按 Lyblog 的观感只做低透明度点缀；后台自定义的图才完整展示 */
+const isDefaultBanner = computed(() => !props.banner || props.banner === '/background.webp');
 
-  try {
-    const { $gsap } = useNuxtApp() as unknown as { $gsap: typeof import('gsap').gsap };
+/**
+ * 50 个上升粒子：用确定性伪随机（mulberry32）生成位置与节奏，
+ * 服务端与客户端得到同一份值，避免水合 mismatch。
+ */
+function mulberry32(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
-    // 分级入场：头像 → 昵称 → 分隔线 → 个签 → 统计 → 社交 → 下滑提示
-    const timeline = $gsap.timeline({ defaults: { ease: 'power3.out' } });
-
-    timeline
-      .from('.hero-avatar', { autoAlpha: 0, scale: 0.72, duration: 0.9 })
-      .from('.hero-name', { autoAlpha: 0, y: 28, duration: 0.75 }, '-=0.45')
-      .from('.hero-divider', { scaleX: 0, duration: 0.6 }, '-=0.4')
-      .from('.hero-bio', { autoAlpha: 0, y: 16, duration: 0.65 }, '-=0.45')
-      .from('.hero-stat', { autoAlpha: 0, y: 20, stagger: 0.09, duration: 0.6 }, '-=0.35')
-      .from('.hero-social', { autoAlpha: 0, y: 14, stagger: 0.06, duration: 0.5 }, '-=0.3')
-      .from('.hero-hint', { autoAlpha: 0, duration: 0.4 }, '-=0.2');
-
-    // 数字从 0 滚到真实值，终值在补间里只作为目标
-    for (const item of metrics.value) {
-      if (!item.value) continue;
-      timeline.fromTo(
-        displayed,
-        { [item.key]: 0 },
-        { [item.key]: item.value, duration: 1.4, ease: 'power2.out', snap: { [item.key]: 1 } },
-        0.35,
-      );
-    }
-  } catch {
-    // GSAP 不可用时不阻塞内容：数字保持真实值
-  }
+const particles = Array.from({ length: 50 }, (_, index) => {
+  const rand = mulberry32(index + 1);
+  return {
+    left: rand() * 100,
+    top: rand() * 100,
+    size: 3 + rand() * 2,
+    delay: rand() * 6,
+    duration: 2 + rand() * 4,
+  };
 });
 
 function scrollToContent(): void {
@@ -82,54 +60,79 @@ function scrollToContent(): void {
 </script>
 
 <template>
-  <section class="hero-root relative flex h-[100vh] h-[100dvh] items-center justify-center overflow-hidden px-4 pt-24">
-    <!-- 底层渐变：未设置横幅或图片失败时的兜底 -->
-    <div class="hero-sky absolute inset-0" />
+  <section class="hero-root relative flex h-[100vh] h-[100dvh] flex-col items-center justify-center overflow-hidden">
+    <!-- Lyblog 渐变天空 -->
+    <div class="absolute inset-0 bg-[linear-gradient(to_top,#48c6ef_0%,#6f86d6_100%)]" />
 
-    <!-- 横幅背景图（后台可更换），失败时保持渐变 -->
+    <!-- 横幅背景图（后台可更换）：默认图按 Lyblog 以 10% 透明度点缀，自定义图完整展示 -->
     <img
       v-if="banner && !bannerFailed"
       :src="banner"
-      alt="横幅背景"
-      class="hero-banner-img absolute inset-0 h-full w-full object-cover"
+      alt=""
+      class="hero-banner-img absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
+      :class="isDefaultBanner ? 'opacity-10' : 'opacity-100'"
       @error="bannerFailed = true"
     />
 
-    <HeroParticles />
+    <!-- 自定义图时压暗底部，保证白色文字对比 -->
+    <div
+      v-if="banner && !bannerFailed && !isDefaultBanner"
+      class="absolute inset-0 bg-gradient-to-t from-[#16345f]/60 via-[#16345f]/10 to-transparent"
+    />
 
-    <div class="hero-glow absolute inset-x-0 bottom-0 h-1/2" />
+    <!-- Lyblog 上升粒子：50 个白色小点缓慢飘过 -->
+    <div class="hero-particles absolute inset-0" aria-hidden="true">
+      <span
+        v-for="(item, index) in particles"
+        :key="index"
+        class="hero-particle"
+        :style="{
+          left: `${item.left}%`,
+          top: `${item.top}%`,
+          width: `${item.size}px`,
+          height: `${item.size}px`,
+          'animation-delay': `${item.delay}s`,
+          'animation-duration': `${item.duration}s`,
+        }"
+      />
+    </div>
 
-    <div class="hero-inner relative z-10 flex flex-col items-center text-center">
+    <div class="relative z-10 flex flex-col items-center px-4 text-center">
       <UAvatar
         :src="author?.avatar"
         :alt="author?.nickname"
         :text="author?.nickname?.slice(0, 1)"
-        class="hero-avatar h-24 w-24 text-3xl ring-[3px] ring-white/85 shadow-[0_10px_36px_rgba(13,38,76,0.35)] transition-transform duration-500 hover:scale-105"
+        class="hero-avatar hero-fade hero-fade-0 h-24 w-24 border-4 border-white/80 text-3xl shadow-[0_10px_36px_rgba(13,38,76,0.35)] transition-transform duration-500 hover:scale-110"
       />
 
       <h1
-        class="hero-name mt-6 text-[34px] font-semibold tracking-tight text-white drop-shadow-[0_2px_18px_rgba(13,38,76,0.35)] sm:text-[46px]"
+        class="hero-name hero-fade hero-fade-1 mt-6 text-[34px] font-bold tracking-tight text-white drop-shadow-[0_2px_18px_rgba(13,38,76,0.35)] sm:text-[46px]"
       >
         {{ author?.nickname || '站长' }}
       </h1>
-      <span class="hero-divider mt-4 h-[3px] w-14 rounded-full bg-white/55" />
-      <p class="hero-bio mt-5 max-w-xl text-[15px] text-white/85 drop-shadow-sm sm:text-[16px]">
+      <span class="hero-divider hero-fade hero-fade-1 mt-4 h-1 w-24 rounded-full bg-white/60" />
+
+      <p
+        class="hero-bio hero-fade hero-fade-2 mt-6 max-w-xl text-[15px] font-light text-white/90 drop-shadow-sm sm:text-[17px]"
+      >
         {{ author?.bio || '记录，是另一种存在方式' }}
       </p>
 
-      <div class="mt-9 flex items-center gap-8 sm:gap-12">
+      <div class="hero-fade hero-fade-3 mt-8 flex items-center gap-8 sm:gap-12">
         <template v-for="(item, index) in metrics" :key="item.key">
-          <span v-if="index > 0" class="hero-stat h-8 w-px bg-white/25" aria-hidden="true" />
-          <div class="hero-stat flex min-w-[56px] flex-col items-center">
-            <span class="text-[28px] font-semibold tabular-nums text-white sm:text-[32px]">{{
-              displayed[item.key]
-            }}</span>
-            <span class="mt-1 text-[12px] uppercase tracking-[0.22em] text-white/65">{{ item.label }}</span>
+          <span v-if="index > 0" class="hero-stat h-8 w-px bg-white/30" aria-hidden="true" />
+          <div
+            class="hero-stat flex min-w-[56px] flex-col items-center transition-transform duration-300 hover:scale-110"
+          >
+            <span class="text-[28px] font-bold tabular-nums text-white drop-shadow-md sm:text-[32px]">
+              {{ item.value }}
+            </span>
+            <span class="mt-1 text-[13px] text-white/80 sm:text-sm">{{ item.label }}</span>
           </div>
         </template>
       </div>
 
-      <div v-if="socials.length" class="mt-8 flex items-center gap-2">
+      <div v-if="socials.length" class="hero-fade hero-fade-4 mt-8 flex items-center gap-3">
         <UTooltip v-for="item in socials" :key="item.url" :text="item.name">
           <UButton
             :to="item.url"
@@ -139,7 +142,7 @@ function scrollToContent(): void {
             color="neutral"
             variant="ghost"
             size="lg"
-            class="hero-social icon-action rounded-full bg-white/10 text-white ring-1 ring-white/15 backdrop-blur-sm hover:bg-white/20 hover:ring-white/35"
+            class="hero-social h-10 w-10 rounded-full bg-white/20 text-white backdrop-blur-sm transition-all duration-300 hover:scale-110 hover:bg-white/30"
             :aria-label="item.name"
           />
         </UTooltip>
@@ -149,7 +152,7 @@ function scrollToContent(): void {
     <UTooltip text="向下浏览">
       <button
         type="button"
-        class="hero-hint icon-action absolute bottom-8 left-1/2 z-10 -translate-x-1/2 rounded-full p-2 text-white/70 ring-1 ring-white/0 hover:bg-white/10 hover:text-white hover:ring-white/25"
+        class="hero-hint icon-action absolute bottom-8 left-1/2 z-10 -translate-x-1/2 rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white"
         aria-label="向下浏览文章列表"
         @click="scrollToContent"
       >

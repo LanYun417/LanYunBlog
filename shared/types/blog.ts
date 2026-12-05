@@ -88,6 +88,8 @@ export interface StoredFile {
   mime: string;
   size: number;
   createdAt: string;
+  /** 秒传命中：同内容文件此前已上传，本次未写盘 */
+  duplicated?: boolean;
 }
 
 export interface SiteSettings {

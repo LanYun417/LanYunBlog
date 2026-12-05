@@ -119,9 +119,13 @@ async function onFileChange(event: Event): Promise<void> {
   try {
     const payload = new FormData();
     payload.append('file', file);
-    const result = await $fetch<{ file: { url: string } }>('/api/admin/upload', { method: 'POST', body: payload });
+    const result = await $fetch<{ file: { url: string; duplicated?: boolean } }>('/api/admin/upload', {
+      method: 'POST',
+      body: payload,
+    });
     const alt = file.name.replace(/"/g, '&quot;');
     pendingEditor.value.commands.insertContent(`<img src="${result.file.url}" alt="${alt}" />`);
+    ElMessage.success(result.file.duplicated ? '图片已存在，秒传成功' : '图片上传成功');
   } catch (error: unknown) {
     const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
     ElMessage.error(message || '图片上传失败');

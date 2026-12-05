@@ -23,7 +23,7 @@ useSeoMeta({ title: '相册', description: '用照片记录的一些片段' });
           data-reveal
           :data-reveal-delay="(index % 6) * 0.05"
         >
-          <div class="relative aspect-[4/3] overflow-hidden rounded-2xl bg-elevated">
+          <div class="relative aspect-4/3 overflow-hidden rounded-2xl bg-elevated">
             <img
               v-if="album.cover"
               :src="album.cover"
@@ -31,7 +31,7 @@ useSeoMeta({ title: '相册', description: '用照片记录的一些片段' });
               loading="lazy"
               class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+            <div class="absolute inset-0 bg-linear-to-t from-black/55 via-transparent to-transparent" />
             <span
               class="absolute right-4 top-4 flex h-8 w-8 translate-y-1 items-center justify-center rounded-full bg-white/20 text-white opacity-0 backdrop-blur-sm transition-all duration-200 group-hover:translate-y-0 group-hover:bg-white/30 group-hover:opacity-100"
             >

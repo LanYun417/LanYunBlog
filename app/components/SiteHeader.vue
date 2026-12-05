@@ -108,7 +108,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 
 <template>
   <header
-    class="fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,border-color,transform] duration-300"
+    class="fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,border-color,transform,translate] duration-300 ease-out"
     :class="[
       transparent
         ? 'border-b border-white/10 bg-transparent'

@@ -106,32 +106,85 @@ body {
   background: transparent;
 }
 
-/* ---------- 客户端：hero 背景与动效 ---------- */
+/* ---------- 客户端：hero 横幅（对齐 Lyblog） ---------- */
 
 .hero-root {
-  background: linear-gradient(180deg, #58a7f6 0%, #3f8ee0 42%, #6f86d6 100%);
+  background: linear-gradient(to top, #48c6ef 0%, #6f86d6 100%);
   isolation: isolate;
 }
 
-/* 天空高光与底部压暗，给中间的文字留出对比 */
-.hero-sky {
-  background:
-    radial-gradient(60% 45% at 50% 8%, rgb(255 255 255 / 32%), transparent 70%),
-    radial-gradient(80% 60% at 50% 110%, rgb(38 61 120 / 55%), transparent 68%);
-}
-
-.hero-glow {
-  pointer-events: none;
-  background: linear-gradient(180deg, transparent, rgb(18 42 88 / 28%));
-}
-
-/*
- * 横幅背景图：参考 Lyblog 的柔和观感——原图以 10% 透明度叠在渐变上，
- * 这里用轻微模糊 + 渐变压暗达到同样的朦胧效果，同时保留背景图本身的信息量。
- */
+/* 自定义背景图：轻微模糊 + 放大，避免边缘露白；默认图由组件控制 10% 透明度 */
 .hero-banner-img {
   filter: blur(2px) saturate(1.05);
   transform: scale(1.04);
+}
+
+/* Lyblog 上升粒子：白色小点从随机位置缓慢飘过并旋转淡出 */
+.hero-particle {
+  position: absolute;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 50%);
+  animation-name: hero-particle-float;
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+
+/*
+ * Lyblog 式阶梯淡入：纯 CSS 实现（对齐 Lyblog 的 fade-in / fade-in-delay）。
+ * CSS 动画由文档时间轴驱动，不依赖 rAF，标签页节流也一定能到达终态；
+ * 数字直接用 SSR 真实值，没有任何内容会被卡在不可见状态。
+ */
+.hero-fade {
+  opacity: 0;
+  transform: translateY(30px);
+  animation: hero-fade-up 0.8s ease forwards;
+}
+
+.hero-fade-0 {
+  animation-delay: 0s;
+}
+
+.hero-fade-1 {
+  animation-delay: 0.2s;
+}
+
+.hero-fade-2 {
+  animation-delay: 0.6s;
+}
+
+.hero-fade-3 {
+  animation-delay: 1s;
+}
+
+.hero-fade-4 {
+  animation-delay: 1.4s;
+}
+
+@keyframes hero-fade-up {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-particle-float {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  90% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(-100vh) rotate(360deg);
+    opacity: 0;
+  }
 }
 
 /* ---------- 客户端：滚动揭示与页面过渡 ---------- */
@@ -162,35 +215,16 @@ body {
   transform: translateY(-6px);
 }
 
-@keyframes hero-particle-float {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-
-  50% {
-    transform: translate3d(16px, -26px, 0);
-  }
-
-  100% {
-    transform: translate3d(-10px, -54px, 0);
-  }
-}
-
-@keyframes hero-cloud-drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-
-  50% {
-    transform: translate3d(2.5%, -2%, 0) scale(1.04);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .hero-particle,
-  .hero-cloud {
+  .hero-particle {
     animation: none;
+    opacity: 0.6;
+  }
+
+  .hero-fade {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 
   .page-enter-active,
