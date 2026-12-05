@@ -1,0 +1,145 @@
+<script setup lang="ts">
+import type { Tag } from '#shared/types/blog';
+
+definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '标签管理' });
+
+const { data, refresh } = await useFetch<Tag[]>('/api/admin/tags');
+
+const dialogVisible = ref(false);
+const saving = ref(false);
+const editingId = ref<number | null>(null);
+const form = reactive({ name: '', slug: '', color: '#2f7cf6' });
+
+const presets = ['#2f7cf6', '#0ea5e9', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#64748b'];
+
+const total = computed(() => (data.value ?? []).reduce((sum, tag) => sum + tag.articleCount, 0));
+
+function openCreate(): void {
+  editingId.value = null;
+  Object.assign(form, { name: '', slug: '', color: '#2f7cf6' });
+  dialogVisible.value = true;
+}
+
+function openEdit(tag: Tag): void {
+  editingId.value = tag.id;
+  Object.assign(form, { name: tag.name, slug: tag.slug, color: tag.color || '#2f7cf6' });
+  dialogVisible.value = true;
+}
+
+async function submit(): Promise<void> {
+  if (!form.name.trim()) {
+    ElMessage.warning('请填写标签名称');
+    return;
+  }
+
+  saving.value = true;
+  try {
+    if (editingId.value) {
+      await $fetch(`/api/admin/tags/${editingId.value}`, { method: 'PUT', body: form });
+    } else {
+      await $fetch('/api/admin/tags', { method: 'POST', body: form });
+    }
+    ElMessage.success('已保存');
+    dialogVisible.value = false;
+    void refresh();
+  } catch (error: unknown) {
+    const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
+    ElMessage.error(message || '保存失败');
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function remove(tag: Tag): Promise<void> {
+  try {
+    await ElMessageBox.confirm(`确定删除标签「${tag.name}」吗？关联文章不会被删除。`, '删除标签', { type: 'warning' });
+  } catch {
+    return;
+  }
+
+  try {
+    await $fetch(`/api/admin/tags/${tag.id}`, { method: 'DELETE' });
+    ElMessage.success('已删除');
+    void refresh();
+  } catch {
+    ElMessage.error('删除失败');
+  }
+}
+</script>
+
+<template>
+  <div class="space-y-4">
+    <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+      <div>
+        <h1 class="text-[17px] font-medium text-slate-800">标签管理</h1>
+        <p class="mt-1 text-[12.5px] text-slate-400">{{ data?.length ?? 0 }} 个标签，共关联 {{ total }} 次</p>
+      </div>
+      <ElButton type="primary" @click="openCreate">
+        <ElIcon><UIcon name="i-lucide-plus" class="h-4 w-4" /></ElIcon>
+        <span>新建标签</span>
+      </ElButton>
+    </div>
+
+    <div class="admin-card">
+      <ElTable :data="data ?? []" class="admin-table" row-key="id">
+        <ElTableColumn label="标签" min-width="180">
+          <template #default="{ row }">
+            <span
+              class="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-[12.5px]"
+              :style="{ background: `${row.color || '#2f7cf6'}14`, color: row.color || '#2f7cf6' }"
+            >
+              <span class="h-1.5 w-1.5 rounded-full" :style="{ background: row.color || '#2f7cf6' }" />
+              {{ row.name }}
+            </span>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="slug" label="slug" min-width="140" />
+        <ElTableColumn label="颜色" width="120">
+          <template #default="{ row }">
+            <span class="text-[12px] text-slate-500">{{ row.color || '默认' }}</span>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="articleCount" label="文章数" width="100" sortable />
+        <ElTableColumn label="操作" width="150" fixed="right">
+          <template #default="{ row }">
+            <ElButton text size="small" class="!text-blue-600" @click="openEdit(row)">编辑</ElButton>
+            <ElButton text size="small" class="!text-red-500" @click="remove(row)">删除</ElButton>
+          </template>
+        </ElTableColumn>
+        <template #empty>
+          <ElEmpty description="还没有标签" :image-size="80" />
+        </template>
+      </ElTable>
+    </div>
+
+    <ElDialog v-model="dialogVisible" :title="editingId ? '编辑标签' : '新建标签'" width="440px" destroy-on-close>
+      <ElForm label-width="70px">
+        <ElFormItem label="名称" required>
+          <ElInput v-model="form.name" placeholder="例如：Nuxt" maxlength="40" />
+        </ElFormItem>
+        <ElFormItem label="slug">
+          <ElInput v-model="form.slug" placeholder="留空自动生成" />
+        </ElFormItem>
+        <ElFormItem label="颜色">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              v-for="color in presets"
+              :key="color"
+              type="button"
+              class="h-6 w-6 rounded-full ring-2 ring-offset-1 transition-transform hover:scale-110"
+              :style="{ background: color }"
+              :class="form.color === color ? 'ring-slate-400' : 'ring-transparent'"
+              @click="form.color = color"
+            />
+            <ElColorPicker v-model="form.color" size="small" />
+          </div>
+        </ElFormItem>
+      </ElForm>
+
+      <template #footer>
+        <ElButton @click="dialogVisible = false">取消</ElButton>
+        <ElButton type="primary" :loading="saving" @click="submit">保存</ElButton>
+      </template>
+    </ElDialog>
+  </div>
+</template>
