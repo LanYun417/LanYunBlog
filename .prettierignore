@@ -1,0 +1,20 @@
+# 构建产物与依赖
+node_modules
+.nuxt
+.output
+.data
+.nitro
+.cache
+dist
+coverage
+
+# 锁文件由 pnpm 维护，不参与格式化
+pnpm-lock.yaml
+
+# 静态资源原样输出
+public
+
+# 工具与编辑器目录
+.workbuddy
+.vscode
+.idea
