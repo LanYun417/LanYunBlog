@@ -116,8 +116,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
       hidden ? '-translate-y-full' : 'translate-y-0',
     ]"
   >
-    <UContainer class="flex h-16 items-center gap-3">
-      <NuxtLink to="/" class="flex shrink-0 items-center gap-2.5" aria-label="返回首页">
+    <UContainer class="grid h-16 grid-cols-[1fr_auto_1fr] items-center">
+      <NuxtLink to="/" class="flex shrink-0 items-center justify-self-start gap-2.5" aria-label="返回首页">
         <img v-if="site?.logo" :src="site.logo" alt="" class="h-8 w-8 rounded-lg object-cover" />
         <span
           class="max-w-[40vw] truncate text-[17px] font-semibold tracking-tight transition-colors sm:max-w-none"
@@ -126,7 +126,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         >
       </NuxtLink>
 
-      <nav class="ml-3 hidden items-center gap-1 lg:flex">
+      <nav class="hidden items-center gap-1 lg:flex" aria-label="站点导航">
         <NuxtLink
           v-for="item in navs"
           :key="item.to"
@@ -145,7 +145,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         </NuxtLink>
       </nav>
 
-      <div class="ml-auto flex items-center gap-1.5">
+      <div class="flex items-center gap-1.5 justify-self-end">
         <ThemeToggle />
         <UTooltip text="搜索文章" :kbds="['/']">
           <UButton
