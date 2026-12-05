@@ -1,0 +1,378 @@
+import { DatabaseSync } from 'node:sqlite';
+import { existsSync, mkdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+
+/**
+ * SQLite 连接采用单例：Nitro 在开发态会反复重建模块，必须把连接挂在 globalThis 上，
+ * 否则热更新会不断打开新的文件句柄（Windows 下表现为 database is locked）。
+ */
+const DB_KEY = Symbol.for('lyblog.sqlite');
+
+interface DbHolder {
+  db: DatabaseSync | null;
+}
+
+const holder: DbHolder = ((globalThis as Record<symbol, unknown>)[DB_KEY] as DbHolder) ?? { db: null };
+(globalThis as Record<symbol, unknown>)[DB_KEY] = holder;
+
+/** 数据库与上传文件都放在同一个数据目录，便于整目录备份与迁移 */
+export function useDataDir(): string {
+  const config = useRuntimeConfig();
+  const dir = resolve(process.cwd(), config.dataDir || './data');
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+export function useUploadDir(): string {
+  const dir = join(useDataDir(), 'uploads');
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS categories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  parent_id INTEGER REFERENCES categories(id) ON DELETE CASCADE,
+  description TEXT NOT NULL DEFAULT '',
+  sort INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS articles (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  summary TEXT NOT NULL DEFAULT '',
+  cover TEXT NOT NULL DEFAULT '',
+  content TEXT NOT NULL DEFAULT '',
+  category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+  author TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'published',
+  is_top INTEGER NOT NULL DEFAULT 0,
+  views INTEGER NOT NULL DEFAULT 0,
+  published_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_articles_category ON articles (category_id);
+CREATE INDEX IF NOT EXISTS idx_articles_status_time ON articles (status, published_at DESC);
+
+CREATE TABLE IF NOT EXISTS tags (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,
+  slug TEXT NOT NULL UNIQUE,
+  color TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS article_tags (
+  article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+  tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+  PRIMARY KEY (article_id, tag_id)
+);
+
+CREATE TABLE IF NOT EXISTS links (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  url TEXT NOT NULL,
+  avatar TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  sort INTEGER NOT NULL DEFAULT 0,
+  visible INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS albums (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  cover TEXT NOT NULL DEFAULT '',
+  sort INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS photos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  album_id INTEGER NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+  url TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  sort INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS files (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  path TEXT NOT NULL UNIQUE,
+  url TEXT NOT NULL,
+  mime TEXT NOT NULL DEFAULT '',
+  size INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+`;
+
+export function useDb(): DatabaseSync {
+  if (holder.db) return holder.db;
+
+  const file = join(useDataDir(), 'lyblog.db');
+  const db = new DatabaseSync(file);
+  db.exec('PRAGMA journal_mode = WAL;');
+  db.exec('PRAGMA foreign_keys = ON;');
+  db.exec(SCHEMA);
+
+  holder.db = db;
+  seedIfEmpty(db);
+  return db;
+}
+
+function seedIfEmpty(db: DatabaseSync): void {
+  const row = db.prepare('SELECT COUNT(*) AS total FROM articles').get() as { total: number };
+  if (row.total > 0) return;
+
+  const now = new Date();
+  const iso = (offsetDays = 0): string => {
+    const d = new Date(now);
+    d.setDate(d.getDate() - offsetDays);
+    return d.toISOString().slice(0, 19).replace('T', ' ');
+  };
+
+  const insertCategory = db.prepare(
+    'INSERT INTO categories (name, slug, parent_id, description, sort) VALUES (?, ?, ?, ?, ?)',
+  );
+  const tech = insertCategory.run('技术', 'tech', null, '工程实践与技术笔记', 1).lastInsertRowid as number;
+  const life = insertCategory.run('生活', 'life', null, '生活记录与随想', 2).lastInsertRowid as number;
+  insertCategory.run('前端', 'frontend', tech, '浏览器、框架与交互', 1);
+  insertCategory.run('后端', 'backend', tech, '服务端、数据库与运维', 2);
+  insertCategory.run('随笔', 'essay', life, '想到哪写到哪', 1);
+
+  const insertTag = db.prepare('INSERT INTO tags (name, slug, color) VALUES (?, ?, ?)');
+  const tags = {
+    nuxt: insertTag.run('Nuxt', 'nuxt', '#00dc82').lastInsertRowid as number,
+    sqlite: insertTag.run('SQLite', 'sqlite', '#3b82f6').lastInsertRowid as number,
+    design: insertTag.run('设计', 'design', '#a855f7').lastInsertRowid as number,
+    life: insertTag.run('日常', 'daily', '#f59e0b').lastInsertRowid as number,
+  };
+
+  const insertArticle = db.prepare(`
+    INSERT INTO articles (title, slug, summary, cover, content, category_id, author, status, is_top, views, published_at, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?, ?)
+  `);
+
+  const articles: Array<{
+    title: string;
+    slug: string;
+    summary: string;
+    cover: string;
+    content: string;
+    category: number;
+    top: number;
+    views: number;
+    days: number;
+    tags: number[];
+  }> = [
+    {
+      title: '用 Nuxt 4 和 SQLite 从零搭一个博客',
+      slug: 'build-blog-with-nuxt4-sqlite',
+      summary: '不依赖任何外部服务，一个进程、一个数据库文件，把写作、归档和展示都跑起来。',
+      cover: '/demo/cover-1.svg',
+      content: `<p>这个博客的核心诉求很简单：<strong>写得顺手，跑得便宜，改得动</strong>。所以最终选型收敛到两个东西：Nuxt 4 负责前后端一体的渲染，SQLite 负责数据。</p>
+<h2>为什么是 SQLite</h2>
+<p>个人博客的数据量以千为单位，SQLite 完全够用，而且它把「部署」简化成了一件事：拷一个文件。Node 24 内置了 <code>node:sqlite</code>，连原生模块编译都省了。</p>
+<pre><code>import { DatabaseSync } from 'node:sqlite';
+
+const db = new DatabaseSync('./data/lyblog.db');
+db.exec('PRAGMA journal_mode = WAL;');</code></pre>
+<h2>为什么不用现成的 CMS</h2>
+<blockquote>别人的后台，永远差一个你要的字段。</blockquote>
+<p>自己写后台的成本被 Nuxt 的文件路由和 Element Plus 的表格组件压得很低，反而是后期改一个字段、加一个筛选条件更自由。</p>
+<h3>结构上的取舍</h3>
+<ul>
+  <li>前台用 Tailwind 手写，保证视觉统一；</li>
+  <li>后台用 Element Plus，复杂表单和表格不用重复造轮子；</li>
+  <li>数据访问集中在 <code>server/utils</code>，页面不直接碰 SQL。</li>
+</ul>`,
+      category: tech,
+      top: 1,
+      views: 128,
+      days: 0,
+      tags: [tags.nuxt, tags.sqlite],
+    },
+    {
+      title: '单表实现多级分类的三种写法',
+      slug: 'multi-level-category-single-table',
+      summary: '邻接表、路径枚举与闭包表，个人项目里最划算的其实是第一种。',
+      cover: '/demo/cover-2.svg',
+      content: `<p>多级分类不一定要建多张表。把 <code>parent_id</code> 放在同一张表里，是成本最低、迁移最容易的方案。</p>
+<h2>邻接表模型</h2>
+<pre><code>CREATE TABLE categories (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  parent_id INTEGER REFERENCES categories(id)
+);</code></pre>
+<p>读取时用一次递归查询，或者在应用层把扁平列表组装成树。个人博客的分类层级通常不超过三层，应用层组装的性能完全够。</p>
+<h2>什么时候该换方案</h2>
+<p>当你要频繁查询「某节点下的所有后代」时，邻接表需要递归。这时候可以考虑路径枚举（<code>path = '/1/3/7'</code>），用 <code>LIKE 'path%'</code> 一次查完。</p>
+<blockquote>先让它能跑，再让它变快。分类表几乎不会成为瓶颈。</blockquote>`,
+      category: tech,
+      top: 0,
+      views: 86,
+      days: 3,
+      tags: [tags.sqlite, tags.design],
+    },
+    {
+      title: '后台不需要用户系统',
+      slug: 'admin-without-user-system',
+      summary: '一个人写博客，最合理的权限模型就是「知道密码就能进」。',
+      cover: '/demo/cover-3.svg',
+      content: `<p>给个人博客做用户、角色、权限，是典型的过度设计。真正的需求只有一条：<strong>别人进不来</strong>。</p>
+<h2>密码 + 签名 Cookie</h2>
+<p>登录时校验密码，成功后下发一个 HMAC 签名的 Cookie，服务端每个管理接口都验签。没有数据库表、没有会话存储，也不需要清理过期数据。</p>
+<pre><code>const token = exp + '.' + hmac(secret, exp);</code></pre>
+<h2>还需要的两件小事</h2>
+<ul>
+  <li>登录失败限流：同一 IP 十分钟内超过 5 次直接拒绝；</li>
+  <li>密码只从环境变量读取，不写进代码。</li>
+</ul>`,
+      category: tech,
+      top: 0,
+      views: 54,
+      days: 6,
+      tags: [tags.nuxt],
+    },
+    {
+      title: '把博客当成一件家具',
+      slug: 'blog-as-furniture',
+      summary: '它不必增长，不必变现，只需要在那里，随时能坐下。',
+      cover: '/demo/cover-4.svg',
+      content: `<p>写博客这件事，最怕的是把它当成一个「产品」。产品要增长、要留存、要转化，于是写着写着就开始怀疑：没人看，为什么还要写。</p>
+<p>但博客更像一件家具。你不会要求一把椅子带来用户增长，你只是需要它在那里。</p>
+<h2>于是规则变简单了</h2>
+<ul>
+  <li>想写就写，不追热点；</li>
+  <li>排版舒服比功能齐全重要；</li>
+  <li>数据放在自己手里，随时能搬走。</li>
+</ul>
+<blockquote>记录本身就是意义，不必额外赋予。</blockquote>`,
+      category: life,
+      top: 0,
+      views: 41,
+      days: 10,
+      tags: [tags.life],
+    },
+  ];
+
+  const insertArticleTag = db.prepare('INSERT INTO article_tags (article_id, tag_id) VALUES (?, ?)');
+
+  for (const item of articles) {
+    const result = insertArticle.run(
+      item.title,
+      item.slug,
+      item.summary,
+      item.cover,
+      item.content,
+      item.category,
+      'LanYun',
+      item.top,
+      item.views,
+      iso(item.days),
+      iso(item.days),
+      iso(item.days),
+    );
+    const articleId = result.lastInsertRowid as number;
+    for (const tagId of item.tags) insertArticleTag.run(articleId, tagId);
+  }
+
+  const insertLink = db.prepare('INSERT INTO links (name, url, avatar, description, sort) VALUES (?, ?, ?, ?, ?)');
+  insertLink.run('Nuxt', 'https://nuxt.com', '', 'Vue 全栈框架', 1);
+  insertLink.run('Vue.js', 'https://cn.vuejs.org', '', '渐进式 JavaScript 框架', 2);
+  insertLink.run('MDN', 'https://developer.mozilla.org/zh-CN', '', 'Web 开发文档', 3);
+  insertLink.run('ima 知识库', 'https://ima.qq.com', '', '个人知识管理', 4);
+
+  const insertAlbum = db.prepare('INSERT INTO albums (name, description, cover, sort) VALUES (?, ?, ?, ?)');
+  const albumA = insertAlbum.run('城市碎片', '走在路上随手拍下的光', '/demo/photo-1.svg', 1).lastInsertRowid as number;
+  const albumB = insertAlbum.run('日常静物', '桌面上偶尔好看的角落', '/demo/photo-5.svg', 2).lastInsertRowid as number;
+
+  const insertPhoto = db.prepare('INSERT INTO photos (album_id, url, name, description, sort) VALUES (?, ?, ?, ?, ?)');
+  const photoNames = [
+    '清晨的街角',
+    '午后的窗',
+    '傍晚的天台',
+    '雨后的路灯',
+    '桌上的书',
+    '一杯冷掉的咖啡',
+    '旧相机',
+    '窗边的绿',
+  ];
+  photoNames.forEach((name, index) => {
+    const albumId = index < 4 ? albumA : albumB;
+    const url = `/demo/photo-${(index % 6) + 1}.svg`;
+    insertPhoto.run(albumId, url, name, '', index + 1);
+  });
+
+  const site = {
+    name: 'LanYun',
+    title: '蓝云博客',
+    logo: '/logo.svg',
+    favicon: '/favicon.ico',
+    keywords: 'Nuxt, Vue, 前端, 博客, 个人站点',
+    description: '无数普通人中的一个，记录技术、生活与一些没想明白的事。',
+    footerText: '用 Nuxt 4 与 SQLite 手工搭建',
+    icp: '',
+    startDate: '2024-01-01',
+    globalJs: '',
+    globalCss: '',
+  };
+
+  const author = {
+    nickname: 'LanYun',
+    avatar: '/avatar.svg',
+    bio: '无数普通人中的一个',
+    email: 'hi@example.com',
+    github: 'https://github.com',
+    twitter: '',
+    weibo: '',
+    socials: [
+      { name: 'GitHub', icon: 'i-lucide-github', url: 'https://github.com' },
+      { name: 'Mail', icon: 'i-lucide-mail', url: 'mailto:hi@example.com' },
+    ],
+  };
+
+  const insertSetting = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)');
+  insertSetting.run('site', JSON.stringify(site));
+  insertSetting.run('author', JSON.stringify(author));
+}
+
+/** 读取 JSON 结构化的配置项，缺失时返回默认值 */
+export function readSetting<T>(key: string, fallback: T): T {
+  const row = useDb().prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined;
+  if (!row) return fallback;
+  try {
+    return JSON.parse(row.value) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export function writeSetting(key: string, value: unknown): void {
+  useDb()
+    .prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+    .run(key, JSON.stringify(value));
+}
+
+/** 保证目录存在（上传按年月分目录时使用） */
+export function ensureDir(path: string): void {
+  if (!existsSync(path)) mkdirSync(path, { recursive: true });
+}
+
+export function resolveDataPath(...segments: string[]): string {
+  return dirname(join(useDataDir(), ...segments));
+}

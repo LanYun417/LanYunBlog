@@ -1,0 +1,146 @@
+export interface Category {
+  id: number;
+  name: string;
+  slug: string;
+  parentId: number | null;
+  description: string;
+  sort: number;
+  articleCount: number;
+}
+
+export interface CategoryNode extends Category {
+  children: CategoryNode[];
+}
+
+export interface Tag {
+  id: number;
+  name: string;
+  slug: string;
+  color: string;
+  articleCount: number;
+}
+
+export interface ArticleTag {
+  name: string;
+  slug: string;
+  color: string;
+}
+
+export interface ArticleSummary {
+  id: number;
+  title: string;
+  slug: string;
+  summary: string;
+  cover: string;
+  categoryId: number | null;
+  categoryName: string;
+  categorySlug: string;
+  author: string;
+  status: 'draft' | 'published';
+  isTop: boolean;
+  views: number;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  tags: ArticleTag[];
+}
+
+export interface Article extends ArticleSummary {
+  content: string;
+}
+
+export interface Link {
+  id: number;
+  name: string;
+  url: string;
+  avatar: string;
+  description: string;
+  sort: number;
+  visible: boolean;
+  createdAt: string;
+}
+
+export interface Album {
+  id: number;
+  name: string;
+  description: string;
+  cover: string;
+  sort: number;
+  createdAt: string;
+  photoCount: number;
+}
+
+export interface Photo {
+  id: number;
+  albumId: number;
+  url: string;
+  name: string;
+  description: string;
+  sort: number;
+  createdAt: string;
+}
+
+export interface StoredFile {
+  id: number;
+  name: string;
+  path: string;
+  url: string;
+  mime: string;
+  size: number;
+  createdAt: string;
+}
+
+export interface SiteSettings {
+  name: string;
+  title: string;
+  logo: string;
+  favicon: string;
+  keywords: string;
+  description: string;
+  footerText: string;
+  icp: string;
+  startDate: string;
+  globalJs: string;
+  globalCss: string;
+}
+
+export interface AuthorSocial {
+  name: string;
+  icon: string;
+  url: string;
+}
+
+export interface AuthorSettings {
+  nickname: string;
+  avatar: string;
+  bio: string;
+  email: string;
+  github: string;
+  twitter: string;
+  weibo: string;
+  socials: AuthorSocial[];
+}
+
+export interface SiteStats {
+  articles: number;
+  categories: number;
+  tags: number;
+  views: number;
+  runningDays: number;
+}
+
+export interface PagedResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface SiteContext {
+  site: SiteSettings;
+  author: AuthorSettings;
+  stats: SiteStats;
+  categories: CategoryNode[];
+  tags: Tag[];
+  archives: Array<{ month: string; count: number }>;
+}

@@ -1,0 +1,468 @@
+import type {
+  Album,
+  Article,
+  ArticleSummary,
+  ArticleTag,
+  AuthorSettings,
+  Category,
+  CategoryNode,
+  Link,
+  PagedResult,
+  Photo,
+  SiteSettings,
+  SiteStats,
+  StoredFile,
+  Tag,
+} from '#shared/types/blog';
+
+const DEFAULT_SITE: SiteSettings = {
+  name: 'lyblog',
+  title: 'lyblog',
+  logo: '',
+  favicon: '/favicon.ico',
+  keywords: '',
+  description: '',
+  footerText: '',
+  icp: '',
+  startDate: '',
+  globalJs: '',
+  globalCss: '',
+};
+
+const DEFAULT_AUTHOR: AuthorSettings = {
+  nickname: '站长',
+  avatar: '',
+  bio: '',
+  email: '',
+  github: '',
+  twitter: '',
+  weibo: '',
+  socials: [],
+};
+
+interface ArticleRow {
+  id: number;
+  title: string;
+  slug: string;
+  summary: string;
+  cover: string;
+  content: string;
+  category_id: number | null;
+  category_name: string | null;
+  category_slug: string | null;
+  author: string;
+  status: string;
+  is_top: number;
+  views: number;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+  tag_blob: string | null;
+}
+
+const ARTICLE_FIELDS = `
+  a.id, a.title, a.slug, a.summary, a.cover, a.content, a.category_id, a.author, a.status,
+  a.is_top, a.views, a.published_at, a.created_at, a.updated_at,
+  c.name AS category_name, c.slug AS category_slug,
+  (
+    SELECT GROUP_CONCAT(t.name || char(31) || t.slug || char(31) || t.color, char(30))
+    FROM article_tags at
+    JOIN tags t ON t.id = at.tag_id
+    WHERE at.article_id = a.id
+  ) AS tag_blob
+`;
+
+/** 标签用不可见分隔符打包成一段字符串，避免多次查询造成的 N+1 */
+function parseTags(blob: string | null): ArticleTag[] {
+  if (!blob) return [];
+  return blob.split('\u001e').map((chunk) => {
+    const [name, slug, color] = chunk.split('\u001f');
+    return { name, slug, color: color ?? '' };
+  });
+}
+
+function mapArticle(row: ArticleRow): ArticleSummary {
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    summary: row.summary,
+    cover: row.cover,
+    categoryId: row.category_id,
+    categoryName: row.category_name ?? '',
+    categorySlug: row.category_slug ?? '',
+    author: row.author,
+    status: row.status === 'draft' ? 'draft' : 'published',
+    isTop: row.is_top === 1,
+    views: row.views,
+    publishedAt: row.published_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    tags: parseTags(row.tag_blob),
+  };
+}
+
+export function getSiteSettings(): SiteSettings {
+  return { ...DEFAULT_SITE, ...readSetting<Partial<SiteSettings>>('site', {}) };
+}
+
+export function getAuthor(): AuthorSettings {
+  return { ...DEFAULT_AUTHOR, ...readSetting<Partial<AuthorSettings>>('author', {}) };
+}
+
+export function getSiteStats(): SiteStats {
+  const db = useDb();
+  const published = db.prepare("SELECT COUNT(*) AS total FROM articles WHERE status = 'published'").get() as {
+    total: number;
+  };
+  const categories = db.prepare('SELECT COUNT(*) AS total FROM categories').get() as { total: number };
+  const tags = db.prepare('SELECT COUNT(*) AS total FROM tags').get() as { total: number };
+  const views = db.prepare('SELECT COALESCE(SUM(views), 0) AS total FROM articles').get() as { total: number };
+
+  const site = getSiteSettings();
+  let runningDays = 0;
+  if (site.startDate) {
+    const start = new Date(site.startDate.replace(' ', 'T'));
+    if (!Number.isNaN(start.getTime())) {
+      runningDays = Math.max(0, Math.floor((Date.now() - start.getTime()) / 86_400_000));
+    }
+  }
+
+  return {
+    articles: published.total,
+    categories: categories.total,
+    tags: tags.total,
+    views: views.total,
+    runningDays,
+  };
+}
+
+export function listCategories(): Category[] {
+  const rows = useDb()
+    .prepare(
+      `SELECT c.id, c.name, c.slug, c.parent_id, c.description, c.sort,
+        (SELECT COUNT(*) FROM articles a WHERE a.category_id = c.id AND a.status = 'published') AS article_count
+       FROM categories c
+       ORDER BY c.sort ASC, c.id ASC`,
+    )
+    .all() as Array<{
+    id: number;
+    name: string;
+    slug: string;
+    parent_id: number | null;
+    description: string;
+    sort: number;
+    article_count: number;
+  }>;
+
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    parentId: row.parent_id,
+    description: row.description,
+    sort: row.sort,
+    articleCount: row.article_count,
+  }));
+}
+
+export function getCategoryTree(): CategoryNode[] {
+  const flat = listCategories();
+  const map = new Map<number, CategoryNode>();
+  for (const item of flat) map.set(item.id, { ...item, children: [] });
+
+  const roots: CategoryNode[] = [];
+  for (const node of map.values()) {
+    if (node.parentId && map.has(node.parentId)) {
+      map.get(node.parentId)!.children.push(node);
+    } else {
+      roots.push(node);
+    }
+  }
+  return roots;
+}
+
+export function getCategoryBySlug(slug: string): Category | null {
+  return listCategories().find((item) => item.slug === slug) ?? null;
+}
+
+export function listTags(): Tag[] {
+  const rows = useDb()
+    .prepare(
+      `SELECT t.id, t.name, t.slug, t.color,
+        (SELECT COUNT(*) FROM article_tags at JOIN articles a ON a.id = at.article_id
+         WHERE at.tag_id = t.id AND a.status = 'published') AS article_count
+       FROM tags t ORDER BY article_count DESC, t.id ASC`,
+    )
+    .all() as Array<{ id: number; name: string; slug: string; color: string; article_count: number }>;
+
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    color: row.color,
+    articleCount: row.article_count,
+  }));
+}
+
+interface ListArticleOptions {
+  page?: number;
+  pageSize?: number;
+  categorySlug?: string;
+  categoryId?: number;
+  tagSlug?: string;
+  q?: string;
+  includeDraft?: boolean;
+  topOnly?: boolean;
+  status?: 'draft' | 'published';
+}
+
+export function listArticles(options: ListArticleOptions = {}): PagedResult<ArticleSummary> {
+  const db = useDb();
+  const page = Math.max(1, Number(options.page) || 1);
+  const pageSize = Math.min(50, Math.max(1, Number(options.pageSize) || 10));
+  const where: string[] = [];
+  const params: Array<string | number> = [];
+
+  if (!options.includeDraft) where.push("a.status = 'published'");
+  if (options.status) {
+    where.push('a.status = ?');
+    params.push(options.status);
+  }
+  if (options.topOnly) where.push('a.is_top = 1');
+
+  if (options.categoryId) {
+    where.push(`a.category_id IN (
+      WITH RECURSIVE sub(id) AS (
+        SELECT id FROM categories WHERE id = ?
+        UNION ALL
+        SELECT c.id FROM categories c JOIN sub s ON c.parent_id = s.id
+      ) SELECT id FROM sub
+    )`);
+    params.push(options.categoryId);
+  }
+
+  if (options.categorySlug) {
+    const category = getCategoryBySlug(options.categorySlug);
+    if (!category) return { items: [], total: 0, page, pageSize };
+    // 多级分类：命中父级时同时返回其所有后代分类的文章
+    where.push(`a.category_id IN (
+      WITH RECURSIVE sub(id) AS (
+        SELECT id FROM categories WHERE id = ?
+        UNION ALL
+        SELECT c.id FROM categories c JOIN sub s ON c.parent_id = s.id
+      ) SELECT id FROM sub
+    )`);
+    params.push(category.id);
+  }
+
+  if (options.tagSlug) {
+    where.push('a.id IN (SELECT at.article_id FROM article_tags at JOIN tags t ON t.id = at.tag_id WHERE t.slug = ?)');
+    params.push(options.tagSlug);
+  }
+
+  if (options.q) {
+    where.push('(a.title LIKE ? OR a.summary LIKE ?)');
+    params.push(`%${options.q}%`, `%${options.q}%`);
+  }
+
+  const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
+
+  const total = (
+    db.prepare(`SELECT COUNT(*) AS total FROM articles a ${clause}`).get(...params) as {
+      total: number;
+    }
+  ).total;
+
+  const rows = db
+    .prepare(
+      `SELECT ${ARTICLE_FIELDS}
+       FROM articles a
+       LEFT JOIN categories c ON c.id = a.category_id
+       ${clause}
+       ORDER BY a.is_top DESC, COALESCE(a.published_at, a.created_at) DESC, a.id DESC
+       LIMIT ? OFFSET ?`,
+    )
+    .all(...params, pageSize, (page - 1) * pageSize) as ArticleRow[];
+
+  return { items: rows.map(mapArticle), total, page, pageSize };
+}
+
+export function getArticleBySlug(slug: string, options: { includeDraft?: boolean } = {}): Article | null {
+  const row = useDb()
+    .prepare(
+      `SELECT ${ARTICLE_FIELDS}
+       FROM articles a LEFT JOIN categories c ON c.id = a.category_id
+       WHERE a.slug = ? ${options.includeDraft ? '' : "AND a.status = 'published'"}`,
+    )
+    .get(slug) as ArticleRow | undefined;
+
+  if (!row) return null;
+  return { ...mapArticle(row), content: row.content };
+}
+
+export function getArticleById(id: number): Article | null {
+  const row = useDb()
+    .prepare(
+      `SELECT ${ARTICLE_FIELDS}
+       FROM articles a LEFT JOIN categories c ON c.id = a.category_id
+       WHERE a.id = ?`,
+    )
+    .get(id) as ArticleRow | undefined;
+
+  if (!row) return null;
+  return { ...mapArticle(row), content: row.content };
+}
+
+export function incrementViews(id: number): void {
+  useDb().prepare('UPDATE articles SET views = views + 1 WHERE id = ?').run(id);
+}
+
+export function getAdjacentArticles(article: ArticleSummary): {
+  prev: ArticleSummary | null;
+  next: ArticleSummary | null;
+} {
+  const db = useDb();
+  const time = article.publishedAt ?? article.createdAt;
+
+  const prevRow = db
+    .prepare(
+      `SELECT ${ARTICLE_FIELDS}
+       FROM articles a LEFT JOIN categories c ON c.id = a.category_id
+       WHERE a.status = 'published' AND COALESCE(a.published_at, a.created_at) < ? AND a.id <> ?
+       ORDER BY COALESCE(a.published_at, a.created_at) DESC LIMIT 1`,
+    )
+    .get(time, article.id) as ArticleRow | undefined;
+
+  const nextRow = db
+    .prepare(
+      `SELECT ${ARTICLE_FIELDS}
+       FROM articles a LEFT JOIN categories c ON c.id = a.category_id
+       WHERE a.status = 'published' AND COALESCE(a.published_at, a.created_at) > ? AND a.id <> ?
+       ORDER BY COALESCE(a.published_at, a.created_at) ASC LIMIT 1`,
+    )
+    .get(time, article.id) as ArticleRow | undefined;
+
+  return {
+    prev: prevRow ? mapArticle(prevRow) : null,
+    next: nextRow ? mapArticle(nextRow) : null,
+  };
+}
+
+export function getArchives(): Array<{ month: string; count: number }> {
+  return useDb()
+    .prepare(
+      `SELECT substr(COALESCE(published_at, created_at), 1, 7) AS month, COUNT(*) AS count
+       FROM articles WHERE status = 'published'
+       GROUP BY month ORDER BY month DESC`,
+    )
+    .all() as Array<{ month: string; count: number }>;
+}
+
+export function listLinks(options: { includeHidden?: boolean } = {}): Link[] {
+  const rows = useDb()
+    .prepare(
+      `SELECT id, name, url, avatar, description, sort, visible, created_at
+       FROM links ${options.includeHidden ? '' : 'WHERE visible = 1'}
+       ORDER BY sort ASC, id ASC`,
+    )
+    .all() as Array<{
+    id: number;
+    name: string;
+    url: string;
+    avatar: string;
+    description: string;
+    sort: number;
+    visible: number;
+    created_at: string;
+  }>;
+
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    url: row.url,
+    avatar: row.avatar,
+    description: row.description,
+    sort: row.sort,
+    visible: row.visible === 1,
+    createdAt: row.created_at,
+  }));
+}
+
+export function listAlbums(): Album[] {
+  const rows = useDb()
+    .prepare(
+      `SELECT al.*, (SELECT COUNT(*) FROM photos p WHERE p.album_id = al.id) AS photo_count
+       FROM albums al ORDER BY al.sort ASC, al.id DESC`,
+    )
+    .all() as Array<{
+    id: number;
+    name: string;
+    description: string;
+    cover: string;
+    sort: number;
+    created_at: string;
+    photo_count: number;
+  }>;
+
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    cover: row.cover,
+    sort: row.sort,
+    createdAt: row.created_at,
+    photoCount: row.photo_count,
+  }));
+}
+
+export function getAlbum(id: number): { album: Album; photos: Photo[] } | null {
+  const album = listAlbums().find((item) => item.id === id);
+  if (!album) return null;
+
+  const rows = useDb().prepare('SELECT * FROM photos WHERE album_id = ? ORDER BY sort ASC, id ASC').all(id) as Array<{
+    id: number;
+    album_id: number;
+    url: string;
+    name: string;
+    description: string;
+    sort: number;
+    created_at: string;
+  }>;
+
+  const photos = rows.map((row) => ({
+    id: row.id,
+    albumId: row.album_id,
+    url: row.url,
+    name: row.name,
+    description: row.description,
+    sort: row.sort,
+    createdAt: row.created_at,
+  }));
+
+  return { album: { ...album, photoCount: photos.length }, photos };
+}
+
+export function listFiles(): StoredFile[] {
+  const rows = useDb()
+    .prepare('SELECT id, name, path, url, mime, size, created_at FROM files ORDER BY id DESC')
+    .all() as Array<{
+    id: number;
+    name: string;
+    path: string;
+    url: string;
+    mime: string;
+    size: number;
+    created_at: string;
+  }>;
+
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    path: row.path,
+    url: row.url,
+    mime: row.mime,
+    size: row.size,
+    createdAt: row.created_at,
+  }));
+}
