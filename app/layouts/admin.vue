@@ -314,11 +314,11 @@ function toggleSidebar(): void {
               <div
                 v-for="tab in tabs"
                 :key="tab.path"
-                class="admin-tab group flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[12px] shadow-[var(--el-box-shadow-lighter)] transition-colors"
+                class="admin-tab group flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-[3px] border px-2.5 text-[12px] shadow-[var(--el-box-shadow-lighter)] transition-colors"
                 :class="
                   route.path === tab.path
                     ? 'border-[var(--el-color-primary)] bg-[var(--el-color-primary)] font-medium text-white hover:bg-[var(--el-color-primary-light-3)]'
-                    : 'border-[var(--el-color-info-light-8)] bg-[var(--el-color-info-light-9)] text-[var(--el-color-info)] hover:border-[var(--el-color-primary-light-5)] hover:text-[var(--el-color-primary)]'
+                    : 'border-[var(--el-color-info-light-8)] bg-[var(--el-color-info-light-9)] text-[var(--el-color-info)]'
                 "
                 @click="navigateTo(tab.path)"
                 @contextmenu.prevent="openTabMenu($event, tab.path)"
@@ -329,8 +329,8 @@ function toggleSidebar(): void {
                   class="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full transition-colors"
                   :class="
                     route.path === tab.path
-                      ? 'text-white/70 hover:bg-white/20 hover:text-white'
-                      : 'text-[var(--el-text-color-placeholder)] hover:bg-[var(--el-fill-color-dark)] hover:text-[var(--el-color-primary)]'
+                      ? 'text-white hover:bg-[var(--el-color-primary-light-3)] hover:text-white'
+                      : 'text-[var(--el-color-info)] hover:bg-[var(--el-color-info)] hover:text-white'
                   "
                   role="button"
                   aria-label="关闭标签"
