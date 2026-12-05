@@ -118,7 +118,7 @@ async function setCover(photo: Photo): Promise<void> {
         </ElButton>
         <div>
           <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">{{ album?.name || '相册' }}</h1>
-          <p class="mt-0.5 text-[12.5px] text-slate-400">
+          <p class="mt-0.5 text-[12.5px] text-(--el-text-color-placeholder)">
             {{ album?.description || '相册照片管理' }} · {{ photos?.length ?? 0 }} 张
           </p>
         </div>
@@ -137,7 +137,7 @@ async function setCover(photo: Photo): Promise<void> {
       <div
         v-for="photo in photos"
         :key="photo.id"
-        class="group relative overflow-hidden rounded-xl border border-slate-200 bg-white"
+        class="group relative overflow-hidden rounded-xl border border-(--el-border-color-light) bg-white"
       >
         <img :src="photo.url" :alt="photo.name" class="h-40 w-full object-cover" />
         <div
@@ -149,7 +149,7 @@ async function setCover(photo: Photo): Promise<void> {
           </div>
           <ElButton size="small" type="danger" @click="removePhoto(photo)">删除</ElButton>
         </div>
-        <p class="truncate px-2 py-1.5 text-[12px] text-slate-500">{{ photo.name || '未命名' }}</p>
+        <p class="truncate px-2 py-1.5 text-[12px] text-(--el-text-color-secondary)">{{ photo.name || '未命名' }}</p>
       </div>
     </div>
 

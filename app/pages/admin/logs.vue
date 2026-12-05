@@ -182,32 +182,22 @@ const cards = computed(() => {
       value: s?.requestTotal ?? 0,
       hint: `今日 ${s?.todayCount ?? 0} 次`,
       icon: 'i-lucide-globe',
-      tone: 'blue',
     },
-    { label: '独立 IP', value: s?.uniqueIps ?? 0, hint: '去重后的访客', icon: 'i-lucide-users', tone: 'cyan' },
+    { label: '独立 IP', value: s?.uniqueIps ?? 0, hint: '去重后的访客', icon: 'i-lucide-users' },
     {
       label: '错误请求',
       value: s?.errorCount ?? 0,
       hint: '状态码 ≥ 400',
       icon: 'i-lucide-triangle-alert',
-      tone: 'orange',
     },
     {
       label: '登录失败',
       value: s?.failedLoginCount ?? 0,
       hint: `登录记录 ${s?.loginTotal ?? 0} 条`,
       icon: 'i-lucide-shield-alert',
-      tone: 'red',
     },
   ];
 });
-
-const toneClass: Record<string, string> = {
-  blue: 'bg-blue-50 text-blue-600',
-  cyan: 'bg-cyan-50 text-cyan-600',
-  orange: 'bg-orange-50 text-orange-600',
-  red: 'bg-red-50 text-red-600',
-};
 
 /** 近 7 天请求趋势 */
 const trendOption = computed(() => {
@@ -371,16 +361,9 @@ const errorOption = computed(() => {
     <!-- 统计卡片 -->
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div v-for="card in cards" :key="card.label" class="admin-card px-5 py-4">
-        <div class="flex items-start justify-between">
-          <div>
-            <p class="text-[12.5px] text-slate-400">{{ card.label }}</p>
-            <p class="mt-2 text-[26px] font-semibold leading-none text-slate-800">{{ card.value }}</p>
-          </div>
-          <span class="flex h-10 w-10 items-center justify-center rounded-xl" :class="toneClass[card.tone]">
-            <UIcon :name="card.icon" class="h-5 w-5" />
-          </span>
-        </div>
-        <p class="mt-3 text-[12px] text-slate-400">{{ card.hint }}</p>
+        <p class="text-[12.5px] text-(--el-text-color-placeholder)">{{ card.label }}</p>
+        <p class="mt-2 text-[26px] font-semibold leading-none text-(--el-text-color-primary)">{{ card.value }}</p>
+        <p class="mt-3 text-[12px] text-(--el-text-color-placeholder)">{{ card.hint }}</p>
       </div>
     </div>
 
@@ -388,23 +371,27 @@ const errorOption = computed(() => {
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <div class="admin-card px-5 py-4">
         <div class="mb-2 flex items-center justify-between">
-          <h2 class="text-[14px] font-medium text-slate-700">近 7 天请求趋势</h2>
-          <span class="text-[12px] text-slate-400">平均耗时 {{ averageDuration }}ms</span>
+          <h2 class="text-[14px] font-medium text-(--el-text-color-primary)">近 7 天请求趋势</h2>
+          <span class="text-[12px] text-(--el-text-color-placeholder)">平均耗时 {{ averageDuration }}ms</span>
         </div>
         <ClientOnly>
           <VChart :option="trendOption" class="h-55! w-full!" autoresize />
           <template #fallback>
-            <div class="flex h-55 items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+            <div class="flex h-55 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
+              图表加载中…
+            </div>
           </template>
         </ClientOnly>
       </div>
 
       <div class="admin-card px-5 py-4">
-        <h2 class="mb-2 text-[14px] font-medium text-slate-700">状态码分布</h2>
+        <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">状态码分布</h2>
         <ClientOnly>
           <VChart :option="statusOption" class="h-55! w-full!" autoresize />
           <template #fallback>
-            <div class="flex h-55 items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+            <div class="flex h-55 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
+              图表加载中…
+            </div>
           </template>
         </ClientOnly>
       </div>
@@ -412,21 +399,25 @@ const errorOption = computed(() => {
 
     <div class="grid gap-4 lg:grid-cols-2">
       <div class="admin-card px-5 py-4">
-        <h2 class="mb-2 text-[14px] font-medium text-slate-700">异常状态码分布</h2>
+        <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">异常状态码分布</h2>
         <ClientOnly>
           <VChart :option="errorOption" class="h-60! w-full!" autoresize />
           <template #fallback>
-            <div class="flex h-60 items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+            <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
+              图表加载中…
+            </div>
           </template>
         </ClientOnly>
       </div>
 
       <div class="admin-card px-5 py-4">
-        <h2 class="mb-2 text-[14px] font-medium text-slate-700">操作类型分布</h2>
+        <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">操作类型分布</h2>
         <ClientOnly>
           <VChart :option="actionOption" class="h-60! w-full!" autoresize />
           <template #fallback>
-            <div class="flex h-60 items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+            <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
+              图表加载中…
+            </div>
           </template>
         </ClientOnly>
       </div>
@@ -434,21 +425,25 @@ const errorOption = computed(() => {
 
     <div class="grid gap-4 lg:grid-cols-2">
       <div class="admin-card px-5 py-4">
-        <h2 class="mb-2 text-[14px] font-medium text-slate-700">热门访问路径</h2>
+        <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">热门访问路径</h2>
         <ClientOnly>
           <VChart :option="pathOption" class="h-60! w-full!" autoresize />
           <template #fallback>
-            <div class="flex h-60 items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+            <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
+              图表加载中…
+            </div>
           </template>
         </ClientOnly>
       </div>
 
       <div class="admin-card px-5 py-4">
-        <h2 class="mb-2 text-[14px] font-medium text-slate-700">访客归属地分布</h2>
+        <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">访客归属地分布</h2>
         <ClientOnly>
           <VChart :option="locationOption" class="h-60! w-full!" autoresize />
           <template #fallback>
-            <div class="flex h-60 items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+            <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
+              图表加载中…
+            </div>
           </template>
         </ClientOnly>
       </div>
@@ -456,7 +451,7 @@ const errorOption = computed(() => {
 
     <!-- 日志列表 -->
     <div class="admin-card">
-      <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-3">
+      <div class="flex flex-wrap items-center gap-2 border-b border-(--el-border-color-lighter) px-5 py-3">
         <ElRadioGroup v-model="activeTab" size="small">
           <ElRadioButton value="request">HTTP 请求</ElRadioButton>
           <ElRadioButton value="login">登录日志</ElRadioButton>
@@ -541,13 +536,15 @@ const errorOption = computed(() => {
         </ElTableColumn>
         <ElTableColumn label="耗时" width="88">
           <template #default="{ row }">
-            <span :class="row.duration > 1000 ? 'text-orange-500' : 'text-slate-500'">{{ row.duration }}ms</span>
+            <span :class="row.duration > 1000 ? 'text-orange-500' : 'text-(--el-text-color-secondary)'"
+              >{{ row.duration }}ms</span
+            >
           </template>
         </ElTableColumn>
         <ElTableColumn label="IP / 归属地" min-width="190">
           <template #default="{ row }">
-            <div class="text-[12.5px] text-slate-700">{{ row.ip }}</div>
-            <div class="text-[11.5px] text-slate-400">
+            <div class="text-[12.5px] text-(--el-text-color-primary)">{{ row.ip }}</div>
+            <div class="text-[11.5px] text-(--el-text-color-placeholder)">
               {{ row.location }}<template v-if="row.isp"> · {{ row.isp }}</template>
             </div>
           </template>
@@ -568,8 +565,8 @@ const errorOption = computed(() => {
         <ElTableColumn prop="reason" label="说明" min-width="140" />
         <ElTableColumn label="IP / 归属地" min-width="190">
           <template #default="{ row }">
-            <div class="text-[12.5px] text-slate-700">{{ row.ip }}</div>
-            <div class="text-[11.5px] text-slate-400">
+            <div class="text-[12.5px] text-(--el-text-color-primary)">{{ row.ip }}</div>
+            <div class="text-[11.5px] text-(--el-text-color-placeholder)">
               {{ row.location }}<template v-if="row.isp"> · {{ row.isp }}</template>
             </div>
           </template>
@@ -599,16 +596,16 @@ const errorOption = computed(() => {
         </ElTableColumn>
         <ElTableColumn label="IP / 归属地" min-width="180">
           <template #default="{ row }">
-            <div class="text-[12.5px] text-slate-700">{{ row.ip }}</div>
-            <div class="text-[11.5px] text-slate-400">{{ row.location }}</div>
+            <div class="text-[12.5px] text-(--el-text-color-primary)">{{ row.ip }}</div>
+            <div class="text-[11.5px] text-(--el-text-color-placeholder)">{{ row.location }}</div>
           </template>
         </ElTableColumn>
         <ElTableColumn prop="detail" label="详情" min-width="140" show-overflow-tooltip />
         <ElTableColumn prop="time" label="时间" width="160" />
       </ElTable>
 
-      <div class="flex items-center justify-between border-t border-slate-100 px-5 py-3">
-        <span class="text-[12.5px] text-slate-400">共 {{ total }} 条记录</span>
+      <div class="flex items-center justify-between border-t border-(--el-border-color-lighter) px-5 py-3">
+        <span class="text-[12.5px] text-(--el-text-color-placeholder)">共 {{ total }} 条记录</span>
         <ElPagination
           v-model:current-page="page"
           v-model:page-size="pageSize"
@@ -625,11 +622,11 @@ const errorOption = computed(() => {
 
     <!-- 清理对话框 -->
     <ElDialog v-model="clearDialog" title="清理历史日志" width="420px">
-      <p class="text-[13px] text-slate-600">将删除早于指定天数之前的所有日志记录，操作不可撤销。</p>
+      <p class="text-[13px] text-(--el-text-color-regular)">将删除早于指定天数之前的所有日志记录，操作不可撤销。</p>
       <div class="mt-4 flex items-center gap-3">
-        <span class="text-[13px] text-slate-500">保留最近</span>
+        <span class="text-[13px] text-(--el-text-color-secondary)">保留最近</span>
         <ElInputNumber v-model="clearDays" :min="1" :max="365" size="small" />
-        <span class="text-[13px] text-slate-500">天</span>
+        <span class="text-[13px] text-(--el-text-color-secondary)">天</span>
       </div>
       <template #footer>
         <ElButton @click="clearDialog = false">取消</ElButton>

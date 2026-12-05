@@ -92,7 +92,7 @@ async function remove(album: Album): Promise<void> {
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
         <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">相册管理</h1>
-        <p class="mt-1 text-[12.5px] text-slate-400">共 {{ data?.length ?? 0 }} 个相册</p>
+        <p class="mt-1 text-[12.5px] text-(--el-text-color-placeholder)">共 {{ data?.length ?? 0 }} 个相册</p>
       </div>
       <ElButton type="primary" @click="openCreate">
         <ElIcon><UIcon name="i-lucide-plus" class="h-4 w-4" /></ElIcon>
@@ -102,7 +102,7 @@ async function remove(album: Album): Promise<void> {
 
     <div v-if="data?.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       <div v-for="album in data" :key="album.id" class="admin-card group overflow-hidden">
-        <div class="relative h-36 bg-slate-100">
+        <div class="relative h-36 bg-(--el-fill-color-light)">
           <img v-if="album.cover" :src="album.cover" alt="" class="h-full w-full object-cover" />
           <div
             class="absolute inset-0 flex items-center justify-center bg-slate-900/0 opacity-0 transition-all group-hover:bg-slate-900/40 group-hover:opacity-100"
@@ -114,13 +114,17 @@ async function remove(album: Album): Promise<void> {
           >
         </div>
         <div class="px-4 py-3">
-          <p class="truncate text-[14px] font-medium text-slate-700">{{ album.name }}</p>
-          <p class="mt-1 line-clamp-1 text-[12px] text-slate-400">{{ album.description || '暂无描述' }}</p>
+          <p class="truncate text-[14px] font-medium text-(--el-text-color-primary)">{{ album.name }}</p>
+          <p class="mt-1 line-clamp-1 text-[12px] text-(--el-text-color-placeholder)">
+            {{ album.description || '暂无描述' }}
+          </p>
           <div class="mt-2 flex items-center gap-1">
             <ElButton text size="small" class="text-blue-600!" @click="router.push(`/admin/albums/${album.id}`)"
               >照片</ElButton
             >
-            <ElButton text size="small" class="text-slate-500!" @click="openEdit(album)">编辑</ElButton>
+            <ElButton text size="small" class="text-(--el-text-color-secondary)!" @click="openEdit(album)"
+              >编辑</ElButton
+            >
             <ElButton text size="small" class="text-red-500!" @click="remove(album)">删除</ElButton>
           </div>
         </div>
@@ -141,7 +145,7 @@ async function remove(album: Album): Promise<void> {
         </ElFormItem>
         <ElFormItem label="封面">
           <div class="flex w-full items-center gap-3">
-            <div class="h-16 w-24 overflow-hidden rounded-lg bg-slate-100">
+            <div class="h-16 w-24 overflow-hidden rounded-lg bg-(--el-fill-color-light)">
               <img v-if="form.cover" :src="form.cover" alt="" class="h-full w-full object-cover" />
             </div>
             <ElButton :loading="uploading" @click="coverInput?.click()">上传封面</ElButton>

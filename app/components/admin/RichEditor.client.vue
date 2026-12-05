@@ -148,7 +148,7 @@ const editorUi = computed(() => ({
 
 <template>
   <div
-    class="overflow-hidden rounded-xl border border-slate-200 bg-white"
+    class="overflow-hidden rounded-xl border border-(--el-border-color-light) bg-white"
     :class="fullscreen ? 'fixed inset-0 z-60 flex flex-col rounded-none border-0' : ''"
   >
     <UEditor
@@ -160,11 +160,13 @@ const editorUi = computed(() => ({
       class="min-h-0 flex-1"
     >
       <template #default="{ editor }">
-        <div class="flex flex-wrap items-center gap-1 border-b border-slate-100 bg-slate-50/70 px-2 py-1.5">
+        <div
+          class="flex flex-wrap items-center gap-1 border-b border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/70 px-2 py-1.5"
+        >
           <UEditorToolbar :editor="editor" :items="toolbarItems" layout="fixed" />
 
           <div class="ml-auto flex items-center gap-2 pr-1">
-            <span v-if="uploading" class="text-[12px] text-slate-400">图片上传中…</span>
+            <span v-if="uploading" class="text-[12px] text-(--el-text-color-placeholder)">图片上传中…</span>
             <UTooltip :text="fullscreen ? '退出全屏' : '全屏编辑'">
               <UButton
                 :icon="fullscreen ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"
@@ -186,7 +188,7 @@ const editorUi = computed(() => ({
     </UEditor>
 
     <div
-      class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-4 py-2 text-[12px] text-slate-400"
+      class="flex flex-wrap items-center justify-between gap-2 border-t border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/60 px-4 py-2 text-[12px] text-(--el-text-color-placeholder)"
     >
       <span class="inline-flex items-center gap-1.5">
         <UIcon name="i-lucide-pilcrow" class="h-3.5 w-3.5" />{{ charCount }} 字

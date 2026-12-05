@@ -83,19 +83,20 @@ async function remove(category: Category): Promise<void> {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
-    <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-      <div>
-        <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">分类管理</h1>
-        <p class="mt-1 text-[12.5px] text-slate-400">支持多级分类，删除父级前需先清空子级</p>
-      </div>
-      <ElButton type="primary" @click="openCreate()">
-        <ElIcon><UIcon name="i-lucide-plus" class="h-4 w-4" /></ElIcon>
-        <span>新建分类</span>
-      </ElButton>
-    </div>
-
+  <div>
     <div class="admin-card">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-y-2">
+        <div class="flex min-w-0 items-center gap-2">
+          <span class="text-[15px] font-semibold text-(--el-text-color-primary)">分类管理</span>
+          <span class="hidden text-[12px] text-(--el-text-color-placeholder) sm:inline"
+            >支持多级分类，删除父级前需先清空子级</span
+          >
+        </div>
+        <ElButton type="primary" @click="openCreate()">
+          <ElIcon><UIcon name="i-lucide-plus" class="h-4 w-4" /></ElIcon>
+          <span>新建分类</span>
+        </ElButton>
+      </div>
       <div class="min-w-0 overflow-x-auto">
         <ElTable
           style="min-width: 760px"

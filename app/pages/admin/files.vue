@@ -87,22 +87,7 @@ function search(): void {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
-    <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-      <div>
-        <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">文件管理</h1>
-        <p class="mt-1 text-[12.5px] text-slate-400">
-          共 {{ list.length }} 个文件（{{ imageCount }} 张图片），合计 {{ formatSize(totalSize) }}；上传目录
-          data/uploads
-        </p>
-      </div>
-      <ElButton type="primary" :loading="uploading" @click="fileInput?.click()">
-        <ElIcon><UIcon name="i-lucide-upload" class="h-4 w-4" /></ElIcon>
-        <span>上传文件</span>
-      </ElButton>
-      <input ref="fileInput" type="file" multiple class="hidden" @change="upload" />
-    </div>
-
+  <div class="space-y-3">
     <div class="admin-card px-3 py-2.5 sm:px-4">
       <ElForm :inline="!isMobile" :label-position="isMobile ? 'top' : 'right'" class="admin-filter" @submit.prevent>
         <ElFormItem label="文件名" class="mb-0!">
@@ -119,6 +104,19 @@ function search(): void {
     </div>
 
     <div class="admin-card flex min-w-0 flex-col">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-y-2">
+        <div class="flex min-w-0 items-center gap-2">
+          <span class="text-[15px] font-semibold text-(--el-text-color-primary)">文件管理</span>
+          <span class="text-[12px] text-(--el-text-color-placeholder)"
+            >共 {{ list.length }} 个文件（{{ imageCount }} 张图片），合计 {{ formatSize(totalSize) }}</span
+          >
+        </div>
+        <ElButton type="primary" :loading="uploading" @click="fileInput?.click()">
+          <ElIcon><UIcon name="i-lucide-upload" class="h-4 w-4" /></ElIcon>
+          <span>上传文件</span>
+        </ElButton>
+        <input ref="fileInput" type="file" multiple class="hidden" @change="upload" />
+      </div>
       <div class="min-w-0 overflow-x-auto">
         <ElTable style="min-width: 820px" :data="list" class="admin-table" row-key="id">
           <ElTableColumn label="文件" min-width="300">

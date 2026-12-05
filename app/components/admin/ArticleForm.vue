@@ -160,8 +160,10 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
           <ElIcon><UIcon name="i-lucide-arrow-left" class="h-4 w-4" /></ElIcon>
         </ElButton>
         <div>
-          <h1 class="text-[17px] font-medium text-slate-800">{{ articleId ? '编辑文章' : '写文章' }}</h1>
-          <p class="mt-0.5 text-[12.5px] text-slate-400">
+          <h1 class="text-[17px] font-medium text-(--el-text-color-primary)">
+            {{ articleId ? '编辑文章' : '写文章' }}
+          </h1>
+          <p class="mt-0.5 text-[12.5px] text-(--el-text-color-placeholder)">
             {{ articleId ? '修改后记得保存' : '标题与正文是必填项，其余可稍后补充' }}
           </p>
         </div>
@@ -191,7 +193,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
             show-word-limit
           />
           <div class="mt-3 flex items-center gap-2">
-            <span class="text-[12.5px] text-slate-400">slug</span>
+            <span class="text-[12.5px] text-(--el-text-color-placeholder)">slug</span>
             <ElInput
               v-model="form.slug"
               placeholder="留空则自动生成，例如 build-blog-with-nuxt"
@@ -207,11 +209,11 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
 
       <aside class="space-y-4">
         <div class="admin-card px-4 py-4">
-          <h2 class="mb-3 text-[13.5px] font-medium text-slate-700">发布设置</h2>
+          <h2 class="mb-3 text-[13.5px] font-medium text-(--el-text-color-primary)">发布设置</h2>
 
           <div class="space-y-3">
             <div>
-              <label class="mb-1.5 block text-[12.5px] text-slate-500">状态</label>
+              <label class="mb-1.5 block text-[12.5px] text-(--el-text-color-secondary)">状态</label>
               <ElRadioGroup v-model="form.status" size="small">
                 <ElRadioButton value="published">已发布</ElRadioButton>
                 <ElRadioButton value="draft">草稿</ElRadioButton>
@@ -219,7 +221,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
             </div>
 
             <div>
-              <label class="mb-1.5 block text-[12.5px] text-slate-500">发布时间</label>
+              <label class="mb-1.5 block text-[12.5px] text-(--el-text-color-secondary)">发布时间</label>
               <ElDatePicker
                 v-model="form.publishedAt"
                 type="datetime"
@@ -231,19 +233,19 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
             </div>
 
             <div class="flex items-center justify-between">
-              <span class="text-[12.5px] text-slate-500">置顶</span>
+              <span class="text-[12.5px] text-(--el-text-color-secondary)">置顶</span>
               <ElSwitch v-model="form.isTop" size="small" />
             </div>
 
             <div class="flex items-center justify-between">
-              <span class="text-[12.5px] text-slate-500">作者</span>
+              <span class="text-[12.5px] text-(--el-text-color-secondary)">作者</span>
               <ElInput v-model="form.author" placeholder="默认站长" size="small" class="w-40!" />
             </div>
           </div>
         </div>
 
         <div class="admin-card px-4 py-4">
-          <h2 class="mb-3 text-[13.5px] font-medium text-slate-700">分类与标签</h2>
+          <h2 class="mb-3 text-[13.5px] font-medium text-(--el-text-color-primary)">分类与标签</h2>
           <div class="space-y-3">
             <ElSelect v-model="form.categoryId" placeholder="选择分类" clearable class="w-full!" size="small">
               <ElOption v-for="item in categoryOptions" :key="item.id" :label="item.label" :value="item.id" />
@@ -265,15 +267,19 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
 
         <div class="admin-card px-4 py-4">
           <div class="mb-2 flex items-center justify-between">
-            <h2 class="text-[13.5px] font-medium text-slate-700">封面</h2>
+            <h2 class="text-[13.5px] font-medium text-(--el-text-color-primary)">封面</h2>
             <ElButton text size="small" class="text-blue-600!" :loading="uploadingCover" @click="pickCover"
               >上传</ElButton
             >
           </div>
 
-          <div class="overflow-hidden rounded-lg border border-dashed border-slate-200 bg-slate-50">
+          <div
+            class="overflow-hidden rounded-lg border border-dashed border-(--el-border-color-light) bg-(--el-fill-color-lighter)"
+          >
             <img v-if="form.cover" :src="form.cover" alt="封面预览" class="h-36 w-full object-cover" />
-            <div v-else class="flex h-36 items-center justify-center text-[12.5px] text-slate-400">暂无封面</div>
+            <div v-else class="flex h-36 items-center justify-center text-[12.5px] text-(--el-text-color-placeholder)">
+              暂无封面
+            </div>
           </div>
 
           <ElInput v-model="form.cover" placeholder="也可直接填写图片地址" size="small" class="mt-2" />
@@ -282,7 +288,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
 
         <div class="admin-card px-4 py-4">
           <div class="mb-2 flex items-center justify-between">
-            <h2 class="text-[13.5px] font-medium text-slate-700">摘要</h2>
+            <h2 class="text-[13.5px] font-medium text-(--el-text-color-primary)">摘要</h2>
             <ElButton text size="small" class="text-blue-600!" @click="extractSummary">从正文提取</ElButton>
           </div>
           <ElInput

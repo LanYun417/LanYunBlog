@@ -78,8 +78,8 @@ async function save(): Promise<void> {
   <div class="space-y-4">
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
-        <h1 class="text-[17px] font-medium text-slate-800">站点设置</h1>
-        <p class="mt-1 text-[12.5px] text-slate-400">站点名称、Logo、SEO 以及全局脚本样式</p>
+        <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">站点设置</h1>
+        <p class="mt-1 text-[12.5px] text-(--el-text-color-placeholder)">站点名称、Logo、SEO 以及全局脚本样式</p>
       </div>
       <ElButton type="primary" :loading="saving" @click="save">保存</ElButton>
     </div>
@@ -87,7 +87,7 @@ async function save(): Promise<void> {
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div class="space-y-4">
         <div class="admin-card px-5 py-5">
-          <p class="mb-4 text-[13.5px] font-medium text-slate-700">基础信息</p>
+          <p class="mb-4 text-[13.5px] font-medium text-(--el-text-color-primary)">基础信息</p>
           <ElForm label-width="88px">
             <ElFormItem label="站点名称">
               <ElInput v-model="form.name" maxlength="40" placeholder="展示在导航与页脚" />
@@ -114,7 +114,7 @@ async function save(): Promise<void> {
         </div>
 
         <div class="admin-card px-5 py-5">
-          <p class="mb-4 text-[13.5px] font-medium text-slate-700">SEO</p>
+          <p class="mb-4 text-[13.5px] font-medium text-(--el-text-color-primary)">SEO</p>
           <ElForm label-width="88px">
             <ElFormItem label="关键词">
               <ElInput v-model="form.keywords" placeholder="用英文逗号分隔" />
@@ -127,7 +127,7 @@ async function save(): Promise<void> {
 
         <div class="admin-card px-5 py-5">
           <div class="mb-4 flex items-center justify-between">
-            <p class="text-[13.5px] font-medium text-slate-700">全局代码</p>
+            <p class="text-[13.5px] font-medium text-(--el-text-color-primary)">全局代码</p>
             <ElTag type="warning" size="small" effect="plain">谨慎使用</ElTag>
           </div>
           <p class="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-700">
@@ -158,11 +158,13 @@ async function save(): Promise<void> {
 
       <div class="space-y-4">
         <div class="admin-card px-5 py-5">
-          <p class="mb-4 text-[13.5px] font-medium text-slate-700">Logo</p>
+          <p class="mb-4 text-[13.5px] font-medium text-(--el-text-color-primary)">Logo</p>
           <div class="flex items-center gap-3">
-            <div class="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-slate-50">
+            <div
+              class="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-(--el-fill-color-lighter)"
+            >
               <img v-if="form.logo" :src="form.logo" alt="logo" class="h-full w-full object-contain" />
-              <UIcon v-else name="i-lucide-image" class="h-5 w-5 text-slate-300" />
+              <UIcon v-else name="i-lucide-image" class="h-5 w-5 text-(--el-text-color-placeholder)" />
             </div>
             <ElButton :loading="uploading === 'logo'" @click="logoInput?.click()">上传</ElButton>
             <ElButton v-if="form.logo" text class="text-red-500!" @click="form.logo = ''">移除</ElButton>
@@ -172,11 +174,13 @@ async function save(): Promise<void> {
         </div>
 
         <div class="admin-card px-5 py-5">
-          <p class="mb-4 text-[13.5px] font-medium text-slate-700">Favicon</p>
+          <p class="mb-4 text-[13.5px] font-medium text-(--el-text-color-primary)">Favicon</p>
           <div class="flex items-center gap-3">
-            <div class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-slate-50">
+            <div
+              class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-(--el-fill-color-lighter)"
+            >
               <img v-if="form.favicon" :src="form.favicon" alt="favicon" class="h-6 w-6 object-contain" />
-              <UIcon v-else name="i-lucide-star" class="h-4 w-4 text-slate-300" />
+              <UIcon v-else name="i-lucide-star" class="h-4 w-4 text-(--el-text-color-placeholder)" />
             </div>
             <ElButton :loading="uploading === 'favicon'" @click="faviconInput?.click()">上传</ElButton>
           </div>
@@ -191,10 +195,10 @@ async function save(): Promise<void> {
         </div>
 
         <div class="admin-card px-5 py-5">
-          <p class="mb-4 text-[13.5px] font-medium text-slate-700">首页横幅背景</p>
-          <div class="overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+          <p class="mb-4 text-[13.5px] font-medium text-(--el-text-color-primary)">首页横幅背景</p>
+          <div class="overflow-hidden rounded-lg border border-(--el-border-color-light) bg-(--el-fill-color-lighter)">
             <img v-if="form.banner" :src="form.banner" alt="横幅预览" class="h-24 w-full object-cover" />
-            <div v-else class="flex h-24 items-center justify-center text-[12.5px] text-slate-400">
+            <div v-else class="flex h-24 items-center justify-center text-[12.5px] text-(--el-text-color-placeholder)">
               未设置，使用默认渐变
             </div>
           </div>
@@ -207,8 +211,8 @@ async function save(): Promise<void> {
         </div>
 
         <div class="admin-card px-5 py-5">
-          <p class="mb-3 text-[13.5px] font-medium text-slate-700">生效范围</p>
-          <ul class="space-y-2 text-[12.5px] leading-relaxed text-slate-500">
+          <p class="mb-3 text-[13.5px] font-medium text-(--el-text-color-primary)">生效范围</p>
+          <ul class="space-y-2 text-[12.5px] leading-relaxed text-(--el-text-color-secondary)">
             <li>站点名称与 Logo：导航栏、页脚、后台侧栏标题</li>
             <li>关键词与描述：所有页面的 SEO 默认值</li>
             <li>全局样式与脚本：前台每个页面都会注入</li>

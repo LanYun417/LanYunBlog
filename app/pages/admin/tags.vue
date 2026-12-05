@@ -68,19 +68,20 @@ async function remove(tag: Tag): Promise<void> {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
-    <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-      <div>
-        <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">标签管理</h1>
-        <p class="mt-1 text-[12.5px] text-slate-400">{{ data?.length ?? 0 }} 个标签，共关联 {{ total }} 次</p>
-      </div>
-      <ElButton type="primary" @click="openCreate">
-        <ElIcon><UIcon name="i-lucide-plus" class="h-4 w-4" /></ElIcon>
-        <span>新建标签</span>
-      </ElButton>
-    </div>
-
+  <div>
     <div class="admin-card">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-y-2">
+        <div class="flex min-w-0 items-center gap-2">
+          <span class="text-[15px] font-semibold text-(--el-text-color-primary)">标签管理</span>
+          <span class="text-[12px] text-(--el-text-color-placeholder)"
+            >{{ data?.length ?? 0 }} 个标签，共关联 {{ total }} 次</span
+          >
+        </div>
+        <ElButton type="primary" @click="openCreate">
+          <ElIcon><UIcon name="i-lucide-plus" class="h-4 w-4" /></ElIcon>
+          <span>新建标签</span>
+        </ElButton>
+      </div>
       <div class="min-w-0 overflow-x-auto">
         <ElTable style="min-width: 600px" :data="data ?? []" class="admin-table" row-key="id">
           <ElTableColumn label="标签" min-width="180">

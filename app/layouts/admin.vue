@@ -168,27 +168,23 @@ function toggleSidebar(): void {
       </Transition>
 
       <aside
-        class="admin-sidebar fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col overflow-hidden bg-[var(--el-bg-color)] transition-[width,transform] duration-300 md:static"
+        class="admin-sidebar fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col overflow-hidden border-r border-[var(--el-border-color-light)] bg-[var(--el-bg-color)] shadow-[4px_0_12px_rgb(0_0_0/8%)] transition-[width,transform] duration-300 md:static"
         :style="{ width: `${sidebarWidth}px` }"
         :class="isMobile && !drawerOpen ? '-translate-x-full' : 'translate-x-0'"
       >
         <NuxtLink
           to="/admin"
-          class="flex h-[50px] shrink-0 items-center justify-center gap-2.5 overflow-hidden select-none"
+          class="flex h-[50px] shrink-0 items-center justify-center gap-2.5 overflow-hidden border-b border-[var(--el-border-color-light)] select-none"
         >
           <img src="/logo-mark.svg" alt="LY" class="h-6 w-6 shrink-0" />
-          <span v-show="!collapsed || isMobile" class="flex min-w-0 flex-col leading-tight">
-            <span
-              class="whitespace-nowrap bg-gradient-to-r from-[var(--el-color-primary)] to-indigo-500 bg-clip-text text-[15px] font-bold tracking-[0.5px] text-transparent"
-              >{{ brandName }}</span
-            >
-            <span class="whitespace-nowrap text-[11px] text-slate-400">后台管理系统</span>
-          </span>
+          <span
+            v-show="!collapsed || isMobile"
+            class="whitespace-nowrap bg-gradient-to-r from-[var(--el-color-primary)] to-indigo-500 bg-clip-text text-[16px] font-bold tracking-[0.5px] text-transparent"
+            >{{ brandName }}</span
+          >
         </NuxtLink>
 
-        <ElScrollbar
-          class="min-h-0 flex-1 border-r border-[var(--el-border-color-light)] shadow-[4px_0_12px_rgb(0_0_0/8%)]"
-        >
+        <ElScrollbar class="min-h-0 flex-1">
           <ElMenu
             :default-active="activeMenu"
             :collapse="collapsed && !isMobile"
@@ -216,23 +212,12 @@ function toggleSidebar(): void {
             </template>
           </ElMenu>
         </ElScrollbar>
-
-        <div class="shrink-0 border-t border-[var(--el-border-color-lighter)] p-2">
-          <ElButton text class="!w-full !justify-center !px-2 !text-slate-500" @click="toggleSidebar">
-            <ElIcon>
-              <UIcon
-                :name="isMobile ? 'i-lucide-x' : collapsed ? 'i-lucide-chevrons-right' : 'i-lucide-chevrons-left'"
-                class="h-4 w-4"
-              />
-            </ElIcon>
-          </ElButton>
-        </div>
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col">
         <header class="shrink-0 bg-[var(--el-bg-color)]">
           <div
-            class="flex h-[50px] items-center justify-between border-b border-[var(--el-border-color-light)] px-3 shadow-sm sm:px-4"
+            class="flex h-[50px] items-center justify-between border-b border-[var(--el-border-color-light)] px-3 shadow sm:px-4"
           >
             <div class="flex min-w-0 items-center gap-2 sm:gap-3">
               <ElButton text class="!px-1.5" :aria-label="isMobile ? '打开菜单' : '折叠菜单'" @click="toggleSidebar">
@@ -386,7 +371,7 @@ function toggleSidebar(): void {
 
         <main class="min-h-0 flex-1 overflow-hidden bg-[var(--el-bg-color-page)]">
           <ElScrollbar class="h-full">
-            <div class="p-3 sm:p-4">
+            <div class="p-3 xl:p-4 2xl:px-6 2xl:py-5">
               <slot />
             </div>
           </ElScrollbar>

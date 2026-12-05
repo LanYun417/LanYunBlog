@@ -95,19 +95,20 @@ async function remove(link: Link): Promise<void> {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
-    <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-      <div>
-        <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">友链管理</h1>
-        <p class="mt-1 text-[12.5px] text-slate-400">关闭「显示」后仍保留记录，前台不再展示</p>
-      </div>
-      <ElButton type="primary" @click="openCreate">
-        <ElIcon><UIcon name="i-lucide-plus" class="h-4 w-4" /></ElIcon>
-        <span>新增友链</span>
-      </ElButton>
-    </div>
-
+  <div>
     <div class="admin-card">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-y-2">
+        <div class="flex min-w-0 items-center gap-2">
+          <span class="text-[15px] font-semibold text-(--el-text-color-primary)">友链管理</span>
+          <span class="hidden text-[12px] text-(--el-text-color-placeholder) sm:inline"
+            >关闭「显示」后仍保留记录，前台不再展示</span
+          >
+        </div>
+        <ElButton type="primary" @click="openCreate">
+          <ElIcon><UIcon name="i-lucide-plus" class="h-4 w-4" /></ElIcon>
+          <span>新增友链</span>
+        </ElButton>
+      </div>
       <div class="min-w-0 overflow-x-auto">
         <ElTable style="min-width: 760px" :data="data ?? []" class="admin-table" row-key="id">
           <ElTableColumn label="站点" min-width="220">

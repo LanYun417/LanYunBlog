@@ -74,16 +74,18 @@ async function save(): Promise<void> {
   <div class="space-y-4">
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
-        <h1 class="text-[17px] font-medium text-slate-800">关于我</h1>
-        <p class="mt-1 text-[12.5px] text-slate-400">这些信息会展示在首页 hero、侧栏与「关于」页面</p>
+        <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">关于我</h1>
+        <p class="mt-1 text-[12.5px] text-(--el-text-color-placeholder)">
+          这些信息会展示在首页 hero、侧栏与「关于」页面
+        </p>
       </div>
       <ElButton type="primary" :loading="saving" @click="save">保存</ElButton>
     </div>
 
     <div class="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
       <div class="admin-card px-5 py-5">
-        <p class="mb-4 text-[13.5px] font-medium text-slate-700">头像预览</p>
-        <div class="flex flex-col items-center gap-3 rounded-xl bg-slate-50 px-4 py-8">
+        <p class="mb-4 text-[13.5px] font-medium text-(--el-text-color-primary)">头像预览</p>
+        <div class="flex flex-col items-center gap-3 rounded-xl bg-(--el-fill-color-lighter) px-4 py-8">
           <img
             v-if="form.avatar"
             :src="form.avatar"
@@ -92,12 +94,12 @@ async function save(): Promise<void> {
           />
           <div
             v-else
-            class="flex h-24 w-24 items-center justify-center rounded-full bg-white text-[24px] text-slate-300"
+            class="flex h-24 w-24 items-center justify-center rounded-full bg-white text-[24px] text-(--el-text-color-placeholder)"
           >
             ?
           </div>
-          <p class="text-[15px] font-medium text-slate-700">{{ form.nickname || '未设置昵称' }}</p>
-          <p class="text-[12.5px] text-slate-400">{{ form.bio || '未设置签名' }}</p>
+          <p class="text-[15px] font-medium text-(--el-text-color-primary)">{{ form.nickname || '未设置昵称' }}</p>
+          <p class="text-[12.5px] text-(--el-text-color-placeholder)">{{ form.bio || '未设置签名' }}</p>
         </div>
         <ElButton class="mt-4! w-full!" :loading="uploading" @click="avatarInput?.click()">上传新头像</ElButton>
         <input ref="avatarInput" type="file" accept="image/*" class="hidden" @change="uploadAvatar" />
@@ -105,7 +107,7 @@ async function save(): Promise<void> {
 
       <div class="space-y-4">
         <div class="admin-card px-5 py-5">
-          <p class="mb-4 text-[13.5px] font-medium text-slate-700">基本信息</p>
+          <p class="mb-4 text-[13.5px] font-medium text-(--el-text-color-primary)">基本信息</p>
           <ElForm label-width="80px">
             <ElFormItem label="昵称">
               <ElInput v-model="form.nickname" maxlength="40" placeholder="展示在首页的名字" />
@@ -120,7 +122,7 @@ async function save(): Promise<void> {
         </div>
 
         <div class="admin-card px-5 py-5">
-          <p class="mb-4 text-[13.5px] font-medium text-slate-700">联系方式</p>
+          <p class="mb-4 text-[13.5px] font-medium text-(--el-text-color-primary)">联系方式</p>
           <ElForm label-width="80px">
             <ElFormItem label="邮箱">
               <ElInput v-model="form.email" placeholder="hi@example.com" />
@@ -139,7 +141,7 @@ async function save(): Promise<void> {
 
         <div class="admin-card px-5 py-5">
           <div class="mb-4 flex items-center justify-between">
-            <p class="text-[13.5px] font-medium text-slate-700">社交图标</p>
+            <p class="text-[13.5px] font-medium text-(--el-text-color-primary)">社交图标</p>
             <ElButton text size="small" class="text-blue-600!" @click="addSocial">
               <ElIcon><UIcon name="i-lucide-plus" class="h-3.5 w-3.5" /></ElIcon>
               <span>添加</span>
@@ -156,7 +158,9 @@ async function save(): Promise<void> {
               </ElButton>
             </div>
           </div>
-          <p v-else class="text-[12.5px] text-slate-400">还没有社交图标，前台 hero 会隐藏图标区。</p>
+          <p v-else class="text-[12.5px] text-(--el-text-color-placeholder)">
+            还没有社交图标，前台 hero 会隐藏图标区。
+          </p>
         </div>
       </div>
     </div>
