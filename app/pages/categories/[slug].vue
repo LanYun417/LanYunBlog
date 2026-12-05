@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import type { CategoryNode } from '#shared/types/blog';
+
+const route = useRoute();
+const slug = computed(() => String(route.params.slug));
+const { data } = await useSiteContext();
+
+const current = computed(() => {
+  const walk = (nodes: CategoryNode[]): CategoryNode | undefined => {
+    for (const node of nodes) {
+      if (node.slug === slug.value) return node;
+      const found = walk(node.children);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  return walk(data.value?.categories ?? []);
+});
+
+useSeoMeta({
+  title: () => (current.value ? `分类：${current.value.name}` : '分类'),
+  description: () => current.value?.description || '',
+});
+</script>
+
+<template>
+  <div class="pb-20 pt-24">
+    <UContainer>
+      <div class="mb-6">
+        <UBreadcrumb
+          :items="[
+            { label: '首页', to: '/' },
+            { label: '分类', to: '/categories' },
+            { label: current?.name || '分类' },
+          ]"
+        />
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_330px]">
+        <ArticleList
+          :category="slug"
+          :title="current?.name || '分类'"
+          :description="current?.description || `该分类下的文章`"
+          :page-size="8"
+        />
+        <SidebarPanel
+          class="lg:sticky lg:top-20 lg:self-start"
+          :categories="data?.categories"
+          :tags="data?.tags"
+          :stats="data?.stats"
+        />
+      </div>
+    </UContainer>
+  </div>
+</template>

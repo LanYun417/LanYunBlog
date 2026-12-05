@@ -1,0 +1,71 @@
+<script setup lang="ts">
+import type { AuthorSettings, SiteStats } from '#shared/types/blog';
+
+const props = defineProps<{
+  author?: AuthorSettings;
+  stats?: SiteStats;
+}>();
+
+const socials = computed(() => props.author?.socials?.filter((item) => item.url) ?? []);
+
+const metrics = computed(() => [
+  { label: '文章', value: props.stats?.articles ?? 0 },
+  { label: '分类', value: props.stats?.categories ?? 0 },
+  { label: '访问', value: props.stats?.views ?? 0 },
+]);
+
+function scrollToContent(): void {
+  document.getElementById('content')?.scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+
+<template>
+  <section class="ly-hero relative flex min-h-[620px] items-center justify-center overflow-hidden px-4 pb-20 pt-24">
+    <div class="relative z-10 flex flex-col items-center text-center">
+      <div class="rounded-full bg-white/15 p-1.5 backdrop-blur-sm">
+        <UAvatar
+          :src="author?.avatar"
+          :alt="author?.nickname"
+          :text="author?.nickname?.slice(0, 1)"
+          class="h-24 w-24 text-3xl ring-2 ring-white/70"
+        />
+      </div>
+
+      <h1 class="mt-6 text-[34px] font-semibold tracking-tight text-white sm:text-[42px]">
+        {{ author?.nickname || '站长' }}
+      </h1>
+      <p class="mt-3 max-w-xl text-[15px] text-white/80">{{ author?.bio || '记录，是另一种存在方式' }}</p>
+
+      <div class="mt-9 flex items-center gap-10 sm:gap-16">
+        <div v-for="item in metrics" :key="item.label" class="flex flex-col items-center">
+          <span class="text-[26px] font-semibold text-white">{{ item.value }}</span>
+          <span class="mt-1 text-[12px] uppercase tracking-[0.2em] text-white/60">{{ item.label }}</span>
+        </div>
+      </div>
+
+      <div v-if="socials.length" class="mt-8 flex items-center gap-2">
+        <UButton
+          v-for="item in socials"
+          :key="item.url"
+          :to="item.url"
+          target="_blank"
+          :icon="item.icon || 'i-lucide-link'"
+          color="neutral"
+          variant="ghost"
+          size="lg"
+          class="rounded-full bg-white/10 text-white backdrop-blur-sm hover:bg-white/20"
+          :aria-label="item.name"
+        />
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="absolute bottom-8 left-1/2 z-10 -translate-x-1/2 rounded-full p-2 text-white/70 transition-colors hover:text-white"
+      aria-label="向下浏览"
+      @click="scrollToContent"
+    >
+      <UIcon name="i-lucide-chevron-down" class="h-6 w-6 animate-bounce" />
+    </button>
+  </section>
+</template>

@@ -1,0 +1,309 @@
+@import 'tailwindcss';
+@import '@nuxt/ui';
+
+@theme {
+  --color-sky-50: #f2f8ff;
+  --color-sky-100: #e3f1ff;
+  --color-sky-500: #2f7cf6;
+  --color-sky-600: #1f63d6;
+  --color-sky-700: #174ea8;
+
+  --color-ink-900: #16181d;
+  --color-ink-700: #2c3038;
+  --color-ink-500: #5b6472;
+  --color-ink-300: #98a1b0;
+}
+
+:root {
+  --ly-accent: #2f7cf6;
+  --ly-accent-soft: rgba(47, 124, 246, 0.08);
+  --ly-radius: 14px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #f5f6f8;
+  color: var(--color-ink-900);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(47, 124, 246, 0.18);
+}
+
+/* 自定义滚动条：客户端与后台共用，避免系统默认样式割裂视觉 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c8cdd6 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #c8cdd6;
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------- 客户端：hero 背景 ---------- */
+
+.ly-hero {
+  position: relative;
+  background: radial-gradient(120% 80% at 50% 0%, #9fd2f7 0%, #6fb6ef 32%, #3d8ede 62%, #2f7cf6 100%);
+  overflow: hidden;
+}
+
+.ly-hero::before,
+.ly-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* 云层：用多层径向渐变模拟，不依赖图片资源 */
+.ly-hero::before {
+  background:
+    radial-gradient(38% 30% at 18% 24%, rgba(255, 255, 255, 0.65), transparent 70%),
+    radial-gradient(30% 22% at 62% 16%, rgba(255, 255, 255, 0.5), transparent 72%),
+    radial-gradient(46% 30% at 86% 34%, rgba(255, 255, 255, 0.42), transparent 70%),
+    radial-gradient(52% 32% at 30% 52%, rgba(255, 255, 255, 0.3), transparent 76%);
+  filter: blur(2px);
+}
+
+.ly-hero::after {
+  background: linear-gradient(180deg, rgba(15, 42, 84, 0) 55%, rgba(21, 61, 116, 0.35) 100%);
+}
+
+/* ---------- 客户端：文章正文排版 ---------- */
+
+.article-body {
+  font-size: 16px;
+  line-height: 1.85;
+  color: #262b33;
+  word-break: break-word;
+}
+
+.article-body > * + * {
+  margin-top: 1.1em;
+}
+
+.article-body h2 {
+  margin-top: 2em;
+  margin-bottom: 0.6em;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  scroll-margin-top: 88px;
+}
+
+.article-body h3 {
+  margin-top: 1.6em;
+  margin-bottom: 0.5em;
+  font-size: 18px;
+  font-weight: 600;
+  scroll-margin-top: 88px;
+}
+
+.article-body p,
+.article-body li {
+  color: #333a45;
+}
+
+.article-body a {
+  color: var(--ly-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.article-body ul,
+.article-body ol {
+  padding-left: 1.4em;
+}
+
+.article-body ul {
+  list-style: disc;
+}
+
+.article-body ol {
+  list-style: decimal;
+}
+
+.article-body li + li {
+  margin-top: 0.4em;
+}
+
+.article-body blockquote {
+  border-left: 3px solid var(--ly-accent);
+  background: var(--ly-accent-soft);
+  padding: 12px 18px;
+  border-radius: 0 10px 10px 0;
+  color: #45505f;
+}
+
+.article-body code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: #f1f3f7;
+  border: 1px solid #e3e7ee;
+  border-radius: 6px;
+  padding: 0.15em 0.4em;
+}
+
+.article-body pre {
+  background: #1b1f27;
+  color: #e6e9ef;
+  border-radius: 12px;
+  padding: 18px 20px;
+  overflow-x: auto;
+  line-height: 1.7;
+}
+
+.article-body pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font-size: 13.5px;
+}
+
+.article-body img {
+  border-radius: 12px;
+  max-width: 100%;
+  height: auto;
+}
+
+.article-body hr {
+  border: 0;
+  border-top: 1px solid #e5e8ee;
+  margin: 2.2em 0;
+}
+
+.article-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.article-body th,
+.article-body td {
+  border: 1px solid #e5e8ee;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.article-body th {
+  background: #f7f8fb;
+  font-weight: 600;
+}
+
+/* ---------- 后台：Element Plus 与 Tailwind 的边界修正 ---------- */
+
+/* 用 html:root 提高优先级，确保覆盖 Element Plus 自带的调色板 */
+html:root {
+  --el-color-primary: #2f7cf6;
+  --el-color-primary-light-3: #6a9ef8;
+  --el-color-primary-light-5: #97bcfb;
+  --el-color-primary-light-7: #c3d8fd;
+  --el-color-primary-light-8: #d9e6fe;
+  --el-color-primary-light-9: #eef4ff;
+  --el-color-primary-dark-2: #2664c6;
+  --el-border-radius-base: 8px;
+  --el-font-size-base: 13px;
+}
+
+.admin-menu {
+  padding: 8px;
+}
+
+.admin-menu .el-menu-item,
+.admin-menu .el-sub-menu__title {
+  height: 42px;
+  margin-bottom: 2px;
+  border-radius: 8px;
+}
+
+.admin-menu .el-menu-item.is-active {
+  background: var(--el-color-primary);
+  color: #fff;
+}
+
+.admin-menu .el-menu-item.is-active:hover {
+  background: var(--el-color-primary-dark-2);
+}
+
+.admin-menu .el-menu-item.is-active .el-icon {
+  color: #fff;
+}
+
+.admin-card {
+  border: 1px solid #e8eaef;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.admin-table .el-table__header th {
+  background: #f7f8fb;
+  color: #3f4756;
+  font-weight: 500;
+}
+
+/* Tailwind 的 preflight 会重置 button/img，这里只补回 Element Plus 需要的部分 */
+.el-button > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 后台富文本编辑器：内容区复用前台排版，去掉 ProseMirror 默认焦点框 */
+.ProseMirror {
+  min-height: 420px;
+  outline: none;
+}
+
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: #98a1b0;
+  pointer-events: none;
+}
+
+.ProseMirror img {
+  border-radius: 10px;
+  max-width: 100%;
+}
+
+.ProseMirror pre {
+  background: #1b1f27;
+  color: #e6e9ef;
+  border-radius: 10px;
+  padding: 14px 16px;
+  overflow-x: auto;
+}
+
+.ProseMirror pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+
+.el-table .cell {
+  line-height: 1.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

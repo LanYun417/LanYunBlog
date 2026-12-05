@@ -1,0 +1,177 @@
+<script setup lang="ts">
+import type { Article, ArticleSummary } from '#shared/types/blog';
+
+interface DetailResponse {
+  article: Article;
+  prev: ArticleSummary | null;
+  next: ArticleSummary | null;
+}
+
+const route = useRoute();
+const slug = computed(() => String(route.params.slug));
+
+const { data, error } = await useFetch<DetailResponse>(() => `/api/public/articles/${slug.value}`);
+
+if (error.value) {
+  throw createError({ statusCode: 404, statusMessage: '文章不存在', fatal: true });
+}
+
+const article = computed(() => data.value?.article);
+
+/**
+ * 从正文 HTML 里抽出 h2/h3 生成目录，同时补上锚点 id。
+ * 解析与渲染放在同一个 computed 中，保证 SSR 与客户端结果一致。
+ */
+const parsed = computed(() => {
+  const html = article.value?.content ?? '';
+  const headings: Array<{ id: string; text: string; level: number }> = [];
+  let index = 0;
+
+  const output = html.replace(
+    /<(h2|h3)([^>]*)>([\s\S]*?)<\/\1>/gi,
+    (match, tag: string, attrs: string, inner: string) => {
+      const text = inner.replace(/<[^>]+>/g, '').trim();
+      if (!text) return match;
+      const id = `h-${index++}`;
+      headings.push({ id, text, level: tag.toLowerCase() === 'h2' ? 2 : 3 });
+      const cleaned = attrs.replace(/\sid="[^"]*"/g, '');
+      return `<${tag}${cleaned} id="${id}">${inner}</${tag}>`;
+    },
+  );
+
+  return { html: output, headings };
+});
+
+useSeoMeta({
+  title: () => article.value?.title || '文章',
+  description: () => article.value?.summary || '',
+  ogTitle: () => article.value?.title || '',
+  ogDescription: () => article.value?.summary || '',
+  ogImage: () => article.value?.cover || undefined,
+  ogType: 'article',
+  articlePublishedTime: () => article.value?.publishedAt || undefined,
+});
+
+function jumpTo(id: string): void {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+const metrics = computed(() => [
+  { icon: 'i-lucide-calendar', text: formatDate(article.value?.publishedAt || article.value?.createdAt) },
+  { icon: 'i-lucide-eye', text: `${article.value?.views ?? 0} 次阅读` },
+  { icon: 'i-lucide-user', text: article.value?.author || '站长' },
+]);
+</script>
+
+<template>
+  <article v-if="article">
+    <header class="relative overflow-hidden pb-16 pt-28">
+      <div class="absolute inset-0">
+        <img v-if="article.cover" :src="article.cover" alt="" class="h-full w-full scale-110 object-cover blur-2xl" />
+        <div v-else class="h-full w-full bg-gradient-to-br from-blue-600 to-sky-400" />
+        <div class="absolute inset-0 bg-gradient-to-b from-slate-900/75 via-slate-900/65 to-[#f5f6f8]" />
+      </div>
+
+      <UContainer class="relative">
+        <div class="mx-auto max-w-3xl text-center">
+          <UBreadcrumb
+            class="mb-5 justify-center [&_a]:text-white/70 [&_span]:text-white/90 [&_li]:text-white/50"
+            :items="[
+              { label: '首页', to: '/' },
+              {
+                label: article.categoryName || '文章',
+                to: article.categorySlug ? `/categories/${article.categorySlug}` : '/articles',
+              },
+              { label: article.title },
+            ]"
+          />
+
+          <h1 class="text-balance text-[28px] font-semibold leading-tight tracking-tight text-white sm:text-[36px]">
+            {{ article.title }}
+          </h1>
+
+          <p v-if="article.summary" class="mx-auto mt-4 max-w-2xl text-[14.5px] leading-relaxed text-white/75">
+            {{ article.summary }}
+          </p>
+
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-white/70">
+            <span v-for="item in metrics" :key="item.text" class="inline-flex items-center gap-1.5">
+              <UIcon :name="item.icon" class="h-4 w-4" />{{ item.text }}
+            </span>
+          </div>
+
+          <div v-if="article.tags.length" class="mt-4 flex flex-wrap justify-center gap-2">
+            <NuxtLink v-for="tag in article.tags" :key="tag.slug" :to="`/tags/${tag.slug}`">
+              <UBadge color="neutral" variant="soft" class="bg-white/15 text-white backdrop-blur-sm hover:bg-white/25">
+                # {{ tag.name }}
+              </UBadge>
+            </NuxtLink>
+          </div>
+        </div>
+      </UContainer>
+    </header>
+
+    <div class="pb-20">
+      <UContainer>
+        <div class="mx-auto grid max-w-[1080px] gap-8 xl:grid-cols-[minmax(0,1fr)_220px]">
+          <div class="min-w-0">
+            <UCard :ui="{ body: 'p-6 sm:p-9' }" class="shadow-[0_2px_24px_rgba(16,24,40,0.05)]">
+              <div class="article-body" v-html="parsed.html" />
+
+              <div
+                v-if="article.tags.length"
+                class="mt-10 flex flex-wrap items-center gap-2 border-t border-black/5 pt-6"
+              >
+                <span class="text-[13px] text-dimmed">标签：</span>
+                <NuxtLink v-for="tag in article.tags" :key="tag.slug" :to="`/tags/${tag.slug}`">
+                  <UBadge color="primary" variant="soft">{{ tag.name }}</UBadge>
+                </NuxtLink>
+              </div>
+            </UCard>
+
+            <nav class="mt-5 grid gap-3 sm:grid-cols-2">
+              <NuxtLink v-if="data?.prev" :to="`/articles/${data.prev.slug}`" class="group">
+                <UCard class="h-full transition-colors group-hover:border-primary/30">
+                  <p class="flex items-center gap-1 text-[12px] text-dimmed">
+                    <UIcon name="i-lucide-arrow-left" class="h-3.5 w-3.5" />上一篇
+                  </p>
+                  <p class="mt-1.5 line-clamp-1 text-[14px] font-medium text-highlighted group-hover:text-primary">
+                    {{ data.prev.title }}
+                  </p>
+                </UCard>
+              </NuxtLink>
+              <NuxtLink v-if="data?.next" :to="`/articles/${data.next.slug}`" class="group sm:col-start-2">
+                <UCard class="h-full text-right transition-colors group-hover:border-primary/30">
+                  <p class="flex items-center justify-end gap-1 text-[12px] text-dimmed">
+                    下一篇<UIcon name="i-lucide-arrow-right" class="h-3.5 w-3.5" />
+                  </p>
+                  <p class="mt-1.5 line-clamp-1 text-[14px] font-medium text-highlighted group-hover:text-primary">
+                    {{ data.next.title }}
+                  </p>
+                </UCard>
+              </NuxtLink>
+            </nav>
+          </div>
+
+          <aside v-if="parsed.headings.length" class="hidden xl:block">
+            <div class="sticky top-24">
+              <p class="mb-3 text-[12px] font-medium uppercase tracking-wider text-dimmed">目录</p>
+              <ul class="space-y-1.5 border-l border-black/10 pl-3">
+                <li v-for="heading in parsed.headings" :key="heading.id">
+                  <button
+                    type="button"
+                    class="block w-full text-left text-[13px] leading-snug text-muted transition-colors hover:text-primary"
+                    :class="heading.level === 3 ? 'pl-3 text-[12.5px]' : ''"
+                    @click="jumpTo(heading.id)"
+                  >
+                    {{ heading.text }}
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </aside>
+        </div>
+      </UContainer>
+    </div>
+  </article>
+</template>
