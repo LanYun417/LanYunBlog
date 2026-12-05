@@ -8,13 +8,20 @@ const { tabs, addTab, closeTab } = useAdminTabs();
 const { data: siteData } = await useFetch<{ site: { name: string; title: string; logo: string } }>('/api/public/site', {
   key: 'admin-site-brand',
 });
-const brand = computed(() => ({
-  name: siteData.value?.site?.name || siteData.value?.site?.title || '管理后台',
-  logo: siteData.value?.site?.logo || '/logo.svg',
-}));
+const brandName = computed(() => siteData.value?.site?.title || siteData.value?.site?.name || '蓝云博客');
 
+const { width } = useWindowSize();
+const isMobile = computed(() => width.value < 768);
 const collapsed = ref(false);
-const mobileOpen = ref(false);
+const drawerOpen = ref(false);
+
+/** 侧栏宽度：移动端固定抽屉宽度，桌面端在 210 / 64 之间切换 */
+const sidebarWidth = computed(() => (isMobile.value ? 210 : collapsed.value ? 64 : 210));
+
+/** 跨断点时收起抽屉，避免桌面端残留遮罩 */
+watch(isMobile, (mobile) => {
+  if (!mobile) drawerOpen.value = false;
+});
 
 const menus = [
   {
@@ -59,7 +66,7 @@ watch(
   () => route.fullPath,
   () => {
     addTab();
-    mobileOpen.value = false;
+    drawerOpen.value = false;
   },
   { immediate: true },
 );
@@ -70,34 +77,54 @@ async function logout(): Promise<void> {
 }
 
 function closeOthers(): void {
-  const keep = route.path;
   for (const tab of [...tabs.value]) {
-    if (tab.path !== keep && tab.path !== '/admin') closeTab(tab.path);
+    if (tab.path !== route.path && tab.path !== '/admin') closeTab(tab.path);
   }
+}
+
+/** 桌面端折叠；移动端开合抽屉 */
+function toggleSidebar(): void {
+  if (isMobile.value) {
+    drawerOpen.value = !drawerOpen.value;
+    return;
+  }
+  collapsed.value = !collapsed.value;
 }
 </script>
 
 <template>
   <ElConfigProvider :locale="zhCn">
-    <div class="admin-shell flex h-screen overflow-hidden bg-[#f5f6f8]">
-      <div v-if="mobileOpen" class="fixed inset-0 z-30 bg-slate-900/30 lg:hidden" @click="mobileOpen = false" />
+    <div class="flex h-screen overflow-hidden bg-[var(--el-bg-color-page)]">
+      <Transition
+        enter-active-class="transition-opacity duration-200"
+        enter-from-class="opacity-0"
+        leave-active-class="transition-opacity duration-150"
+        leave-to-class="opacity-0"
+      >
+        <div v-if="isMobile && drawerOpen" class="fixed inset-0 z-30 bg-slate-900/40" @click="drawerOpen = false" />
+      </Transition>
 
       <aside
-        class="admin-sidebar fixed inset-y-0 left-0 z-40 flex flex-col border-r border-slate-200 bg-white shadow-[4px_0_12px_rgba(0,0,0,0.04)] transition-[width,transform] duration-300 lg:static lg:translate-x-0"
-        :class="[collapsed ? 'w-16' : 'w-[210px]', mobileOpen ? 'translate-x-0' : '-translate-x-full']"
+        class="admin-sidebar fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col overflow-hidden border-r border-[var(--el-border-color-light)] bg-[var(--el-bg-color)] shadow-[4px_0_12px_rgb(0_0_0/8%)] transition-[width,transform] duration-300 md:static"
+        :style="{ width: `${sidebarWidth}px` }"
+        :class="isMobile && !drawerOpen ? '-translate-x-full' : 'translate-x-0'"
       >
-        <div class="flex h-14 shrink-0 items-center gap-2.5 border-b border-slate-100 px-4">
-          <img :src="brand.logo" alt="" class="h-8 w-8 shrink-0 rounded-lg object-cover" />
-          <div v-if="!collapsed" class="min-w-0">
-            <p class="truncate text-[14px] font-semibold text-slate-800">{{ brand.name }}</p>
-            <p class="truncate text-[11px] text-slate-400">管理后台</p>
-          </div>
-        </div>
+        <NuxtLink
+          to="/admin"
+          class="flex h-[50px] shrink-0 items-center justify-center gap-2.5 overflow-hidden border-b border-[var(--el-border-color-light)] select-none"
+        >
+          <img src="/logo-mark.svg" alt="LY" class="h-6 w-6 shrink-0" />
+          <span
+            v-show="!collapsed || isMobile"
+            class="whitespace-nowrap bg-gradient-to-r from-[var(--el-color-primary)] to-indigo-500 bg-clip-text text-[16px] font-bold tracking-[0.5px] text-transparent"
+            >{{ brandName }}</span
+          >
+        </NuxtLink>
 
-        <ElScrollbar class="flex-1">
+        <ElScrollbar class="min-h-0 flex-1">
           <ElMenu
             :default-active="activeMenu"
-            :collapse="collapsed"
+            :collapse="collapsed && !isMobile"
             :collapse-transition="false"
             unique-opened
             router
@@ -123,79 +150,113 @@ function closeOthers(): void {
           </ElMenu>
         </ElScrollbar>
 
-        <div class="shrink-0 border-t border-slate-100 p-3">
-          <ElButton text class="!w-full !justify-start !text-slate-500" @click="collapsed = !collapsed">
-            <ElIcon
-              ><UIcon :name="collapsed ? 'i-lucide-chevrons-right' : 'i-lucide-chevrons-left'" class="h-4 w-4"
-            /></ElIcon>
-            <span v-if="!collapsed" class="ml-2 text-[13px]">收起菜单</span>
+        <div class="shrink-0 border-t border-[var(--el-border-color-lighter)] p-2">
+          <ElButton text class="!w-full !justify-center !px-2 !text-slate-500" @click="toggleSidebar">
+            <ElIcon>
+              <UIcon
+                :name="isMobile ? 'i-lucide-x' : collapsed ? 'i-lucide-chevrons-right' : 'i-lucide-chevrons-left'"
+                class="h-4 w-4"
+              />
+            </ElIcon>
           </ElButton>
         </div>
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col">
-        <header class="flex h-12 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-3">
-          <div class="flex min-w-0 items-center gap-3">
-            <ElButton text class="!px-2 lg:!hidden" @click="mobileOpen = true">
-              <ElIcon><UIcon name="i-lucide-menu" class="h-4 w-4" /></ElIcon>
-            </ElButton>
-            <ElButton text class="!hidden !px-2 lg:!inline-flex" @click="collapsed = !collapsed">
-              <ElIcon
-                ><UIcon
-                  :name="collapsed ? 'i-lucide-layout-sidebar' : 'i-lucide-layout-sidebar-reverse'"
-                  class="h-4 w-4"
-              /></ElIcon>
-            </ElButton>
-            <ElBreadcrumb separator="/" class="min-w-0 text-[13px]">
-              <ElBreadcrumbItem :to="{ path: '/admin' }">首页</ElBreadcrumbItem>
-              <ElBreadcrumbItem v-if="currentGroup">{{ currentGroup }}</ElBreadcrumbItem>
-              <ElBreadcrumbItem>{{ currentTitle }}</ElBreadcrumbItem>
-            </ElBreadcrumb>
+        <header class="shrink-0 bg-[var(--el-bg-color)]">
+          <div
+            class="flex h-[50px] items-center justify-between border-b border-[var(--el-border-color-light)] px-3 shadow-sm sm:px-4"
+          >
+            <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+              <ElButton text class="!px-1.5" :aria-label="isMobile ? '打开菜单' : '折叠菜单'" @click="toggleSidebar">
+                <ElIcon>
+                  <UIcon
+                    :name="
+                      isMobile
+                        ? 'i-lucide-menu'
+                        : collapsed
+                          ? 'i-lucide-layout-sidebar'
+                          : 'i-lucide-layout-sidebar-reverse'
+                    "
+                    class="h-[18px] w-[18px]"
+                  />
+                </ElIcon>
+              </ElButton>
+
+              <ElBreadcrumb separator="/" class="min-w-0 truncate text-[13px]">
+                <ElBreadcrumbItem :to="{ path: '/admin' }">首页</ElBreadcrumbItem>
+                <ElBreadcrumbItem v-if="currentGroup" class="hidden sm:inline-flex">{{
+                  currentGroup
+                }}</ElBreadcrumbItem>
+                <ElBreadcrumbItem>{{ currentTitle }}</ElBreadcrumbItem>
+              </ElBreadcrumb>
+            </div>
+
+            <div class="flex shrink-0 items-center gap-1 sm:gap-2">
+              <ElTooltip content="访问站点" placement="bottom">
+                <ElButton
+                  text
+                  class="!px-1.5 !text-[var(--el-text-color-secondary)]"
+                  aria-label="访问站点"
+                  @click="navigateTo('/', { open: { target: '_blank' } })"
+                >
+                  <ElIcon><UIcon name="i-lucide-external-link" class="h-[18px] w-[18px]" /></ElIcon>
+                </ElButton>
+              </ElTooltip>
+
+              <ElDropdown trigger="click" @command="(command: string) => command === 'logout' && logout()">
+                <span
+                  class="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-[var(--el-fill-color-light)]"
+                >
+                  <span
+                    class="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#409eff] to-[#36cfc9] text-[11px] font-semibold text-white"
+                    >LY</span
+                  >
+                  <span class="hidden text-[13px] text-[var(--el-text-color-regular)] sm:inline">管理员</span>
+                  <ElIcon class="hidden text-[var(--el-text-color-placeholder)] sm:inline-flex">
+                    <UIcon name="i-lucide-chevron-down" class="h-3.5 w-3.5" />
+                  </ElIcon>
+                </span>
+                <template #dropdown>
+                  <ElDropdownMenu>
+                    <ElDropdownItem command="logout">退出登录</ElDropdownItem>
+                  </ElDropdownMenu>
+                </template>
+              </ElDropdown>
+            </div>
           </div>
 
-          <div class="flex shrink-0 items-center gap-2">
-            <ElButton text class="!text-slate-500" @click="navigateTo('/')">
-              <ElIcon><UIcon name="i-lucide-external-link" class="h-4 w-4" /></ElIcon>
-              <span class="ml-1.5 hidden text-[13px] sm:inline">访问站点</span>
-            </ElButton>
-            <ElDropdown trigger="click" @command="(command: string) => command === 'logout' && logout()">
-              <span class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 hover:bg-slate-50">
-                <span
-                  class="flex h-7 w-7 items-center justify-center rounded-full bg-blue-50 text-[12px] font-medium text-blue-600"
-                  >LY</span
-                >
-                <span class="hidden text-[13px] text-slate-600 sm:inline">管理员</span>
-                <ElIcon class="text-slate-400"><UIcon name="i-lucide-chevron-down" class="h-3.5 w-3.5" /></ElIcon>
-              </span>
-              <template #dropdown>
-                <ElDropdownMenu>
-                  <ElDropdownItem command="logout">退出登录</ElDropdownItem>
-                </ElDropdownMenu>
-              </template>
-            </ElDropdown>
+          <div
+            class="flex h-9 items-center gap-1.5 overflow-x-auto border-b border-[var(--el-border-color-lighter)] bg-[var(--el-bg-color)] px-2 sm:px-3"
+          >
+            <ElTag
+              v-for="tab in tabs"
+              :key="tab.path"
+              :effect="route.path === tab.path ? 'dark' : 'plain'"
+              :closable="tab.path !== '/admin'"
+              size="small"
+              class="shrink-0 cursor-pointer"
+              @click="navigateTo(tab.path)"
+              @close="closeTab(tab.path)"
+            >
+              {{ tab.title }}
+            </ElTag>
+            <ElButton
+              text
+              size="small"
+              class="!ml-auto !hidden !shrink-0 !text-[12px] !text-[var(--el-text-color-placeholder)] sm:!inline-flex"
+              @click="closeOthers"
+              >关闭其他</ElButton
+            >
           </div>
         </header>
 
-        <div class="flex h-9 shrink-0 items-center gap-1.5 overflow-x-auto border-b border-slate-200 bg-white px-3">
-          <ElTag
-            v-for="tab in tabs"
-            :key="tab.path"
-            :effect="route.path === tab.path ? 'dark' : 'plain'"
-            :closable="tab.path !== '/admin'"
-            size="small"
-            class="cursor-pointer"
-            @click="navigateTo(tab.path)"
-            @close="closeTab(tab.path)"
-          >
-            {{ tab.title }}
-          </ElTag>
-          <ElButton text size="small" class="!ml-auto !text-[12px] !text-slate-400" @click="closeOthers"
-            >关闭其他</ElButton
-          >
-        </div>
-
-        <main class="min-h-0 flex-1 overflow-auto p-4">
-          <slot />
+        <main class="min-h-0 flex-1 overflow-hidden bg-[var(--el-bg-color-page)]">
+          <ElScrollbar class="h-full">
+            <div class="p-3 sm:p-4">
+              <slot />
+            </div>
+          </ElScrollbar>
         </main>
       </div>
     </div>

@@ -31,7 +31,7 @@ const socials = computed(() => props.author?.socials?.filter((item) => item.url)
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-10 text-[14px] sm:grid-cols-3">
+        <div class="grid grid-cols-2 gap-8 text-[14px] sm:grid-cols-3 sm:gap-10">
           <div>
             <p class="mb-3 font-medium text-highlighted">浏览</p>
             <ul class="space-y-2 text-muted">

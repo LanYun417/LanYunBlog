@@ -83,10 +83,10 @@ async function remove(category: Category): Promise<void> {
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div class="flex flex-col gap-3">
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
-        <h1 class="text-[17px] font-medium text-slate-800">分类管理</h1>
+        <h1 class="text-[15px] font-semibold text-[var(--el-text-color-primary)]">分类管理</h1>
         <p class="mt-1 text-[12.5px] text-slate-400">支持多级分类，删除父级前需先清空子级</p>
       </div>
       <ElButton type="primary" @click="openCreate()">
@@ -96,39 +96,42 @@ async function remove(category: Category): Promise<void> {
     </div>
 
     <div class="admin-card">
-      <ElTable
-        :data="data?.tree ?? []"
-        row-key="id"
-        default-expand-all
-        :tree-props="{ children: 'children' }"
-        class="admin-table"
-      >
-        <ElTableColumn prop="name" label="分类名称" min-width="180">
-          <template #default="{ row }">
-            <div class="flex items-center gap-2">
-              <UIcon
-                :name="row.children?.length ? 'i-lucide-folder' : 'i-lucide-file'"
-                class="h-4 w-4 text-slate-400"
-              />
-              <span class="font-medium text-slate-700">{{ row.name }}</span>
-            </div>
+      <div class="min-w-0 overflow-x-auto">
+        <ElTable
+          style="min-width: 760px"
+          :data="data?.tree ?? []"
+          row-key="id"
+          default-expand-all
+          :tree-props="{ children: 'children' }"
+          class="admin-table"
+        >
+          <ElTableColumn prop="name" label="分类名称" min-width="180">
+            <template #default="{ row }">
+              <div class="flex items-center gap-2">
+                <UIcon
+                  :name="row.children?.length ? 'i-lucide-folder' : 'i-lucide-file'"
+                  class="h-4 w-4 text-slate-400"
+                />
+                <span class="font-medium text-slate-700">{{ row.name }}</span>
+              </div>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="slug" label="slug" width="110" />
+          <ElTableColumn prop="description" label="描述" min-width="160" show-overflow-tooltip />
+          <ElTableColumn prop="articleCount" label="文章" width="72" />
+          <ElTableColumn prop="sort" label="排序" width="64" />
+          <ElTableColumn label="操作" width="186">
+            <template #default="{ row }">
+              <ElButton text size="small" class="!text-blue-600" @click="openCreate(row.id)">添加子级</ElButton>
+              <ElButton text size="small" class="!text-blue-600" @click="openEdit(row)">编辑</ElButton>
+              <ElButton text size="small" class="!text-red-500" @click="remove(row)">删除</ElButton>
+            </template>
+          </ElTableColumn>
+          <template #empty>
+            <ElEmpty description="还没有分类" :image-size="80" />
           </template>
-        </ElTableColumn>
-        <ElTableColumn prop="slug" label="slug" width="110" />
-        <ElTableColumn prop="description" label="描述" min-width="160" show-overflow-tooltip />
-        <ElTableColumn prop="articleCount" label="文章" width="72" />
-        <ElTableColumn prop="sort" label="排序" width="64" />
-        <ElTableColumn label="操作" width="186" fixed="right">
-          <template #default="{ row }">
-            <ElButton text size="small" class="!text-blue-600" @click="openCreate(row.id)">添加子级</ElButton>
-            <ElButton text size="small" class="!text-blue-600" @click="openEdit(row)">编辑</ElButton>
-            <ElButton text size="small" class="!text-red-500" @click="remove(row)">删除</ElButton>
-          </template>
-        </ElTableColumn>
-        <template #empty>
-          <ElEmpty description="还没有分类" :image-size="80" />
-        </template>
-      </ElTable>
+        </ElTable>
+      </div>
 
       <div class="border-t border-slate-100 px-4 py-2 text-[12px] text-slate-400">
         提示：分类层级建议不超过三层，前台导航按层级自动缩进展示。

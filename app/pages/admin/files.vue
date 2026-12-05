@@ -3,6 +3,9 @@ import type { StoredFile } from '#shared/types/blog';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '文件管理' });
 
+const { width } = useWindowSize();
+const isMobile = computed(() => width.value < 768);
+
 const keyword = ref('');
 const { data, refresh } = await useFetch<StoredFile[]>('/api/admin/files', { query: { q: keyword } });
 
@@ -83,10 +86,10 @@ function search(): void {
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div class="flex flex-col gap-3">
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
-        <h1 class="text-[17px] font-medium text-slate-800">文件管理</h1>
+        <h1 class="text-[15px] font-semibold text-[var(--el-text-color-primary)]">文件管理</h1>
         <p class="mt-1 text-[12.5px] text-slate-400">
           共 {{ list.length }} 个文件（{{ imageCount }} 张图片），合计 {{ formatSize(totalSize) }}；上传目录
           data/uploads
@@ -99,64 +102,67 @@ function search(): void {
       <input ref="fileInput" type="file" multiple class="hidden" @change="upload" />
     </div>
 
-    <div class="admin-card">
-      <div class="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
-        <ElInput
-          v-model="keyword"
-          placeholder="按文件名搜索"
-          clearable
-          class="!w-64"
-          @keyup.enter="search"
-          @clear="search"
-        >
-          <template #prefix>
-            <ElIcon><UIcon name="i-lucide-search" class="h-4 w-4" /></ElIcon>
-          </template>
-        </ElInput>
-        <ElButton @click="search">查询</ElButton>
-      </div>
+    <div class="admin-card px-3 py-2.5 sm:px-4">
+      <ElForm :inline="!isMobile" :label-position="isMobile ? 'top' : 'right'" class="admin-filter" @submit.prevent>
+        <ElFormItem label="文件名" class="!mb-0">
+          <ElInput v-model="keyword" placeholder="按文件名搜索" clearable @keyup.enter="search" @clear="search">
+            <template #prefix>
+              <ElIcon><UIcon name="i-lucide-search" class="h-4 w-4" /></ElIcon>
+            </template>
+          </ElInput>
+        </ElFormItem>
+        <ElFormItem class="!mb-0">
+          <ElButton type="primary" class="w-full sm:w-auto" @click="search">查询</ElButton>
+        </ElFormItem>
+      </ElForm>
+    </div>
 
-      <ElTable :data="list" class="admin-table" row-key="id">
-        <ElTableColumn label="文件" min-width="300">
-          <template #default="{ row }">
-            <div class="flex items-center gap-3">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100">
-                <img v-if="isImage(row)" :src="row.url" alt="" class="h-full w-full object-cover" />
-                <UIcon v-else :name="fileIcon(row)" class="h-4 w-4 text-slate-400" />
-              </div>
-              <div class="min-w-0">
-                <p class="truncate text-[13px] font-medium text-slate-700">{{ row.name }}</p>
-                <a
-                  :href="row.url"
-                  target="_blank"
-                  class="block truncate text-[12px] text-slate-400 hover:text-blue-600"
-                  >{{ row.url }}</a
+    <div class="admin-card flex min-w-0 flex-col">
+      <div class="min-w-0 overflow-x-auto">
+        <ElTable style="min-width: 820px" :data="list" class="admin-table" row-key="id">
+          <ElTableColumn label="文件" min-width="300">
+            <template #default="{ row }">
+              <div class="flex items-center gap-3">
+                <div
+                  class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100"
                 >
+                  <img v-if="isImage(row)" :src="row.url" alt="" class="h-full w-full object-cover" />
+                  <UIcon v-else :name="fileIcon(row)" class="h-4 w-4 text-slate-400" />
+                </div>
+                <div class="min-w-0">
+                  <p class="truncate text-[13px] font-medium text-slate-700">{{ row.name }}</p>
+                  <a
+                    :href="row.url"
+                    target="_blank"
+                    class="block truncate text-[12px] text-slate-400 hover:text-blue-600"
+                    >{{ row.url }}</a
+                  >
+                </div>
               </div>
-            </div>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="类型" width="140">
+            <template #default="{ row }">
+              <span class="text-[12px] text-slate-500">{{ row.mime || '未知' }}</span>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="大小" width="110">
+            <template #default="{ row }">
+              <span class="text-[12.5px] text-slate-500">{{ formatSize(row.size) }}</span>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="createdAt" label="上传时间" width="170" />
+          <ElTableColumn label="操作" width="170">
+            <template #default="{ row }">
+              <ElButton text size="small" class="!text-blue-600" @click="copyUrl(row)">复制链接</ElButton>
+              <ElButton text size="small" class="!text-red-500" @click="remove(row)">删除</ElButton>
+            </template>
+          </ElTableColumn>
+          <template #empty>
+            <ElEmpty description="还没有上传文件" :image-size="80" />
           </template>
-        </ElTableColumn>
-        <ElTableColumn label="类型" width="140">
-          <template #default="{ row }">
-            <span class="text-[12px] text-slate-500">{{ row.mime || '未知' }}</span>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="大小" width="110">
-          <template #default="{ row }">
-            <span class="text-[12.5px] text-slate-500">{{ formatSize(row.size) }}</span>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="createdAt" label="上传时间" width="170" />
-        <ElTableColumn label="操作" width="170" fixed="right">
-          <template #default="{ row }">
-            <ElButton text size="small" class="!text-blue-600" @click="copyUrl(row)">复制链接</ElButton>
-            <ElButton text size="small" class="!text-red-500" @click="remove(row)">删除</ElButton>
-          </template>
-        </ElTableColumn>
-        <template #empty>
-          <ElEmpty description="还没有上传文件" :image-size="80" />
-        </template>
-      </ElTable>
+        </ElTable>
+      </div>
     </div>
   </div>
 </template>

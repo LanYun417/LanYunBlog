@@ -44,7 +44,7 @@ useSeoMeta({
           :page-size="8"
         />
         <SidebarPanel
-          class="lg:sticky lg:top-20 lg:self-start"
+          class="hidden lg:sticky lg:top-20 lg:block lg:self-start"
           :categories="data?.categories"
           :tags="data?.tags"
           :stats="data?.stats"

@@ -87,10 +87,10 @@ async function remove(album: Album): Promise<void> {
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div class="flex flex-col gap-3">
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
-        <h1 class="text-[17px] font-medium text-slate-800">相册管理</h1>
+        <h1 class="text-[15px] font-semibold text-[var(--el-text-color-primary)]">相册管理</h1>
         <p class="mt-1 text-[12.5px] text-slate-400">共 {{ data?.length ?? 0 }} 个相册</p>
       </div>
       <ElButton type="primary" @click="openCreate">

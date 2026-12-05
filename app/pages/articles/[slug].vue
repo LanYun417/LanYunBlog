@@ -96,7 +96,7 @@ const metrics = computed(() => [
 
 <template>
   <article v-if="article">
-    <header class="relative overflow-hidden pb-16 pt-28">
+    <header class="relative overflow-hidden pb-12 pt-24 sm:pb-16 sm:pt-28">
       <div class="absolute inset-0">
         <img v-if="article.cover" :src="article.cover" alt="" class="h-full w-full scale-110 object-cover blur-2xl" />
         <div v-else class="h-full w-full bg-gradient-to-br from-blue-600 to-sky-400" />
@@ -117,7 +117,7 @@ const metrics = computed(() => [
             ]"
           />
 
-          <h1 class="text-balance text-[28px] font-semibold leading-tight tracking-tight text-white sm:text-[36px]">
+          <h1 class="text-balance text-[24px] font-semibold leading-tight tracking-tight text-white sm:text-[36px]">
             {{ article.title }}
           </h1>
 
@@ -150,7 +150,7 @@ const metrics = computed(() => [
       <UContainer>
         <div class="mx-auto grid max-w-[1080px] gap-8 lg:grid-cols-[minmax(0,1fr)_220px]">
           <div class="min-w-0">
-            <UCard :ui="{ body: 'p-6 sm:p-9' }" class="shadow-[0_2px_24px_rgba(16,24,40,0.05)]">
+            <UCard :ui="{ body: 'p-5 sm:p-9' }" class="shadow-[0_2px_24px_rgba(16,24,40,0.05)]">
               <div class="article-body" v-html="parsed.html" />
 
               <div

@@ -47,9 +47,9 @@ async function submit(): Promise<void> {
       class="relative w-full max-w-[400px] rounded-2xl border border-white bg-white/90 p-8 shadow-[0_20px_60px_rgba(16,24,40,0.10)] backdrop-blur-xl"
     >
       <div class="flex flex-col items-center">
-        <img src="/logo.svg" alt="logo" class="h-11 w-11 rounded-xl" />
-        <h1 class="mt-4 text-[20px] font-semibold text-slate-800">蓝云博客 · 后台</h1>
-        <p class="mt-1.5 text-[13px] text-slate-400">输入访问密码即可进入管理后台</p>
+        <img src="/logo-mark.svg" alt="LY" class="h-10 w-10" />
+        <h1 class="mt-4 text-[18px] font-semibold text-slate-800">蓝云博客 · 后台</h1>
+        <p class="mt-1.5 text-[13px] text-slate-400">输入访问密码进入后台</p>
       </div>
 
       <form class="mt-7 space-y-4" @submit.prevent="submit">

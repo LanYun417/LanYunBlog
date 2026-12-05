@@ -94,10 +94,10 @@ async function remove(link: Link): Promise<void> {
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div class="flex flex-col gap-3">
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
-        <h1 class="text-[17px] font-medium text-slate-800">友链管理</h1>
+        <h1 class="text-[15px] font-semibold text-[var(--el-text-color-primary)]">友链管理</h1>
         <p class="mt-1 text-[12.5px] text-slate-400">关闭「显示」后仍保留记录，前台不再展示</p>
       </div>
       <ElButton type="primary" @click="openCreate">
@@ -107,46 +107,48 @@ async function remove(link: Link): Promise<void> {
     </div>
 
     <div class="admin-card">
-      <ElTable :data="data ?? []" class="admin-table" row-key="id">
-        <ElTableColumn label="站点" min-width="220">
-          <template #default="{ row }">
-            <div class="flex items-center gap-3">
-              <img v-if="row.avatar" :src="row.avatar" alt="" class="h-9 w-9 rounded-lg object-cover" />
-              <span
-                v-else
-                class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-[13px] font-medium text-blue-600"
-              >
-                {{ row.name.slice(0, 1) }}
-              </span>
-              <div class="min-w-0">
-                <p class="truncate text-[13.5px] font-medium text-slate-700">{{ row.name }}</p>
-                <a
-                  :href="row.url"
-                  target="_blank"
-                  class="block truncate text-[12px] text-slate-400 hover:text-blue-600"
-                  >{{ row.url }}</a
+      <div class="min-w-0 overflow-x-auto">
+        <ElTable style="min-width: 760px" :data="data ?? []" class="admin-table" row-key="id">
+          <ElTableColumn label="站点" min-width="220">
+            <template #default="{ row }">
+              <div class="flex items-center gap-3">
+                <img v-if="row.avatar" :src="row.avatar" alt="" class="h-9 w-9 rounded-lg object-cover" />
+                <span
+                  v-else
+                  class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-[13px] font-medium text-blue-600"
                 >
+                  {{ row.name.slice(0, 1) }}
+                </span>
+                <div class="min-w-0">
+                  <p class="truncate text-[13.5px] font-medium text-slate-700">{{ row.name }}</p>
+                  <a
+                    :href="row.url"
+                    target="_blank"
+                    class="block truncate text-[12px] text-slate-400 hover:text-blue-600"
+                    >{{ row.url }}</a
+                  >
+                </div>
               </div>
-            </div>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="description" label="描述" min-width="220" show-overflow-tooltip />
+          <ElTableColumn prop="sort" label="排序" width="80" />
+          <ElTableColumn label="显示" width="90">
+            <template #default="{ row }">
+              <ElSwitch :model-value="row.visible" size="small" @change="toggleVisible(row)" />
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="操作" width="150">
+            <template #default="{ row }">
+              <ElButton text size="small" class="!text-blue-600" @click="openEdit(row)">编辑</ElButton>
+              <ElButton text size="small" class="!text-red-500" @click="remove(row)">删除</ElButton>
+            </template>
+          </ElTableColumn>
+          <template #empty>
+            <ElEmpty description="还没有友链" :image-size="80" />
           </template>
-        </ElTableColumn>
-        <ElTableColumn prop="description" label="描述" min-width="220" show-overflow-tooltip />
-        <ElTableColumn prop="sort" label="排序" width="80" />
-        <ElTableColumn label="显示" width="90">
-          <template #default="{ row }">
-            <ElSwitch :model-value="row.visible" size="small" @change="toggleVisible(row)" />
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="操作" width="150" fixed="right">
-          <template #default="{ row }">
-            <ElButton text size="small" class="!text-blue-600" @click="openEdit(row)">编辑</ElButton>
-            <ElButton text size="small" class="!text-red-500" @click="remove(row)">删除</ElButton>
-          </template>
-        </ElTableColumn>
-        <template #empty>
-          <ElEmpty description="还没有友链" :image-size="80" />
-        </template>
-      </ElTable>
+        </ElTable>
+      </div>
     </div>
 
     <ElDialog v-model="dialogVisible" :title="editingId ? '编辑友链' : '新增友链'" width="500px" destroy-on-close>

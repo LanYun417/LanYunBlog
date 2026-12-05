@@ -221,28 +221,68 @@ html:root {
   --el-font-size-base: 13px;
 }
 
-.admin-menu {
-  padding: 8px;
+/* 侧栏菜单：沿用 zyf 的「浅底 + 主色文字 + 左侧 3px 竖条」选中态 */
+.admin-sidebar .el-menu {
+  border-right: 0;
 }
 
 .admin-menu .el-menu-item,
 .admin-menu .el-sub-menu__title {
-  height: 42px;
-  margin-bottom: 2px;
-  border-radius: 8px;
+  position: relative;
+  height: 48px;
+  line-height: 48px;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.admin-menu .el-menu-item:not(.is-active):hover,
+.admin-menu .el-sub-menu__title:hover {
+  background: var(--el-fill-color-light);
+}
+
+.admin-menu .el-menu-item::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 3px;
+  height: 22px;
+  content: '';
+  background: var(--el-color-primary);
+  border-radius: 0 3px 3px 0;
+  transform: translateY(-50%) scaleY(0);
+  transition: transform 0.25s ease;
+}
+
+.admin-menu .el-menu-item.is-active::before {
+  transform: translateY(-50%) scaleY(1);
 }
 
 .admin-menu .el-menu-item.is-active {
-  background: var(--el-color-primary);
-  color: #fff;
-}
-
-.admin-menu .el-menu-item.is-active:hover {
-  background: var(--el-color-primary-dark-2);
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+  font-weight: 600;
 }
 
 .admin-menu .el-menu-item.is-active .el-icon {
-  color: #fff;
+  color: var(--el-color-primary);
+}
+
+.admin-menu .el-menu--inline {
+  background: var(--el-fill-color);
+}
+
+.admin-menu .el-menu--inline .el-menu-item:not(.is-active):hover {
+  background: var(--el-fill-color-dark);
+}
+
+/* 折叠态不显示竖条与缩进背景，避免 64px 下出现错位 */
+.el-menu--collapse {
+  width: 64px;
+}
+
+.el-menu--collapse .el-menu-item::before {
+  display: none;
 }
 
 .admin-card {
@@ -251,10 +291,92 @@ html:root {
   background: #fff;
 }
 
-.admin-table .el-table__header th {
-  background: #f7f8fb;
-  color: #3f4756;
-  font-weight: 500;
+/* 列表页撑满内容区：顶部 50px 导航 + 36px 标签栏 + 16px 上下内边距 */
+.admin-fill {
+  height: calc(100vh - 118px);
+  height: calc(100dvh - 118px);
+}
+
+@media (max-width: 767px) {
+  .admin-fill {
+    height: calc(100vh - 110px);
+    height: calc(100dvh - 110px);
+  }
+}
+
+/* 筛选栏：桌面端一行排列，窄屏纵向堆叠且标签在上 */
+.admin-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-filter .el-form-item {
+  margin-right: 0;
+  margin-bottom: 0;
+}
+
+.admin-filter .el-input,
+.admin-filter .el-select {
+  width: 140px;
+}
+
+.admin-filter .el-form-item:first-child .el-input {
+  width: 220px;
+}
+
+/* 弹层与对话框：窄屏不超出视口 */
+.el-dialog {
+  max-width: calc(100vw - 24px);
+}
+
+.el-message-box {
+  max-width: calc(100vw - 24px);
+}
+
+@media (max-width: 767px) {
+  .admin-filter {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .admin-filter .el-form-item {
+    margin: 0;
+  }
+
+  .admin-filter .el-form-item:first-child,
+  .admin-filter .el-form-item:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .admin-filter .el-form-item__label {
+    justify-content: flex-start;
+    margin-bottom: 4px;
+  }
+
+  .admin-filter .el-form-item__content,
+  .admin-filter .el-input,
+  .admin-filter .el-select {
+    width: 100% !important;
+  }
+}
+
+/* 表格：表头浅灰、行距 10px、悬停主色浅底，与 zyf 保持一致 */
+.el-table.el-table {
+  --el-table-header-bg-color: var(--el-fill-color-light);
+  --el-table-header-text-color: var(--el-text-color-primary);
+  --el-table-border-color: var(--el-border-color-lighter);
+  --el-table-row-hover-bg-color: var(--el-color-primary-light-9);
+}
+
+.el-table.el-table th.el-table__cell {
+  font-weight: 600;
+}
+
+.el-table.el-table .el-table__cell {
+  padding: 10px 0;
 }
 
 /* 后台图标动效：按钮、侧栏菜单统一缩放反馈 */

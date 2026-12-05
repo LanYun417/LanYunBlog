@@ -80,7 +80,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
       <NuxtLink to="/" class="flex shrink-0 items-center gap-2.5" aria-label="返回首页">
         <img v-if="site?.logo" :src="site.logo" alt="" class="h-8 w-8 rounded-lg object-cover" />
         <span
-          class="text-[17px] font-semibold tracking-tight transition-colors"
+          class="max-w-[40vw] truncate text-[17px] font-semibold tracking-tight transition-colors sm:max-w-none"
           :class="transparent ? 'text-white' : 'text-highlighted'"
           >{{ siteName }}</span
         >

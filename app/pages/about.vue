@@ -30,14 +30,14 @@ useSeoMeta({
       <div class="mx-auto max-w-4xl">
         <UCard :ui="{ body: 'p-0' }" class="overflow-hidden">
           <div class="h-36 bg-gradient-to-r from-blue-500 via-sky-400 to-blue-300" />
-          <div class="px-6 pb-8 sm:px-10">
-            <div class="-mt-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div class="px-5 pb-8 sm:px-10">
+            <div class="-mt-10 flex flex-col gap-4 sm:-mt-12 sm:flex-row sm:items-end sm:justify-between">
               <div class="flex items-end gap-4">
                 <UAvatar
                   :src="author?.avatar"
                   :alt="author?.nickname"
                   :text="author?.nickname?.slice(0, 1)"
-                  class="h-24 w-24 text-3xl ring-4 ring-white"
+                  class="h-20 w-20 text-2xl ring-4 ring-white sm:h-24 sm:w-24 sm:text-3xl"
                 />
                 <div class="pb-1">
                   <h1 class="text-[24px] font-semibold tracking-tight text-highlighted">

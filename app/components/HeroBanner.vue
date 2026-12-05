@@ -20,23 +20,25 @@ function scrollToContent(): void {
 </script>
 
 <template>
-  <section class="ly-hero relative flex min-h-[620px] items-center justify-center overflow-hidden px-4 pb-20 pt-24">
+  <section
+    class="ly-hero relative flex min-h-[560px] items-center justify-center overflow-hidden px-4 pb-24 pt-24 sm:min-h-[620px]"
+  >
     <div class="relative z-10 flex flex-col items-center text-center">
       <div class="rounded-full bg-white/15 p-1.5 backdrop-blur-sm transition-transform duration-300 hover:scale-105">
         <UAvatar
           :src="author?.avatar"
           :alt="author?.nickname"
           :text="author?.nickname?.slice(0, 1)"
-          class="h-24 w-24 text-3xl ring-2 ring-white/70"
+          class="h-20 w-20 text-2xl ring-2 ring-white/70 sm:h-24 sm:w-24 sm:text-3xl"
         />
       </div>
 
-      <h1 class="mt-6 text-[34px] font-semibold tracking-tight text-white sm:text-[42px]">
+      <h1 class="mt-6 text-[30px] font-semibold tracking-tight text-white sm:text-[42px]">
         {{ author?.nickname || '站长' }}
       </h1>
       <p class="mt-3 max-w-xl text-[15px] text-white/80">{{ author?.bio || '记录，是另一种存在方式' }}</p>
 
-      <div class="mt-9 flex items-center gap-10 sm:gap-16">
+      <div class="mt-8 flex items-center gap-8 sm:mt-9 sm:gap-16">
         <div v-for="item in metrics" :key="item.label" class="flex flex-col items-center">
           <span class="text-[26px] font-semibold text-white">{{ item.value }}</span>
           <span class="mt-1 text-[12px] uppercase tracking-[0.2em] text-white/60">{{ item.label }}</span>

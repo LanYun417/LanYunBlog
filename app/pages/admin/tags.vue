@@ -68,10 +68,10 @@ async function remove(tag: Tag): Promise<void> {
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div class="flex flex-col gap-3">
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
-        <h1 class="text-[17px] font-medium text-slate-800">标签管理</h1>
+        <h1 class="text-[15px] font-semibold text-[var(--el-text-color-primary)]">标签管理</h1>
         <p class="mt-1 text-[12.5px] text-slate-400">{{ data?.length ?? 0 }} 个标签，共关联 {{ total }} 次</p>
       </div>
       <ElButton type="primary" @click="openCreate">
@@ -81,35 +81,37 @@ async function remove(tag: Tag): Promise<void> {
     </div>
 
     <div class="admin-card">
-      <ElTable :data="data ?? []" class="admin-table" row-key="id">
-        <ElTableColumn label="标签" min-width="180">
-          <template #default="{ row }">
-            <span
-              class="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-[12.5px]"
-              :style="{ background: `${row.color || '#2f7cf6'}14`, color: row.color || '#2f7cf6' }"
-            >
-              <span class="h-1.5 w-1.5 rounded-full" :style="{ background: row.color || '#2f7cf6' }" />
-              {{ row.name }}
-            </span>
+      <div class="min-w-0 overflow-x-auto">
+        <ElTable style="min-width: 600px" :data="data ?? []" class="admin-table" row-key="id">
+          <ElTableColumn label="标签" min-width="180">
+            <template #default="{ row }">
+              <span
+                class="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-[12.5px]"
+                :style="{ background: `${row.color || '#2f7cf6'}14`, color: row.color || '#2f7cf6' }"
+              >
+                <span class="h-1.5 w-1.5 rounded-full" :style="{ background: row.color || '#2f7cf6' }" />
+                {{ row.name }}
+              </span>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="slug" label="slug" min-width="140" />
+          <ElTableColumn label="颜色" width="120">
+            <template #default="{ row }">
+              <span class="text-[12px] text-slate-500">{{ row.color || '默认' }}</span>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="articleCount" label="文章数" width="100" sortable />
+          <ElTableColumn label="操作" width="150">
+            <template #default="{ row }">
+              <ElButton text size="small" class="!text-blue-600" @click="openEdit(row)">编辑</ElButton>
+              <ElButton text size="small" class="!text-red-500" @click="remove(row)">删除</ElButton>
+            </template>
+          </ElTableColumn>
+          <template #empty>
+            <ElEmpty description="还没有标签" :image-size="80" />
           </template>
-        </ElTableColumn>
-        <ElTableColumn prop="slug" label="slug" min-width="140" />
-        <ElTableColumn label="颜色" width="120">
-          <template #default="{ row }">
-            <span class="text-[12px] text-slate-500">{{ row.color || '默认' }}</span>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="articleCount" label="文章数" width="100" sortable />
-        <ElTableColumn label="操作" width="150" fixed="right">
-          <template #default="{ row }">
-            <ElButton text size="small" class="!text-blue-600" @click="openEdit(row)">编辑</ElButton>
-            <ElButton text size="small" class="!text-red-500" @click="remove(row)">删除</ElButton>
-          </template>
-        </ElTableColumn>
-        <template #empty>
-          <ElEmpty description="还没有标签" :image-size="80" />
-        </template>
-      </ElTable>
+        </ElTable>
+      </div>
     </div>
 
     <ElDialog v-model="dialogVisible" :title="editingId ? '编辑标签' : '新建标签'" width="440px" destroy-on-close>

@@ -109,14 +109,14 @@ async function setCover(photo: Photo): Promise<void> {
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div class="flex flex-col gap-3">
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div class="flex items-center gap-3">
         <ElButton text @click="router.push('/admin/albums')">
           <ElIcon><UIcon name="i-lucide-arrow-left" class="h-4 w-4" /></ElIcon>
         </ElButton>
         <div>
-          <h1 class="text-[17px] font-medium text-slate-800">{{ album?.name || '相册' }}</h1>
+          <h1 class="text-[15px] font-semibold text-[var(--el-text-color-primary)]">{{ album?.name || '相册' }}</h1>
           <p class="mt-0.5 text-[12.5px] text-slate-400">
             {{ album?.description || '相册照片管理' }} · {{ photos?.length ?? 0 }} 张
           </p>
