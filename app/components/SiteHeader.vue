@@ -91,13 +91,15 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
           v-for="item in navs"
           :key="item.to"
           :to="item.to"
-          class="rounded-full px-3.5 py-2 text-[14px] transition-colors"
+          class="relative rounded-full px-3.5 py-2 text-[14px] transition-colors after:absolute after:inset-x-3.5 after:bottom-1 after:h-[2px] after:origin-left after:scale-x-0 after:rounded-full after:bg-current after:transition-transform after:duration-300 hover:after:scale-x-100"
           :class="[
             transparent
               ? 'text-white/85 hover:bg-white/15 hover:text-white'
               : 'text-muted hover:bg-elevated hover:text-highlighted',
             isActive(item.to) &&
-              (transparent ? 'bg-white/20 font-medium text-white' : 'bg-primary/10 font-medium text-primary'),
+              (transparent
+                ? 'bg-white/20 font-medium text-white after:scale-x-100'
+                : 'bg-primary/10 font-medium text-primary after:scale-x-100'),
           ]"
         >
           {{ item.label }}

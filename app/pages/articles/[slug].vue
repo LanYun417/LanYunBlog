@@ -87,6 +87,14 @@ onMounted(() => nextTick(observeHeadings));
 watch(parsed, () => nextTick(observeHeadings));
 onBeforeUnmount(() => headingObserver?.disconnect());
 
+/** 阅读进度：宽度随滚动比例变化，作为长文的定位反馈 */
+const { y } = useWindowScroll();
+const progress = computed(() => {
+  if (!import.meta.client) return 0;
+  const total = document.documentElement.scrollHeight - window.innerHeight;
+  return total > 0 ? Math.min(100, Math.max(0, (y.value / total) * 100)) : 0;
+});
+
 const metrics = computed(() => [
   { icon: 'i-lucide-calendar', text: formatDate(article.value?.publishedAt || article.value?.createdAt) },
   { icon: 'i-lucide-eye', text: `${article.value?.views ?? 0} 次阅读` },
@@ -146,11 +154,15 @@ const metrics = computed(() => [
       </UContainer>
     </header>
 
+    <div class="fixed inset-x-0 top-16 z-40 h-0.5 bg-transparent" aria-hidden="true">
+      <div class="h-full bg-primary transition-[width] duration-150 ease-out" :style="{ width: `${progress}%` }" />
+    </div>
+
     <div class="pb-20">
       <UContainer>
         <div class="mx-auto grid max-w-[1080px] gap-8 lg:grid-cols-[minmax(0,1fr)_220px]">
           <div class="min-w-0">
-            <UCard :ui="{ body: 'p-5 sm:p-9' }" class="shadow-[0_2px_24px_rgba(16,24,40,0.05)]">
+            <UCard :ui="{ body: 'p-5 sm:p-9' }" class="shadow-[0_2px_24px_rgba(16,24,40,0.05)]" data-reveal>
               <div class="article-body" v-html="parsed.html" />
 
               <div

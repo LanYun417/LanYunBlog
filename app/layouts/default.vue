@@ -32,5 +32,6 @@ useHead(head);
       <slot />
     </main>
     <SiteFooter :site="site" :author="author" :stats="data?.stats" />
+    <BackToTop />
   </div>
 </template>

@@ -101,7 +101,9 @@ function clearSearch(): void {
     </div>
 
     <div v-else-if="items.length" class="space-y-4">
-      <ArticleCard v-for="article in items" :key="article.id" :article="article" />
+      <div v-for="(article, index) in items" :key="article.id" data-reveal :data-reveal-delay="(index % 6) * 0.05">
+        <ArticleCard :article="article" />
+      </div>
     </div>
 
     <UEmpty

@@ -15,7 +15,14 @@ useSeoMeta({ title: '相册', description: '用照片记录的一些片段' });
       </header>
 
       <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <NuxtLink v-for="album in albums ?? []" :key="album.id" :to="`/albums/${album.id}`" class="group block">
+        <NuxtLink
+          v-for="(album, index) in albums ?? []"
+          :key="album.id"
+          :to="`/albums/${album.id}`"
+          class="group block"
+          data-reveal
+          :data-reveal-delay="(index % 6) * 0.05"
+        >
           <div class="relative aspect-[4/3] overflow-hidden rounded-2xl bg-elevated">
             <img
               v-if="album.cover"

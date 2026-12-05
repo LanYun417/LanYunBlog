@@ -28,7 +28,7 @@ useSeoMeta({
   <div class="pb-20 pt-24">
     <UContainer>
       <div class="mx-auto max-w-4xl">
-        <UCard :ui="{ body: 'p-0' }" class="overflow-hidden">
+        <UCard :ui="{ body: 'p-0' }" class="overflow-hidden" data-reveal>
           <div class="h-36 bg-gradient-to-r from-blue-500 via-sky-400 to-blue-300" />
           <div class="px-5 pb-8 sm:px-10">
             <div class="-mt-10 flex flex-col gap-4 sm:-mt-12 sm:flex-row sm:items-end sm:justify-between">
