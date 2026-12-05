@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CHART_COLORS, GRID_STYLE, axisStyle, readChartTheme, tooltipStyle } from '~/utils/chart';
 
-definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '仪表盘' });
+definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '首页' });
 
 interface DashboardData {
   counts: {
@@ -93,7 +93,7 @@ const trendOption = computed(() => ({
 
 <template>
   <div class="space-y-4">
-    <!-- 指标卡：标签 + 数值 + 辅助说明（zyf 仪表盘同款，无页头无图标块） -->
+    <!-- 指标卡：标签 + 数值 + 辅助说明（zyf 首页看板同款，无页头） -->
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div v-for="card in cards" :key="card.label" class="admin-card px-5 py-4">
         <div class="flex items-start justify-between">

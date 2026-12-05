@@ -26,7 +26,7 @@ watch(isMobile, (mobile) => {
 const menus = [
   {
     title: '概览',
-    items: [{ path: '/admin', title: '仪表盘', icon: 'i-lucide-layout-dashboard' }],
+    items: [{ path: '/admin', title: '首页', icon: 'i-lucide-home' }],
   },
   {
     title: '内容',
@@ -75,7 +75,7 @@ const menuItems = computed(() =>
   ),
 );
 
-const currentTitle = computed(() => (route.meta.title as string) || '仪表盘');
+const currentTitle = computed(() => (route.meta.title as string) || '首页');
 const currentGroup = computed(() => (route.meta.group as string) || '');
 
 watch(
@@ -189,7 +189,7 @@ function toggleSidebar(): void {
       >
         <NuxtLink
           to="/admin"
-          class="flex h-[50px] shrink-0 items-center justify-center gap-2.5 overflow-hidden border-b border-[var(--el-border-color-light)] select-none"
+          class="flex h-[50px] shrink-0 items-center justify-center gap-2.5 overflow-hidden select-none"
         >
           <img src="/logo-mark.svg" alt="LY" class="h-6 w-6 shrink-0" />
           <span
@@ -255,7 +255,7 @@ function toggleSidebar(): void {
                 <ElBreadcrumbItem v-if="currentGroup" class="hidden sm:inline-flex">{{
                   currentGroup
                 }}</ElBreadcrumbItem>
-                <ElBreadcrumbItem>{{ currentTitle }}</ElBreadcrumbItem>
+                <ElBreadcrumbItem v-if="currentTitle !== '首页'">{{ currentTitle }}</ElBreadcrumbItem>
               </ElBreadcrumb>
             </div>
 
