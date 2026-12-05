@@ -168,13 +168,13 @@ function toggleSidebar(): void {
       </Transition>
 
       <aside
-        class="admin-sidebar fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col overflow-hidden border-r border-[var(--el-border-color-light)] bg-[var(--el-bg-color)] shadow-[4px_0_12px_rgb(0_0_0/8%)] transition-[width,transform] duration-300 md:static"
+        class="admin-sidebar fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col overflow-hidden bg-[var(--el-bg-color)] transition-[width,transform] duration-300 md:static"
         :style="{ width: `${sidebarWidth}px` }"
         :class="isMobile && !drawerOpen ? '-translate-x-full' : 'translate-x-0'"
       >
         <NuxtLink
           to="/admin"
-          class="flex h-[50px] shrink-0 items-center justify-center gap-2.5 overflow-hidden border-b border-[var(--el-border-color-light)] select-none"
+          class="flex h-[50px] shrink-0 items-center justify-center gap-2.5 overflow-hidden select-none"
         >
           <img src="/logo-mark.svg" alt="LY" class="h-6 w-6 shrink-0" />
           <span v-show="!collapsed || isMobile" class="flex min-w-0 flex-col leading-tight">
@@ -186,7 +186,9 @@ function toggleSidebar(): void {
           </span>
         </NuxtLink>
 
-        <ElScrollbar class="min-h-0 flex-1">
+        <ElScrollbar
+          class="min-h-0 flex-1 border-r border-[var(--el-border-color-light)] shadow-[4px_0_12px_rgb(0_0_0/8%)]"
+        >
           <ElMenu
             :default-active="activeMenu"
             :collapse="collapsed && !isMobile"
@@ -295,7 +297,7 @@ function toggleSidebar(): void {
           <div
             class="flex h-[42px] items-center gap-2 border-b border-[var(--el-border-color-lighter)] bg-[var(--el-bg-color)] px-2 sm:px-3"
           >
-            <div class="min-w-0 flex-1 overflow-x-auto">
+            <div class="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
               <div
                 v-for="tab in tabs"
                 :key="tab.path"
