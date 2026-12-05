@@ -98,7 +98,7 @@ async function save(): Promise<void> {
           <p class="text-[15px] font-medium text-slate-700">{{ form.nickname || '未设置昵称' }}</p>
           <p class="text-[12.5px] text-slate-400">{{ form.bio || '未设置签名' }}</p>
         </div>
-        <ElButton class="!mt-4 !w-full" :loading="uploading" @click="avatarInput?.click()">上传新头像</ElButton>
+        <ElButton class="mt-4! w-full!" :loading="uploading" @click="avatarInput?.click()">上传新头像</ElButton>
         <input ref="avatarInput" type="file" accept="image/*" class="hidden" @change="uploadAvatar" />
       </div>
 
@@ -139,7 +139,7 @@ async function save(): Promise<void> {
         <div class="admin-card px-5 py-5">
           <div class="mb-4 flex items-center justify-between">
             <p class="text-[13.5px] font-medium text-slate-700">社交图标</p>
-            <ElButton text size="small" class="!text-blue-600" @click="addSocial">
+            <ElButton text size="small" class="text-blue-600!" @click="addSocial">
               <ElIcon><UIcon name="i-lucide-plus" class="h-3.5 w-3.5" /></ElIcon>
               <span>添加</span>
             </ElButton>
@@ -147,10 +147,10 @@ async function save(): Promise<void> {
 
           <div v-if="form.socials.length" class="space-y-2">
             <div v-for="(item, index) in form.socials" :key="index" class="flex items-center gap-2">
-              <ElInput v-model="item.name" placeholder="名称" class="!w-28" size="small" />
-              <ElInput v-model="item.icon" placeholder="图标，如 i-lucide-github" class="!w-44" size="small" />
+              <ElInput v-model="item.name" placeholder="名称" class="w-28!" size="small" />
+              <ElInput v-model="item.icon" placeholder="图标，如 i-lucide-github" class="w-44!" size="small" />
               <ElInput v-model="item.url" placeholder="链接地址" class="flex-1" size="small" />
-              <ElButton text size="small" class="!text-red-500" @click="removeSocial(index)">
+              <ElButton text size="small" class="text-red-500!" @click="removeSocial(index)">
                 <ElIcon><UIcon name="i-lucide-trash-2" class="h-3.5 w-3.5" /></ElIcon>
               </ElButton>
             </div>

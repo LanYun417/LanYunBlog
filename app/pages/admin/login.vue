@@ -37,14 +37,14 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <div class="flex min-h-screen items-center justify-center bg-gradient-to-br from-sky-100 via-blue-50 to-white px-4">
+  <div class="flex min-h-screen items-center justify-center bg-linear-to-br from-sky-100 via-blue-50 to-white px-4">
     <div class="pointer-events-none absolute inset-0 overflow-hidden">
       <div class="absolute -left-24 top-10 h-72 w-72 rounded-full bg-blue-200/40 blur-3xl" />
       <div class="absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-sky-300/30 blur-3xl" />
     </div>
 
     <div
-      class="relative w-full max-w-[400px] rounded-2xl border border-white bg-white/90 p-8 shadow-[0_20px_60px_rgba(16,24,40,0.10)] backdrop-blur-xl"
+      class="relative w-full max-w-100 rounded-2xl border border-white bg-white/90 p-8 shadow-[0_20px_60px_rgba(16,24,40,0.10)] backdrop-blur-xl"
     >
       <div class="flex flex-col items-center">
         <img src="/logo-mark.svg" alt="LY" class="h-10 w-10" />
@@ -69,7 +69,7 @@ async function submit(): Promise<void> {
 
         <p v-if="error" class="rounded-lg bg-red-50 px-3 py-2 text-[12.5px] text-red-600">{{ error }}</p>
 
-        <ElButton type="primary" size="large" class="!w-full" :loading="loading" @click="submit">进入后台</ElButton>
+        <ElButton type="primary" size="large" class="w-full!" :loading="loading" @click="submit">进入后台</ElButton>
       </form>
 
       <p class="mt-6 text-center text-[12px] text-slate-400">

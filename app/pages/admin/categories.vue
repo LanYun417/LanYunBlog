@@ -86,7 +86,7 @@ async function remove(category: Category): Promise<void> {
   <div class="flex flex-col gap-3">
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
-        <h1 class="text-[15px] font-semibold text-[var(--el-text-color-primary)]">分类管理</h1>
+        <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">分类管理</h1>
         <p class="mt-1 text-[12.5px] text-slate-400">支持多级分类，删除父级前需先清空子级</p>
       </div>
       <ElButton type="primary" @click="openCreate()">
@@ -122,9 +122,9 @@ async function remove(category: Category): Promise<void> {
           <ElTableColumn prop="sort" label="排序" width="64" />
           <ElTableColumn label="操作" width="186">
             <template #default="{ row }">
-              <ElButton text size="small" class="!text-blue-600" @click="openCreate(row.id)">添加子级</ElButton>
-              <ElButton text size="small" class="!text-blue-600" @click="openEdit(row)">编辑</ElButton>
-              <ElButton text size="small" class="!text-red-500" @click="remove(row)">删除</ElButton>
+              <ElButton text size="small" class="text-blue-600!" @click="openCreate(row.id)">添加子级</ElButton>
+              <ElButton text size="small" class="text-blue-600!" @click="openEdit(row)">编辑</ElButton>
+              <ElButton text size="small" class="text-red-500!" @click="remove(row)">删除</ElButton>
             </template>
           </ElTableColumn>
           <template #empty>
@@ -147,7 +147,7 @@ async function remove(category: Category): Promise<void> {
           <ElInput v-model="form.slug" placeholder="留空则自动生成，如 frontend" />
         </ElFormItem>
         <ElFormItem label="父分类">
-          <ElSelect v-model="form.parentId" placeholder="不选则为一级分类" clearable class="!w-full">
+          <ElSelect v-model="form.parentId" placeholder="不选则为一级分类" clearable class="w-full!">
             <ElOption v-for="item in parentOptions" :key="item.id" :label="item.label" :value="item.id" />
           </ElSelect>
         </ElFormItem>
@@ -155,7 +155,7 @@ async function remove(category: Category): Promise<void> {
           <ElInput v-model="form.description" type="textarea" :rows="3" maxlength="120" show-word-limit />
         </ElFormItem>
         <ElFormItem label="排序">
-          <ElInputNumber v-model="form.sort" :min="0" :max="999" controls-position="right" class="!w-32" />
+          <ElInputNumber v-model="form.sort" :min="0" :max="999" controls-position="right" class="w-32!" />
         </ElFormItem>
       </ElForm>
 

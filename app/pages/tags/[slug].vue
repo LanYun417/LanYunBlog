@@ -5,9 +5,21 @@ const { data } = await useSiteContext();
 
 const current = computed(() => (data.value?.tags ?? []).find((tag) => tag.slug === slug.value));
 
-useSeoMeta({
-  title: () => (current.value ? `标签：${current.value.name}` : '标签'),
+const abs = useSeoUrl();
+
+usePageSeo({
+  title: () => (current.value ? `标签：${current.value.name}` : '文章标签'),
   description: () => (current.value ? `带有「${current.value.name}」标签的全部文章` : ''),
+  path: () => `/tags/${slug.value}`,
+  jsonLd: () => [
+    taxonomyJsonLd('UserDefinedTag', current.value?.name || '标签'),
+    collectionPageJsonLd(`标签：${current.value?.name ?? ''}`),
+    breadcrumbJsonLd(abs, [
+      { name: '首页', path: '/' },
+      { name: '文章标签', path: '/tags' },
+      { name: current.value?.name ?? '标签', path: `/tags/${slug.value}` },
+    ]),
+  ],
 });
 </script>
 

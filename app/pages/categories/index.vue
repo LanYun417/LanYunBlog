@@ -77,7 +77,20 @@ const filtered = computed(() => {
   return tree.value.map(match).filter((item): item is CategoryNode => item !== null);
 });
 
-useSeoMeta({ title: '文章分类', description: '按分类浏览文章' });
+const abs = useSeoUrl();
+
+usePageSeo({
+  title: '文章分类',
+  description: '按分类浏览文章',
+  path: '/categories',
+  jsonLd: [
+    collectionPageJsonLd('文章分类', '按分类浏览文章'),
+    breadcrumbJsonLd(abs, [
+      { name: '首页', path: '/' },
+      { name: '文章分类', path: '/categories' },
+    ]),
+  ],
+});
 </script>
 
 <template>
@@ -98,7 +111,7 @@ useSeoMeta({ title: '文章分类', description: '按分类浏览文章' });
             icon="i-lucide-search"
             placeholder="搜索分类"
             size="sm"
-            class="w-[170px]"
+            class="w-42.5"
             aria-label="搜索分类"
           />
           <UButton size="sm" variant="ghost" color="neutral" icon="i-lucide-chevrons-down" @click="expandAll">
@@ -112,7 +125,7 @@ useSeoMeta({ title: '文章分类', description: '按分类浏览文章' });
 
       <div
         v-if="filtered.length"
-        class="overflow-hidden rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
+        class="overflow-hidden rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-(--ly-card-bg)"
       >
         <CategoryTreeNode
           v-for="node in filtered"
@@ -129,7 +142,7 @@ useSeoMeta({ title: '文章分类', description: '按分类浏览文章' });
         icon="i-lucide-folder-open"
         :title="keyword ? '没有匹配的分类' : '还没有分类'"
         :description="keyword ? '换个关键词试试。' : '登录后台即可创建第一个分类。'"
-        class="rounded-2xl border border-dashed border-black/10 bg-white py-16 dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
+        class="rounded-2xl border border-dashed border-black/10 bg-white py-16 dark:border-white/10 dark:bg-(--ly-card-bg)"
       />
     </UContainer>
   </div>

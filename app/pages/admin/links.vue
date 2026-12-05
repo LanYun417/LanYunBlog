@@ -97,7 +97,7 @@ async function remove(link: Link): Promise<void> {
   <div class="flex flex-col gap-3">
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
-        <h1 class="text-[15px] font-semibold text-[var(--el-text-color-primary)]">友链管理</h1>
+        <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">友链管理</h1>
         <p class="mt-1 text-[12.5px] text-slate-400">关闭「显示」后仍保留记录，前台不再展示</p>
       </div>
       <ElButton type="primary" @click="openCreate">
@@ -140,8 +140,8 @@ async function remove(link: Link): Promise<void> {
           </ElTableColumn>
           <ElTableColumn label="操作" width="150">
             <template #default="{ row }">
-              <ElButton text size="small" class="!text-blue-600" @click="openEdit(row)">编辑</ElButton>
-              <ElButton text size="small" class="!text-red-500" @click="remove(row)">删除</ElButton>
+              <ElButton text size="small" class="text-blue-600!" @click="openEdit(row)">编辑</ElButton>
+              <ElButton text size="small" class="text-red-500!" @click="remove(row)">删除</ElButton>
             </template>
           </ElTableColumn>
           <template #empty>
@@ -163,7 +163,7 @@ async function remove(link: Link): Promise<void> {
           <div class="flex w-full items-center gap-3">
             <img v-if="form.avatar" :src="form.avatar" alt="" class="h-12 w-12 rounded-lg object-cover" />
             <ElButton :loading="uploading" @click="avatarInput?.click()">上传图片</ElButton>
-            <ElButton v-if="form.avatar" text class="!text-red-500" @click="form.avatar = ''">移除</ElButton>
+            <ElButton v-if="form.avatar" text class="text-red-500!" @click="form.avatar = ''">移除</ElButton>
           </div>
           <input ref="avatarInput" type="file" accept="image/*" class="hidden" @change="uploadAvatar" />
         </ElFormItem>
@@ -171,7 +171,7 @@ async function remove(link: Link): Promise<void> {
           <ElInput v-model="form.description" type="textarea" :rows="2" maxlength="80" show-word-limit />
         </ElFormItem>
         <ElFormItem label="排序">
-          <ElInputNumber v-model="form.sort" :min="0" :max="999" controls-position="right" class="!w-32" />
+          <ElInputNumber v-model="form.sort" :min="0" :max="999" controls-position="right" class="w-32!" />
         </ElFormItem>
         <ElFormItem label="显示">
           <ElSwitch v-model="form.visible" />

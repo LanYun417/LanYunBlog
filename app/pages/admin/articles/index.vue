@@ -68,25 +68,25 @@ watch([status, categoryId], () => search());
     <!-- 筛选区：沿用 zyf 的「独立筛选栏 + 单卡片表格」结构 -->
     <div class="admin-card px-3 py-2.5 sm:px-4">
       <ElForm :inline="!isMobile" :label-position="isMobile ? 'top' : 'right'" class="admin-filter" @submit.prevent>
-        <ElFormItem label="关键词" class="!mb-0">
+        <ElFormItem label="关键词" class="mb-0!">
           <ElInput v-model="keyword" placeholder="标题或摘要" clearable @keyup.enter="search">
             <template #prefix>
               <ElIcon><UIcon name="i-lucide-search" class="h-4 w-4" /></ElIcon>
             </template>
           </ElInput>
         </ElFormItem>
-        <ElFormItem label="状态" class="!mb-0">
+        <ElFormItem label="状态" class="mb-0!">
           <ElSelect v-model="status" placeholder="全部" clearable>
             <ElOption label="已发布" value="published" />
             <ElOption label="草稿" value="draft" />
           </ElSelect>
         </ElFormItem>
-        <ElFormItem label="分类" class="!mb-0">
+        <ElFormItem label="分类" class="mb-0!">
           <ElSelect v-model="categoryId" placeholder="全部" clearable>
             <ElOption v-for="item in categoryData?.flat ?? []" :key="item.id" :label="item.name" :value="item.id" />
           </ElSelect>
         </ElFormItem>
-        <ElFormItem class="!mb-0">
+        <ElFormItem class="mb-0!">
           <div class="flex w-full gap-2">
             <ElButton type="primary" class="flex-1 sm:flex-none" @click="search">
               <ElIcon><UIcon name="i-lucide-search" class="h-4 w-4" /></ElIcon>
@@ -104,8 +104,8 @@ watch([status, categoryId], () => search());
     <div class="admin-card flex min-h-0 min-w-0 flex-1 flex-col">
       <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
         <div class="flex min-w-0 items-center gap-2">
-          <span class="text-[15px] font-semibold text-[var(--el-text-color-primary)]">文章管理</span>
-          <span class="hidden text-[12px] text-[var(--el-text-color-placeholder)] sm:inline">共 {{ total }} 篇</span>
+          <span class="text-[15px] font-semibold text-(--el-text-color-primary)">文章管理</span>
+          <span class="hidden text-[12px] text-(--el-text-color-placeholder) sm:inline">共 {{ total }} 篇</span>
         </div>
         <ElButton type="primary" @click="router.push('/admin/articles/new')">
           <ElIcon><UIcon name="i-lucide-plus" class="h-4 w-4" /></ElIcon>
@@ -115,7 +115,7 @@ watch([status, categoryId], () => search());
 
       <!-- 窄屏横向滚动，避免列被压扁 -->
       <div class="min-h-0 min-w-0 flex-1 overflow-auto">
-        <div class="min-w-[852px]">
+        <div class="min-w-213">
           <ElTable
             v-loading="pending"
             :data="list"
@@ -127,7 +127,7 @@ watch([status, categoryId], () => search());
           >
             <ElTableColumn label="封面" width="68">
               <template #default="{ row }">
-                <div class="mx-auto h-9 w-12 overflow-hidden rounded-md bg-[var(--el-fill-color-light)]">
+                <div class="mx-auto h-9 w-12 overflow-hidden rounded-md bg-(--el-fill-color-light)">
                   <img v-if="row.cover" :src="row.cover" alt="" class="h-9 w-12 object-cover" />
                 </div>
               </template>
@@ -139,16 +139,14 @@ watch([status, categoryId], () => search());
                   <ElTag v-if="row.isTop" type="danger" size="small" effect="plain">置顶</ElTag>
                   <span class="truncate font-medium">{{ row.title }}</span>
                 </div>
-                <p class="mt-0.5 truncate text-[12px] text-[var(--el-text-color-placeholder)]">
-                  /articles/{{ row.slug }}
-                </p>
+                <p class="mt-0.5 truncate text-[12px] text-(--el-text-color-placeholder)">/articles/{{ row.slug }}</p>
               </template>
             </ElTableColumn>
 
             <ElTableColumn label="分类" width="90">
               <template #default="{ row }">
                 <ElTag v-if="row.categoryName" size="small" effect="light">{{ row.categoryName }}</ElTag>
-                <span v-else class="text-[12px] text-[var(--el-text-color-placeholder)]">未分类</span>
+                <span v-else class="text-[12px] text-(--el-text-color-placeholder)">未分类</span>
               </template>
             </ElTableColumn>
 
@@ -158,10 +156,10 @@ watch([status, categoryId], () => search());
                   <ElTag v-for="tag in row.tags.slice(0, 1)" :key="tag.slug" size="small" type="info" effect="plain">{{
                     tag.name
                   }}</ElTag>
-                  <span v-if="row.tags.length > 1" class="text-[12px] text-[var(--el-text-color-placeholder)]"
+                  <span v-if="row.tags.length > 1" class="text-[12px] text-(--el-text-color-placeholder)"
                     >+{{ row.tags.length - 1 }}</span
                   >
-                  <span v-if="!row.tags.length" class="text-[12px] text-[var(--el-text-color-placeholder)]">—</span>
+                  <span v-if="!row.tags.length" class="text-[12px] text-(--el-text-color-placeholder)">—</span>
                 </div>
               </template>
             </ElTableColumn>
@@ -178,7 +176,7 @@ watch([status, categoryId], () => search());
 
             <ElTableColumn label="发布时间" width="100">
               <template #default="{ row }">
-                <span class="text-[12.5px] text-[var(--el-text-color-regular)]">{{
+                <span class="text-[12.5px] text-(--el-text-color-regular)">{{
                   formatDate(row.publishedAt) || '——'
                 }}</span>
               </template>
@@ -192,7 +190,7 @@ watch([status, categoryId], () => search());
                     size="small"
                     title="编辑文章"
                     aria-label="编辑文章"
-                    class="admin-icon-btn !text-[var(--el-color-primary)]"
+                    class="admin-icon-btn text-(--el-color-primary)!"
                     @click="router.push(`/admin/articles/${row.id}/edit`)"
                   >
                     <ElIcon><UIcon name="i-lucide-pencil" class="h-4 w-4" /></ElIcon>
@@ -202,7 +200,7 @@ watch([status, categoryId], () => search());
                     size="small"
                     title="前台查看"
                     aria-label="前台查看"
-                    class="admin-icon-btn !text-[var(--el-text-color-secondary)]"
+                    class="admin-icon-btn text-(--el-text-color-secondary)!"
                     @click="navigateTo(`/articles/${row.slug}`, { open: { target: '_blank' } })"
                   >
                     <ElIcon><UIcon name="i-lucide-external-link" class="h-4 w-4" /></ElIcon>
@@ -212,7 +210,7 @@ watch([status, categoryId], () => search());
                     size="small"
                     title="删除"
                     aria-label="删除"
-                    class="admin-icon-btn !text-[var(--el-color-danger)]"
+                    class="admin-icon-btn text-(--el-color-danger)!"
                     @click="remove(row)"
                   >
                     <ElIcon><UIcon name="i-lucide-trash-2" class="h-4 w-4" /></ElIcon>

@@ -116,7 +116,7 @@ async function setCover(photo: Photo): Promise<void> {
           <ElIcon><UIcon name="i-lucide-arrow-left" class="h-4 w-4" /></ElIcon>
         </ElButton>
         <div>
-          <h1 class="text-[15px] font-semibold text-[var(--el-text-color-primary)]">{{ album?.name || '相册' }}</h1>
+          <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">{{ album?.name || '相册' }}</h1>
           <p class="mt-0.5 text-[12.5px] text-slate-400">
             {{ album?.description || '相册照片管理' }} · {{ photos?.length ?? 0 }} 张
           </p>
@@ -165,7 +165,7 @@ async function setCover(photo: Photo): Promise<void> {
           <ElInput v-model="editing.description" type="textarea" :rows="2" maxlength="120" />
         </ElFormItem>
         <ElFormItem label="排序">
-          <ElInputNumber v-model="editing.sort" :min="0" :max="999" controls-position="right" class="!w-32" />
+          <ElInputNumber v-model="editing.sort" :min="0" :max="999" controls-position="right" class="w-32!" />
         </ElFormItem>
       </ElForm>
       <template #footer>

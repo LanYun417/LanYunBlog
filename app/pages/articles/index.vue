@@ -1,9 +1,20 @@
 <script setup lang="ts">
 const { data } = await useSiteContext();
+const abs = useSeoUrl();
+const siteName = computed(() => data.value?.site?.name || data.value?.site?.title || '蓝云博客');
 
-useSeoMeta({
+usePageSeo({
   title: '全部文章',
   description: '按发布时间浏览全部文章',
+  path: '/articles',
+  siteName,
+  jsonLd: [
+    collectionPageJsonLd('全部文章', '按发布时间浏览全部文章'),
+    breadcrumbJsonLd(abs, [
+      { name: '首页', path: '/' },
+      { name: '全部文章', path: '/articles' },
+    ]),
+  ],
 });
 </script>
 

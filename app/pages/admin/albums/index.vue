@@ -90,7 +90,7 @@ async function remove(album: Album): Promise<void> {
   <div class="flex flex-col gap-3">
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
-        <h1 class="text-[15px] font-semibold text-[var(--el-text-color-primary)]">相册管理</h1>
+        <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">相册管理</h1>
         <p class="mt-1 text-[12.5px] text-slate-400">共 {{ data?.length ?? 0 }} 个相册</p>
       </div>
       <ElButton type="primary" @click="openCreate">
@@ -116,11 +116,11 @@ async function remove(album: Album): Promise<void> {
           <p class="truncate text-[14px] font-medium text-slate-700">{{ album.name }}</p>
           <p class="mt-1 line-clamp-1 text-[12px] text-slate-400">{{ album.description || '暂无描述' }}</p>
           <div class="mt-2 flex items-center gap-1">
-            <ElButton text size="small" class="!text-blue-600" @click="router.push(`/admin/albums/${album.id}`)"
+            <ElButton text size="small" class="text-blue-600!" @click="router.push(`/admin/albums/${album.id}`)"
               >照片</ElButton
             >
-            <ElButton text size="small" class="!text-slate-500" @click="openEdit(album)">编辑</ElButton>
-            <ElButton text size="small" class="!text-red-500" @click="remove(album)">删除</ElButton>
+            <ElButton text size="small" class="text-slate-500!" @click="openEdit(album)">编辑</ElButton>
+            <ElButton text size="small" class="text-red-500!" @click="remove(album)">删除</ElButton>
           </div>
         </div>
       </div>
@@ -144,12 +144,12 @@ async function remove(album: Album): Promise<void> {
               <img v-if="form.cover" :src="form.cover" alt="" class="h-full w-full object-cover" />
             </div>
             <ElButton :loading="uploading" @click="coverInput?.click()">上传封面</ElButton>
-            <ElButton v-if="form.cover" text class="!text-red-500" @click="form.cover = ''">移除</ElButton>
+            <ElButton v-if="form.cover" text class="text-red-500!" @click="form.cover = ''">移除</ElButton>
           </div>
           <input ref="coverInput" type="file" accept="image/*" class="hidden" @change="uploadCover" />
         </ElFormItem>
         <ElFormItem label="排序">
-          <ElInputNumber v-model="form.sort" :min="0" :max="999" controls-position="right" class="!w-32" />
+          <ElInputNumber v-model="form.sort" :min="0" :max="999" controls-position="right" class="w-32!" />
         </ElFormItem>
       </ElForm>
 

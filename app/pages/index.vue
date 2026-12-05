@@ -2,9 +2,18 @@
 const { data } = await useSiteContext();
 const site = computed(() => data.value?.site);
 
-useSeoMeta({
-  title: () => site.value?.title || site.value?.name || 'lyblog',
-  description: () => site.value?.description || '一个使用 Nuxt 4 与 SQLite 构建的个人博客',
+const siteName = computed(() => site.value?.title || site.value?.name || '蓝云博客');
+const abs = useSeoUrl();
+
+usePageSeo({
+  // 标题已含站名与定位，关掉站点模板的「· 站名」追加
+  titleSuffix: false,
+  title: () => `${siteName.value} - ${site.value?.description || '记录技术、生活与一些没想明白的事'}`,
+  description: () => site.value?.description || '记录技术、生活与一些没想明白的事',
+  path: '/',
+  image: () => site.value?.banner || '/background.webp',
+  siteName,
+  jsonLd: () => websiteJsonLd(abs, site.value, data.value?.author),
 });
 </script>
 
@@ -12,7 +21,7 @@ useSeoMeta({
   <div>
     <HeroBanner :author="data?.author" :stats="data?.stats" :banner="data?.site.banner" />
 
-    <div id="content" class="relative z-10 rounded-t-[28px] bg-[var(--ly-page-bg)] pb-20 pt-8">
+    <div id="content" class="relative z-10 rounded-t-[28px] bg-(--ly-page-bg) pb-20 pt-8">
       <UContainer>
         <div class="grid gap-6 lg:grid-cols-[330px_minmax(0,1fr)]">
           <SidebarPanel

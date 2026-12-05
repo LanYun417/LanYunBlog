@@ -89,7 +89,7 @@ function search(): void {
   <div class="flex flex-col gap-3">
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
-        <h1 class="text-[15px] font-semibold text-[var(--el-text-color-primary)]">文件管理</h1>
+        <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">文件管理</h1>
         <p class="mt-1 text-[12.5px] text-slate-400">
           共 {{ list.length }} 个文件（{{ imageCount }} 张图片），合计 {{ formatSize(totalSize) }}；上传目录
           data/uploads
@@ -104,14 +104,14 @@ function search(): void {
 
     <div class="admin-card px-3 py-2.5 sm:px-4">
       <ElForm :inline="!isMobile" :label-position="isMobile ? 'top' : 'right'" class="admin-filter" @submit.prevent>
-        <ElFormItem label="文件名" class="!mb-0">
+        <ElFormItem label="文件名" class="mb-0!">
           <ElInput v-model="keyword" placeholder="按文件名搜索" clearable @keyup.enter="search" @clear="search">
             <template #prefix>
               <ElIcon><UIcon name="i-lucide-search" class="h-4 w-4" /></ElIcon>
             </template>
           </ElInput>
         </ElFormItem>
-        <ElFormItem class="!mb-0">
+        <ElFormItem class="mb-0!">
           <ElButton type="primary" class="w-full sm:w-auto" @click="search">查询</ElButton>
         </ElFormItem>
       </ElForm>
@@ -154,8 +154,8 @@ function search(): void {
           <ElTableColumn prop="createdAt" label="上传时间" width="170" />
           <ElTableColumn label="操作" width="170">
             <template #default="{ row }">
-              <ElButton text size="small" class="!text-blue-600" @click="copyUrl(row)">复制链接</ElButton>
-              <ElButton text size="small" class="!text-red-500" @click="remove(row)">删除</ElButton>
+              <ElButton text size="small" class="text-blue-600!" @click="copyUrl(row)">复制链接</ElButton>
+              <ElButton text size="small" class="text-red-500!" @click="remove(row)">删除</ElButton>
             </template>
           </ElTableColumn>
           <template #empty>

@@ -3,7 +3,20 @@ import type { Link } from '#shared/types/blog';
 
 const { data: links } = await useFetch<Link[]>('/api/public/links');
 
-useSeoMeta({ title: '友情链接', description: '一些值得一看的站点' });
+const abs = useSeoUrl();
+
+usePageSeo({
+  title: '友情链接',
+  description: '一些值得一看的站点',
+  path: '/links',
+  jsonLd: [
+    collectionPageJsonLd('友情链接', '一些值得一看的站点'),
+    breadcrumbJsonLd(abs, [
+      { name: '首页', path: '/' },
+      { name: '友情链接', path: '/links' },
+    ]),
+  ],
+});
 
 function initial(name: string): string {
   return name.trim().slice(0, 1).toUpperCase();
@@ -27,7 +40,7 @@ function initial(name: string): string {
           :href="item.url"
           target="_blank"
           rel="noopener"
-          class="group flex items-start gap-4 rounded-2xl border border-black/[0.06] bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
+          class="group flex items-start gap-4 rounded-2xl border border-black/6 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md dark:border-white/10 dark:bg-(--ly-card-bg)"
         >
           <img
             v-if="item.avatar"
@@ -61,7 +74,7 @@ function initial(name: string): string {
         icon="i-lucide-link"
         title="还没有友链"
         description="登录后台可以添加友情链接。"
-        class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
+        class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-(--ly-card-bg)"
       />
     </UContainer>
   </div>

@@ -36,7 +36,11 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'zh-CN' },
       meta: [{ name: 'format-detection', content: 'telephone=no' }],
-      link: [{ rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }],
+      link: [
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+        { rel: 'alternate', type: 'application/rss+xml', title: 'RSS 订阅', href: '/rss.xml' },
+        { rel: 'sitemap', type: 'application/xml', href: '/sitemap.xml' },
+      ],
     },
   },
 
@@ -48,16 +52,35 @@ export default defineNuxtConfig({
     /** SQLite 与上传文件的根目录 */
     dataDir: './data',
     public: {
-      siteUrl: 'http://localhost:3000',
+      /** 站点公网地址（SEO 绝对 URL 基准），生产环境通过 NUXT_PUBLIC_SITE_URL 覆盖 */
+      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000',
     },
   },
 
   site: {
-    url: 'http://localhost:3000',
-    name: 'lyblog',
-    description: '一个使用 Nuxt 4 与 SQLite 构建的个人博客',
+    url: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000',
+    name: '蓝云博客',
+    description: '记录技术、生活与一些没想明白的事',
     defaultLocale: 'zh-CN',
+    titleSeparator: '·',
   },
+
+  /*
+   * robots.txt：只放行公开页面，后台与接口一律不抓。
+   * disallowNonIndexableRoutes 会把 noindex 路由（routeRules robots）补进清单；
+   * blockNonSeoBots 拦截只消耗资源、不带来流量的爬虫（AI 抓取等）。
+   */
+  robots: {
+    allow: ['/'],
+    disallow: ['/admin', '/admin/**', '/api', '/api/**'],
+    sitemap: ['/sitemap.xml'],
+    disallowNonIndexableRoutes: true,
+    blockNonSeoBots: true,
+  },
+
+  // /sitemap.xml 与 /rss.xml 由 server/routes 动态生成（内容来自 SQLite，
+  // 模块自带的静态 sitemap 覆盖不到动态文章/分类/标签）
+  sitemap: { enabled: false },
 
   // 只使用系统字体，关闭联网字体源，避免离线环境构建阻塞
   fonts: {
@@ -81,9 +104,20 @@ export default defineNuxtConfig({
     importStyle: 'css',
   },
 
-  // 后台是纯管理界面，关闭 SSR 让鉴权与表格交互都走客户端，首屏更快也更简单
+  // 后台是纯管理界面，关闭 SSR 让鉴权与表格交互都走客户端，首屏更快也更简单；
+  // robots: noindex 让后台与接口页不进入索引（robots 模块会同步写进 robots.txt）。
+  // 后台是 SPA 无 SSR 输出，meta robots 进不了 HTML，再用 X-Robots-Tag 响应头兜底
+  // （Google / Bing 均认可该头，且对 JS 渲染的页面同样生效）。
   routeRules: {
-    '/admin/**': { ssr: false },
+    '/admin/**': {
+      ssr: false,
+      robots: 'noindex, nofollow',
+      headers: { 'X-Robots-Tag': 'noindex, nofollow' },
+    },
+    '/api/**': {
+      robots: 'noindex, nofollow',
+      headers: { 'X-Robots-Tag': 'noindex, nofollow' },
+    },
   },
 
   // 按需注册 ECharts 图表与组件，避免把整个 echarts 打进产物

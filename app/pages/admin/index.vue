@@ -141,9 +141,9 @@ const toneClass: Record<string, string> = {
         </div>
 
         <ClientOnly v-if="trend.length">
-          <VChart :option="trendOption" class="!h-[176px] !w-full" autoresize />
+          <VChart :option="trendOption" class="h-44! w-full!" autoresize />
           <template #fallback>
-            <div class="flex h-[176px] items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+            <div class="flex h-44 items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
           </template>
         </ClientOnly>
         <ElEmpty v-else description="暂无数据" :image-size="72" />
@@ -152,7 +152,7 @@ const toneClass: Record<string, string> = {
       <div class="admin-card px-5 py-4">
         <div class="mb-3 flex items-center justify-between">
           <h2 class="text-[14px] font-medium text-slate-700">阅读排行</h2>
-          <ElButton text size="small" class="!text-blue-600" @click="navigateTo('/admin/articles')">全部文章</ElButton>
+          <ElButton text size="small" class="text-blue-600!" @click="navigateTo('/admin/articles')">全部文章</ElButton>
         </div>
         <ul class="space-y-3">
           <li v-for="(item, index) in data?.hot ?? []" :key="item.id" class="flex items-center gap-3">
@@ -177,7 +177,7 @@ const toneClass: Record<string, string> = {
     <div class="admin-card">
       <div class="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
         <h2 class="text-[14px] font-medium text-slate-700">最近更新</h2>
-        <ElButton text size="small" class="!text-blue-600" @click="navigateTo('/admin/articles')">管理文章</ElButton>
+        <ElButton text size="small" class="text-blue-600!" @click="navigateTo('/admin/articles')">管理文章</ElButton>
       </div>
       <ElTable :data="data?.recent ?? []" class="admin-table" size="default">
         <ElTableColumn prop="title" label="标题" min-width="260" show-overflow-tooltip />
@@ -192,7 +192,7 @@ const toneClass: Record<string, string> = {
         <ElTableColumn prop="time" label="时间" width="170" />
         <ElTableColumn label="操作" width="90">
           <template #default="{ row }">
-            <ElButton text size="small" class="!text-blue-600" @click="navigateTo(`/admin/articles/${row.id}/edit`)"
+            <ElButton text size="small" class="text-blue-600!" @click="navigateTo(`/admin/articles/${row.id}/edit`)"
               >编辑</ElButton
             >
           </template>

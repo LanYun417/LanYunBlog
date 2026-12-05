@@ -43,14 +43,32 @@ const parsed = computed(() => {
   return { html: output, headings };
 });
 
-useSeoMeta({
+const siteName = computed(() => siteData.value?.site?.name || siteData.value?.site?.title || '蓝云博客');
+const abs = useSeoUrl();
+
+usePageSeo({
   title: () => article.value?.title || '文章',
   description: () => article.value?.summary || '',
-  ogTitle: () => article.value?.title || '',
-  ogDescription: () => article.value?.summary || '',
-  ogImage: () => article.value?.cover || undefined,
-  ogType: 'article',
-  articlePublishedTime: () => article.value?.publishedAt || undefined,
+  path: () => `/articles/${article.value?.slug ?? slug.value}`,
+  image: () => article.value?.cover || siteData.value?.site?.banner || '/background.webp',
+  type: 'article',
+  siteName,
+  publishedTime: () => article.value?.publishedAt,
+  modifiedTime: () => article.value?.updatedAt,
+  tags: () => tagNames(article.value?.tags),
+  jsonLd: () => {
+    const current = article.value;
+    if (!current) return undefined;
+    return [
+      articleJsonLd(abs, current, siteName.value),
+      breadcrumbJsonLd(abs, [
+        { name: '首页', path: '/' },
+        { name: '文章', path: '/articles' },
+        ...(current.categoryName ? [{ name: current.categoryName, path: `/categories/${current.categorySlug}` }] : []),
+        { name: current.title, path: `/articles/${current.slug}` },
+      ]),
+    ];
+  },
 });
 
 function jumpTo(id: string): void {
@@ -114,8 +132,8 @@ const metrics = computed(() => [
           alt=""
           class="h-full w-full scale-110 object-cover blur-2xl"
         />
-        <div v-else class="h-full w-full bg-gradient-to-br from-blue-600 to-sky-400" />
-        <div class="absolute inset-0 bg-gradient-to-b from-slate-900/75 via-slate-900/65 to-[#f5f6f8]" />
+        <div v-else class="h-full w-full bg-linear-to-br from-blue-600 to-sky-400" />
+        <div class="absolute inset-0 bg-linear-to-b from-slate-900/75 via-slate-900/65 to-[#f5f6f8]" />
       </div>
 
       <UContainer class="relative">
@@ -167,7 +185,7 @@ const metrics = computed(() => [
 
     <div class="pb-20">
       <UContainer>
-        <div class="mx-auto grid max-w-[1320px] gap-8 lg:grid-cols-[minmax(0,1fr)_220px]">
+        <div class="mx-auto grid max-w-330 gap-8 lg:grid-cols-[minmax(0,1fr)_220px]">
           <div class="min-w-0">
             <UCard :ui="{ body: 'p-5 sm:p-9' }" class="shadow-[0_2px_24px_rgba(16,24,40,0.05)]" data-reveal>
               <div class="article-body" v-html="parsed.html" />

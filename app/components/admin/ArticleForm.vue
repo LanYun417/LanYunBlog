@@ -185,7 +185,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
             v-model="form.title"
             placeholder="请输入文章标题"
             size="large"
-            class="!text-[18px]"
+            class="text-[18px]!"
             maxlength="120"
             show-word-limit
           />
@@ -224,7 +224,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
                 type="datetime"
                 value-format="YYYY-MM-DD HH:mm:ss"
                 placeholder="留空则使用当前时间"
-                class="!w-full"
+                class="w-full!"
                 size="small"
               />
             </div>
@@ -236,7 +236,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
 
             <div class="flex items-center justify-between">
               <span class="text-[12.5px] text-slate-500">作者</span>
-              <ElInput v-model="form.author" placeholder="默认站长" size="small" class="!w-40" />
+              <ElInput v-model="form.author" placeholder="默认站长" size="small" class="w-40!" />
             </div>
           </div>
         </div>
@@ -244,7 +244,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
         <div class="admin-card px-4 py-4">
           <h2 class="mb-3 text-[13.5px] font-medium text-slate-700">分类与标签</h2>
           <div class="space-y-3">
-            <ElSelect v-model="form.categoryId" placeholder="选择分类" clearable class="!w-full" size="small">
+            <ElSelect v-model="form.categoryId" placeholder="选择分类" clearable class="w-full!" size="small">
               <ElOption v-for="item in categoryOptions" :key="item.id" :label="item.label" :value="item.id" />
             </ElSelect>
 
@@ -254,7 +254,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
               collapse-tags
               collapse-tags-tooltip
               placeholder="选择标签"
-              class="!w-full"
+              class="w-full!"
               size="small"
             >
               <ElOption v-for="tag in tags ?? []" :key="tag.id" :label="tag.name" :value="tag.id" />
@@ -265,7 +265,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
         <div class="admin-card px-4 py-4">
           <div class="mb-2 flex items-center justify-between">
             <h2 class="text-[13.5px] font-medium text-slate-700">封面</h2>
-            <ElButton text size="small" class="!text-blue-600" :loading="uploadingCover" @click="pickCover"
+            <ElButton text size="small" class="text-blue-600!" :loading="uploadingCover" @click="pickCover"
               >上传</ElButton
             >
           </div>
@@ -282,7 +282,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
         <div class="admin-card px-4 py-4">
           <div class="mb-2 flex items-center justify-between">
             <h2 class="text-[13.5px] font-medium text-slate-700">摘要</h2>
-            <ElButton text size="small" class="!text-blue-600" @click="extractSummary">从正文提取</ElButton>
+            <ElButton text size="small" class="text-blue-600!" @click="extractSummary">从正文提取</ElButton>
           </div>
           <ElInput
             v-model="form.summary"

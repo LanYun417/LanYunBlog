@@ -58,7 +58,7 @@ function handleClick(): void {
         </svg>
         <UIcon
           name="i-lucide-arrow-up"
-          class="h-[18px] w-[18px] transition-transform duration-300"
+          class="h-4.5 w-4.5 transition-transform duration-300"
           :class="isBackTop ? '' : 'rotate-180'"
         />
       </button>

@@ -56,9 +56,22 @@ const metrics = computed(() => [
   { label: '总访问', value: stats.value?.views ?? 0, unit: '次', icon: 'i-lucide-eye' },
 ]);
 
-useSeoMeta({
-  title: '关于',
+const abs = useSeoUrl();
+
+usePageSeo({
+  title: () => (author.value?.nickname ? `关于 · ${author.value.nickname}` : '关于'),
   description: () => author.value?.bio || '关于我',
+  path: '/about',
+  image: () => author.value?.avatar || undefined,
+  type: 'profile',
+  siteName: () => site.value?.name || site.value?.title || '蓝云博客',
+  jsonLd: () => [
+    profilePageJsonLd(abs, author.value, site.value?.name || site.value?.title || '蓝云博客'),
+    breadcrumbJsonLd(abs, [
+      { name: '首页', path: '/' },
+      { name: '关于', path: '/about' },
+    ]),
+  ],
 });
 </script>
 
@@ -67,7 +80,7 @@ useSeoMeta({
     <UContainer>
       <!-- 顶部名片 -->
       <section
-        class="relative overflow-hidden rounded-[28px] border border-black/5 bg-white dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
+        class="relative overflow-hidden rounded-[28px] border border-black/5 bg-white dark:border-white/10 dark:bg-(--ly-card-bg)"
         data-reveal
       >
         <!-- 背景装饰 -->
@@ -80,7 +93,7 @@ useSeoMeta({
           <!-- 头像 -->
           <div class="relative shrink-0 self-center lg:self-auto">
             <div
-              class="absolute inset-0 -z-10 scale-110 rounded-full bg-gradient-to-br from-primary/30 to-violet-500/25 blur-2xl"
+              class="absolute inset-0 -z-10 scale-110 rounded-full bg-linear-to-br from-primary/30 to-violet-500/25 blur-2xl"
               aria-hidden="true"
             />
             <UAvatar
@@ -145,7 +158,7 @@ useSeoMeta({
       <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <!-- 关于本站 -->
         <section
-          class="rounded-[24px] border border-black/5 bg-white p-7 dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
+          class="rounded-[24px] border border-black/5 bg-white p-7 dark:border-white/10 dark:bg-(--ly-card-bg)"
           data-reveal
         >
           <h2 class="flex items-center gap-2 text-[17px] font-semibold text-highlighted">
@@ -166,7 +179,7 @@ useSeoMeta({
               class="group flex flex-col items-center gap-2 rounded-xl border border-black/5 bg-elevated/50 p-3.5 text-center transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-white/5"
             >
               <span
-                class="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br text-white shadow-sm transition-transform duration-300 group-hover:scale-110"
+                class="flex h-9 w-9 items-center justify-center rounded-lg bg-linear-to-br text-white shadow-sm transition-transform duration-300 group-hover:scale-110"
                 :class="tech.tone"
               >
                 <UIcon :name="tech.icon" class="h-4 w-4" />
@@ -178,7 +191,7 @@ useSeoMeta({
 
         <!-- 联系方式 -->
         <section
-          class="rounded-[24px] border border-black/5 bg-white p-7 dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
+          class="rounded-[24px] border border-black/5 bg-white p-7 dark:border-white/10 dark:bg-(--ly-card-bg)"
           data-reveal
         >
           <h2 class="flex items-center gap-2 text-[17px] font-semibold text-highlighted">

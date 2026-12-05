@@ -11,12 +11,12 @@ const { isDark, toggleTheme, label } = useTheme();
   <ElTooltip :content="`切换到${isDark ? '浅色' : '夜间'}模式（当前：${label}）`" placement="bottom">
     <ElButton
       text
-      class="!px-1.5 !text-[var(--el-text-color-secondary)]"
+      class="px-1.5! text-(--el-text-color-secondary)!"
       :aria-label="`切换到${isDark ? '浅色' : '夜间'}模式`"
       @click="toggleTheme"
     >
       <ElIcon>
-        <UIcon :name="isDark ? 'i-lucide-sun' : 'i-lucide-moon'" class="h-[18px] w-[18px]" />
+        <UIcon :name="isDark ? 'i-lucide-sun' : 'i-lucide-moon'" class="h-4.5 w-4.5" />
       </ElIcon>
     </ElButton>
   </ElTooltip>

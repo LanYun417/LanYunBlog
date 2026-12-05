@@ -360,6 +360,34 @@ export function getArchives(): Array<{ month: string; count: number }> {
     .all() as Array<{ month: string; count: number }>;
 }
 
+/** sitemap / RSS 专用：一次取出全部已发布文章的索引字段，不走分页 */
+export interface PublishedArticleIndex {
+  slug: string;
+  title: string;
+  summary: string;
+  cover: string;
+  categoryName: string;
+  categorySlug: string;
+  author: string;
+  isTop: boolean;
+  publishedAt: string | null;
+  updatedAt: string;
+}
+
+export function listPublishedArticleIndex(): PublishedArticleIndex[] {
+  return useDb()
+    .prepare(
+      `SELECT a.slug, a.title, a.summary, a.cover,
+              COALESCE(c.name, '') AS categoryName, COALESCE(c.slug, '') AS categorySlug,
+              COALESCE(a.author, '') AS author, a.is_top AS isTop,
+              a.published_at AS publishedAt, a.updated_at AS updatedAt
+       FROM articles a LEFT JOIN categories c ON c.id = a.category_id
+       WHERE a.status = 'published'
+       ORDER BY COALESCE(a.published_at, a.created_at) DESC`,
+    )
+    .all() as PublishedArticleIndex[];
+}
+
 export function listLinks(options: { includeHidden?: boolean } = {}): Link[] {
   const rows = useDb()
     .prepare(

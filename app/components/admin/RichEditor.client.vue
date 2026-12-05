@@ -148,7 +148,7 @@ const editorUi = computed(() => ({
 <template>
   <div
     class="overflow-hidden rounded-xl border border-slate-200 bg-white"
-    :class="fullscreen ? 'fixed inset-0 z-[60] flex flex-col rounded-none border-0' : ''"
+    :class="fullscreen ? 'fixed inset-0 z-60 flex flex-col rounded-none border-0' : ''"
   >
     <UEditor
       v-model="content"

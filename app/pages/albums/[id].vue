@@ -30,9 +30,26 @@ function move(step: number): void {
   activeIndex.value = next;
 }
 
-useSeoMeta({
+const abs = useSeoUrl();
+
+usePageSeo({
   title: () => (album.value ? `相册：${album.value.name}` : '相册'),
   description: () => album.value?.description || '',
+  path: () => `/albums/${id.value}`,
+  image: () => album.value?.cover || undefined,
+  jsonLd: () => [
+    galleryJsonLd(
+      album.value?.name || '相册',
+      photos.value.map((photo) => ({ title: photo.name || photo.description || '', image: photo.url })),
+      abs,
+    ),
+    collectionPageJsonLd(album.value?.name || '相册', album.value?.description),
+    breadcrumbJsonLd(abs, [
+      { name: '首页', path: '/' },
+      { name: '相册', path: '/albums' },
+      { name: album.value?.name ?? '相册', path: `/albums/${id.value}` },
+    ]),
+  ],
 });
 </script>
 
@@ -50,7 +67,7 @@ useSeoMeta({
         <p class="mt-1.5 text-[14px] text-muted">{{ album?.description || '暂无描述' }} · {{ photos.length }} 张照片</p>
       </header>
 
-      <div v-if="photos.length" class="columns-2 gap-4 sm:columns-3 lg:columns-4 [&>*]:mb-4">
+      <div v-if="photos.length" class="columns-2 gap-4 sm:columns-3 lg:columns-4 *:mb-4">
         <button
           v-for="(photo, index) in photos"
           :key="photo.id"
@@ -81,7 +98,7 @@ useSeoMeta({
         icon="i-lucide-image"
         title="相册还是空的"
         description="登录后台即可上传照片。"
-        class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
+        class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-(--ly-card-bg)"
       />
 
       <UModal

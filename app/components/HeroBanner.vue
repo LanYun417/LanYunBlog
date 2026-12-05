@@ -79,7 +79,7 @@ function scrollToContent(): void {
     <!-- 自定义图时压暗底部，保证白色文字对比 -->
     <div
       v-if="banner && !bannerFailed && !isDefaultBanner"
-      class="absolute inset-0 bg-gradient-to-t from-[#16345f]/60 via-[#16345f]/10 to-transparent"
+      class="absolute inset-0 bg-linear-to-t from-[#16345f]/60 via-[#16345f]/10 to-transparent"
     />
 
     <!-- Lyblog 上升粒子：50 个白色小点缓慢飘过 -->
@@ -123,9 +123,7 @@ function scrollToContent(): void {
       <div class="hero-fade hero-fade-3 mt-8 flex items-center gap-8 sm:gap-12">
         <template v-for="(item, index) in metrics" :key="item.key">
           <span v-if="index > 0" class="hero-stat h-8 w-px bg-white/30" aria-hidden="true" />
-          <div
-            class="hero-stat flex min-w-[56px] flex-col items-center transition-transform duration-300 hover:scale-110"
-          >
+          <div class="hero-stat flex min-w-14 flex-col items-center transition-transform duration-300 hover:scale-110">
             <span class="text-[28px] font-bold tabular-nums text-white drop-shadow-md sm:text-[32px]">
               {{ item.value }}
             </span>

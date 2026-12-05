@@ -392,9 +392,9 @@ const errorOption = computed(() => {
           <span class="text-[12px] text-slate-400">平均耗时 {{ averageDuration }}ms</span>
         </div>
         <ClientOnly>
-          <VChart :option="trendOption" class="!h-[220px] !w-full" autoresize />
+          <VChart :option="trendOption" class="h-55! w-full!" autoresize />
           <template #fallback>
-            <div class="flex h-[220px] items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+            <div class="flex h-55 items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
           </template>
         </ClientOnly>
       </div>
@@ -402,9 +402,9 @@ const errorOption = computed(() => {
       <div class="admin-card px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-slate-700">状态码分布</h2>
         <ClientOnly>
-          <VChart :option="statusOption" class="!h-[220px] !w-full" autoresize />
+          <VChart :option="statusOption" class="h-55! w-full!" autoresize />
           <template #fallback>
-            <div class="flex h-[220px] items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+            <div class="flex h-55 items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
           </template>
         </ClientOnly>
       </div>
@@ -414,9 +414,9 @@ const errorOption = computed(() => {
       <div class="admin-card px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-slate-700">异常状态码分布</h2>
         <ClientOnly>
-          <VChart :option="errorOption" class="!h-[240px] !w-full" autoresize />
+          <VChart :option="errorOption" class="h-60! w-full!" autoresize />
           <template #fallback>
-            <div class="flex h-[240px] items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+            <div class="flex h-60 items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
           </template>
         </ClientOnly>
       </div>
@@ -424,9 +424,9 @@ const errorOption = computed(() => {
       <div class="admin-card px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-slate-700">操作类型分布</h2>
         <ClientOnly>
-          <VChart :option="actionOption" class="!h-[240px] !w-full" autoresize />
+          <VChart :option="actionOption" class="h-60! w-full!" autoresize />
           <template #fallback>
-            <div class="flex h-[240px] items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+            <div class="flex h-60 items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
           </template>
         </ClientOnly>
       </div>
@@ -436,9 +436,9 @@ const errorOption = computed(() => {
       <div class="admin-card px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-slate-700">热门访问路径</h2>
         <ClientOnly>
-          <VChart :option="pathOption" class="!h-[240px] !w-full" autoresize />
+          <VChart :option="pathOption" class="h-60! w-full!" autoresize />
           <template #fallback>
-            <div class="flex h-[240px] items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+            <div class="flex h-60 items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
           </template>
         </ClientOnly>
       </div>
@@ -446,9 +446,9 @@ const errorOption = computed(() => {
       <div class="admin-card px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-slate-700">访客归属地分布</h2>
         <ClientOnly>
-          <VChart :option="locationOption" class="!h-[240px] !w-full" autoresize />
+          <VChart :option="locationOption" class="h-60! w-full!" autoresize />
           <template #fallback>
-            <div class="flex h-[240px] items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
+            <div class="flex h-60 items-center justify-center text-[13px] text-slate-400">图表加载中…</div>
           </template>
         </ClientOnly>
       </div>
@@ -469,7 +469,7 @@ const errorOption = computed(() => {
             placeholder="搜索路径 / IP / UA"
             size="small"
             clearable
-            class="!w-[190px]"
+            class="w-47.5!"
             @keyup.enter="search"
           />
           <ElInput
@@ -477,7 +477,7 @@ const errorOption = computed(() => {
             placeholder="IP 精确筛选"
             size="small"
             clearable
-            class="!w-[140px]"
+            class="w-35!"
             @keyup.enter="search"
           />
           <ElDatePicker
@@ -488,7 +488,7 @@ const errorOption = computed(() => {
             start-placeholder="开始日期"
             end-placeholder="结束日期"
             value-format="YYYY-MM-DD"
-            class="!w-[230px]"
+            class="w-57.5!"
           />
           <ElSelect
             v-if="activeTab === 'request'"
@@ -496,7 +496,7 @@ const errorOption = computed(() => {
             placeholder="状态码"
             size="small"
             clearable
-            class="!w-[110px]"
+            class="w-27.5!"
           >
             <ElOption label="2xx" :value="200" />
             <ElOption label="3xx" :value="301" />
@@ -509,7 +509,7 @@ const errorOption = computed(() => {
             placeholder="结果"
             size="small"
             clearable
-            class="!w-[100px]"
+            class="w-25!"
           >
             <ElOption label="成功" value="1" />
             <ElOption label="失败" value="0" />

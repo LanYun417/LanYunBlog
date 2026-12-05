@@ -17,9 +17,21 @@ const current = computed(() => {
   return walk(data.value?.categories ?? []);
 });
 
-useSeoMeta({
-  title: () => (current.value ? `分类：${current.value.name}` : '分类'),
-  description: () => current.value?.description || '',
+const abs = useSeoUrl();
+
+usePageSeo({
+  title: () => (current.value ? `分类：${current.value.name}` : '文章分类'),
+  description: () => current.value?.description || `「${current.value?.name ?? ''}」分类下的全部文章`,
+  path: () => `/categories/${slug.value}`,
+  jsonLd: () => [
+    taxonomyJsonLd('Category', current.value?.name || '分类', current.value?.description),
+    collectionPageJsonLd(`分类：${current.value?.name ?? ''}`, current.value?.description),
+    breadcrumbJsonLd(abs, [
+      { name: '首页', path: '/' },
+      { name: '文章分类', path: '/categories' },
+      { name: current.value?.name ?? '分类', path: `/categories/${slug.value}` },
+    ]),
+  ],
 });
 </script>
 

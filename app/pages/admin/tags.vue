@@ -71,7 +71,7 @@ async function remove(tag: Tag): Promise<void> {
   <div class="flex flex-col gap-3">
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
-        <h1 class="text-[15px] font-semibold text-[var(--el-text-color-primary)]">标签管理</h1>
+        <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">标签管理</h1>
         <p class="mt-1 text-[12.5px] text-slate-400">{{ data?.length ?? 0 }} 个标签，共关联 {{ total }} 次</p>
       </div>
       <ElButton type="primary" @click="openCreate">
@@ -103,8 +103,8 @@ async function remove(tag: Tag): Promise<void> {
           <ElTableColumn prop="articleCount" label="文章数" width="100" sortable />
           <ElTableColumn label="操作" width="150">
             <template #default="{ row }">
-              <ElButton text size="small" class="!text-blue-600" @click="openEdit(row)">编辑</ElButton>
-              <ElButton text size="small" class="!text-red-500" @click="remove(row)">删除</ElButton>
+              <ElButton text size="small" class="text-blue-600!" @click="openEdit(row)">编辑</ElButton>
+              <ElButton text size="small" class="text-red-500!" @click="remove(row)">删除</ElButton>
             </template>
           </ElTableColumn>
           <template #empty>

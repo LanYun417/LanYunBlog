@@ -14,7 +14,7 @@ const socials = computed(() => props.author?.socials?.filter((item) => item.url)
 
 <template>
   <footer
-    class="border-t border-black/5 bg-white transition-colors duration-300 dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
+    class="border-t border-black/5 bg-white transition-colors duration-300 dark:border-white/10 dark:bg-(--ly-card-bg)"
   >
     <UContainer class="py-12">
       <div class="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">

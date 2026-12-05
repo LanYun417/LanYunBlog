@@ -100,7 +100,7 @@ async function save(): Promise<void> {
                 type="date"
                 value-format="YYYY-MM-DD"
                 placeholder="用于计算运行天数"
-                class="!w-full"
+                class="w-full!"
               />
             </ElFormItem>
             <ElFormItem label="页脚文案">
@@ -164,9 +164,9 @@ async function save(): Promise<void> {
               <UIcon v-else name="i-lucide-image" class="h-5 w-5 text-slate-300" />
             </div>
             <ElButton :loading="uploading === 'logo'" @click="logoInput?.click()">上传</ElButton>
-            <ElButton v-if="form.logo" text class="!text-red-500" @click="form.logo = ''">移除</ElButton>
+            <ElButton v-if="form.logo" text class="text-red-500!" @click="form.logo = ''">移除</ElButton>
           </div>
-          <ElInput v-model="form.logo" size="small" placeholder="/logo.svg" class="!mt-3" />
+          <ElInput v-model="form.logo" size="small" placeholder="/logo.svg" class="mt-3!" />
           <input ref="logoInput" type="file" accept="image/*" class="hidden" @change="upload('logo', $event)" />
         </div>
 
@@ -179,7 +179,7 @@ async function save(): Promise<void> {
             </div>
             <ElButton :loading="uploading === 'favicon'" @click="faviconInput?.click()">上传</ElButton>
           </div>
-          <ElInput v-model="form.favicon" size="small" placeholder="/favicon.ico" class="!mt-3" />
+          <ElInput v-model="form.favicon" size="small" placeholder="/favicon.ico" class="mt-3!" />
           <input
             ref="faviconInput"
             type="file"
@@ -199,9 +199,9 @@ async function save(): Promise<void> {
           </div>
           <div class="mt-3 flex items-center gap-2">
             <ElButton :loading="uploading === 'banner'" @click="bannerInput?.click()">上传新背景</ElButton>
-            <ElButton v-if="form.banner" text class="!text-red-500" @click="form.banner = ''">恢复默认</ElButton>
+            <ElButton v-if="form.banner" text class="text-red-500!" @click="form.banner = ''">恢复默认</ElButton>
           </div>
-          <ElInput v-model="form.banner" size="small" placeholder="/background.webp" class="!mt-2" />
+          <ElInput v-model="form.banner" size="small" placeholder="/background.webp" class="mt-2!" />
           <input ref="bannerInput" type="file" accept="image/*" class="hidden" @change="upload('banner', $event)" />
         </div>
 

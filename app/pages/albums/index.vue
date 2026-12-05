@@ -3,7 +3,20 @@ import type { Album } from '#shared/types/blog';
 
 const { data: albums } = await useFetch<Album[]>('/api/public/albums');
 
-useSeoMeta({ title: '相册', description: '用照片记录的一些片段' });
+const abs = useSeoUrl();
+
+usePageSeo({
+  title: '相册',
+  description: '用照片记录的一些片段',
+  path: '/albums',
+  jsonLd: [
+    collectionPageJsonLd('相册', '用照片记录的一些片段'),
+    breadcrumbJsonLd(abs, [
+      { name: '首页', path: '/' },
+      { name: '相册', path: '/albums' },
+    ]),
+  ],
+});
 </script>
 
 <template>
@@ -53,7 +66,7 @@ useSeoMeta({ title: '相册', description: '用照片记录的一些片段' });
         icon="i-lucide-images"
         title="还没有相册"
         description="登录后台即可创建相册并上传照片。"
-        class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
+        class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-(--ly-card-bg)"
       />
     </UContainer>
   </div>
