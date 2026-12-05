@@ -53,7 +53,7 @@ useSeoMeta({ title: '相册', description: '用照片记录的一些片段' });
         icon="i-lucide-images"
         title="还没有相册"
         description="登录后台即可创建相册并上传照片。"
-        class="rounded-2xl border border-dashed border-black/10 bg-white py-16"
+        class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
       />
     </UContainer>
   </div>

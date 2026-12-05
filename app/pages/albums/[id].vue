@@ -65,7 +65,7 @@ useSeoMeta({
             class="w-full transition-transform duration-500 group-hover:scale-[1.03]"
           />
           <span
-            class="absolute inset-0 flex items-center justify-center bg-slate-900/0 transition-colors duration-300 group-hover:bg-slate-900/25"
+            class="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-300 group-hover:bg-black/25"
           >
             <span
               class="flex h-9 w-9 scale-90 items-center justify-center rounded-full bg-white/90 text-primary opacity-0 shadow-sm transition-all duration-200 group-hover:scale-100 group-hover:opacity-100"
@@ -81,7 +81,7 @@ useSeoMeta({
         icon="i-lucide-image"
         title="相册还是空的"
         description="登录后台即可上传照片。"
-        class="rounded-2xl border border-dashed border-black/10 bg-white py-16"
+        class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
       />
 
       <UModal

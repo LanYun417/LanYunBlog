@@ -164,7 +164,7 @@ function toggleSidebar(): void {
         leave-active-class="transition-opacity duration-150"
         leave-to-class="opacity-0"
       >
-        <div v-if="isMobile && drawerOpen" class="fixed inset-0 z-30 bg-slate-900/40" @click="drawerOpen = false" />
+        <div v-if="isMobile && drawerOpen" class="fixed inset-0 z-30 bg-black/40" @click="drawerOpen = false" />
       </Transition>
 
       <aside

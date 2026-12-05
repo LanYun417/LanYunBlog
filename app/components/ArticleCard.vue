@@ -20,7 +20,7 @@ const coverStyle = computed(() => {
 <template>
   <NuxtLink :to="`/articles/${article.slug}`" class="group block">
     <article
-      class="grid gap-5 rounded-2xl border border-black/[0.06] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-[0_12px_36px_rgba(16,24,40,0.08)] md:grid-cols-[1fr_240px] sm:p-6"
+      class="grid gap-5 rounded-2xl border border-black/[0.06] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-[0_12px_36px_rgba(16,24,40,0.08)] dark:border-white/10 dark:bg-[var(--ly-card-bg)] md:grid-cols-[1fr_240px] sm:p-6"
     >
       <div class="flex min-w-0 flex-col">
         <div class="flex flex-wrap items-center gap-2">
@@ -72,7 +72,7 @@ const coverStyle = computed(() => {
           loading="lazy"
           class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
         />
-        <span class="absolute inset-0 bg-slate-900/0 transition-colors duration-300 group-hover:bg-slate-900/10" />
+        <span class="absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/10" />
         <span
           class="absolute right-3 top-3 flex h-7 w-7 translate-y-1 items-center justify-center rounded-full bg-white/90 text-primary opacity-0 shadow-sm transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100"
         >

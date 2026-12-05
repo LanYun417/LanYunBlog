@@ -111,7 +111,7 @@ function clearSearch(): void {
       icon="i-lucide-file-text"
       title="没有找到文章"
       :description="activeQ ? '换个关键词试试，或者看看全部文章。' : '这个分类下还没有内容。'"
-      class="rounded-2xl border border-dashed border-black/10 bg-white py-16"
+      class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
     >
       <template #actions>
         <UButton v-if="activeQ" to="/articles" label="查看全部文章" variant="soft" />

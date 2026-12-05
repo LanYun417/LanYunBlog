@@ -27,7 +27,7 @@ function initial(name: string): string {
           :href="item.url"
           target="_blank"
           rel="noopener"
-          class="group flex items-start gap-4 rounded-2xl border border-black/[0.06] bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md"
+          class="group flex items-start gap-4 rounded-2xl border border-black/[0.06] bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
         >
           <img
             v-if="item.avatar"
@@ -61,7 +61,7 @@ function initial(name: string): string {
         icon="i-lucide-link"
         title="还没有友链"
         description="登录后台可以添加友情链接。"
-        class="rounded-2xl border border-dashed border-black/10 bg-white py-16"
+        class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
       />
     </UContainer>
   </div>

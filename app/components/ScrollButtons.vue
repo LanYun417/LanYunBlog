@@ -37,7 +37,7 @@ function handleClick(): void {
     <UTooltip v-if="visible" :text="isBackTop ? '返回顶部' : '前往底部'" placement="left">
       <button
         type="button"
-        class="icon-action fixed bottom-5 right-5 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-white text-primary shadow-[0_6px_20px_rgba(16,24,40,0.14)] ring-1 ring-black/5 hover:shadow-[0_10px_28px_rgba(16,24,40,0.18)] sm:bottom-6 sm:right-8"
+        class="icon-action fixed bottom-5 right-5 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-white text-primary shadow-[0_6px_20px_rgba(16,24,40,0.14)] ring-1 ring-black/5 transition-colors duration-300 hover:shadow-[0_10px_28px_rgba(16,24,40,0.18)] dark:bg-[#171a21] dark:ring-white/10 sm:bottom-6 sm:right-8"
         :aria-label="isBackTop ? '返回顶部' : '前往底部'"
         @click="handleClick"
       >

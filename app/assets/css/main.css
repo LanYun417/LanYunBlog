@@ -106,6 +106,33 @@ body {
   background: transparent;
 }
 
+/* 暗色下滚动条同步压暗，避免亮灰色滑块刺眼 */
+html.dark * {
+  scrollbar-color: #3a4150 transparent;
+}
+
+html.dark *::-webkit-scrollbar-thumb {
+  background: #3a4150;
+}
+
+/*
+ * 主题切换过渡：由 theme-transition.client.ts 在切换颜色模式时加上此类，
+ * 全站元素统一补间；350ms 后移除，不影响 hover 等常规过渡。
+ */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    fill 0.3s ease,
+    stroke 0.3s ease,
+    box-shadow 0.3s ease,
+    filter 0.3s ease !important;
+}
+
 /* ---------- 客户端：hero 横幅（对齐 Lyblog） ---------- */
 
 .hero-root {

@@ -151,7 +151,7 @@ const metrics = computed(() => [
               <UBadge
                 color="neutral"
                 variant="solid"
-                class="bg-white/90 text-primary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-white"
+                class="bg-white/90 text-primary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-white dark:bg-[#171a21]/90 dark:hover:bg-[#171a21]"
               >
                 # {{ tag.name }}
               </UBadge>
@@ -174,7 +174,7 @@ const metrics = computed(() => [
 
               <div
                 v-if="article.tags.length"
-                class="mt-10 flex flex-wrap items-center gap-2 border-t border-black/5 pt-6"
+                class="mt-10 flex flex-wrap items-center gap-2 border-t border-black/5 pt-6 transition-colors duration-300 dark:border-white/10"
               >
                 <span class="text-[13px] text-dimmed">标签：</span>
                 <NuxtLink v-for="tag in article.tags" :key="tag.slug" :to="`/tags/${tag.slug}`">
@@ -222,7 +222,7 @@ const metrics = computed(() => [
               <p class="mb-3 flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-wider text-dimmed">
                 <UIcon name="i-lucide-list-tree" class="h-3.5 w-3.5" />目录
               </p>
-              <ul class="space-y-0.5 border-l border-black/10">
+              <ul class="space-y-0.5 border-l border-black/10 transition-colors duration-300 dark:border-white/10">
                 <li v-for="heading in parsed.headings" :key="heading.id">
                   <button
                     type="button"
