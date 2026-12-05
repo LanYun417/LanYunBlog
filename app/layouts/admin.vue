@@ -145,6 +145,21 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   if (event.key === 'Escape') closeTabMenu();
 });
 
+/** 全屏切换（zyf Navbar 右侧同款） */
+const isFullscreen = ref(false);
+async function toggleFullscreen(): Promise<void> {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await document.documentElement.requestFullscreen();
+    }
+    isFullscreen.value = !isFullscreen.value;
+  } catch {
+    // 浏览器拒绝（如非用户手势或权限策略）时静默
+  }
+}
+
 /** 桌面端折叠；移动端开合抽屉 */
 function toggleSidebar(): void {
   if (isMobile.value) {
@@ -157,7 +172,7 @@ function toggleSidebar(): void {
 
 <template>
   <ElConfigProvider :locale="zhCn">
-    <div class="flex h-screen overflow-hidden bg-[var(--el-bg-color-page)]">
+    <div class="admin-root flex h-screen overflow-hidden bg-[var(--el-bg-color-page)]">
       <Transition
         enter-active-class="transition-opacity duration-200"
         enter-from-class="opacity-0"
@@ -245,6 +260,19 @@ function toggleSidebar(): void {
             </div>
 
             <div class="flex shrink-0 items-center gap-1 sm:gap-2">
+              <ElTooltip :content="isFullscreen ? '退出全屏' : '全屏切换'" placement="bottom">
+                <ElButton
+                  text
+                  class="!px-1.5 !text-[var(--el-text-color-secondary)]"
+                  :aria-label="isFullscreen ? '退出全屏' : '全屏切换'"
+                  @click="toggleFullscreen"
+                >
+                  <ElIcon>
+                    <UIcon :name="isFullscreen ? 'i-lucide-shrink' : 'i-lucide-expand'" class="h-[18px] w-[18px]" />
+                  </ElIcon>
+                </ElButton>
+              </ElTooltip>
+
               <AdminThemeToggle />
               <ElTooltip content="访问站点" placement="bottom">
                 <ElButton

@@ -397,6 +397,24 @@ html:root {
   --el-font-size-base: 13px;
 }
 
+/*
+ * 后台对齐 zyf：Element Plus 原厂主题令牌。
+ * zyf 不改 EP 的色值/圆角/字号（其 index.css 只把语义色映射到 EP 变量）；
+ * 本站为前台视觉把主色换成自定义蓝 + 8px 圆角 + 13px 字号，
+ * 后台则收回原厂值（#409eff / 4px / 14px）——仅作用 .admin-root，前台不受影响。
+ */
+.admin-root {
+  --el-color-primary: #409eff;
+  --el-color-primary-light-3: #79bbff;
+  --el-color-primary-light-5: #a0cfff;
+  --el-color-primary-light-7: #c6e2ff;
+  --el-color-primary-light-8: #d9ecff;
+  --el-color-primary-light-9: #ecf5ff;
+  --el-color-primary-dark-2: #337ecc;
+  --el-border-radius-base: 4px;
+  --el-font-size-base: 14px;
+}
+
 /* 侧栏菜单：沿用 zyf 的「浅底 + 主色文字 + 左侧 3px 竖条」选中态 */
 .admin-sidebar .el-menu {
   border-right: 0;

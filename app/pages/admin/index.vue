@@ -96,8 +96,17 @@ const trendOption = computed(() => ({
     <!-- 指标卡：标签 + 数值 + 辅助说明（zyf 仪表盘同款，无页头无图标块） -->
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div v-for="card in cards" :key="card.label" class="admin-card px-5 py-4">
-        <p class="text-[12.5px] text-(--el-text-color-secondary)">{{ card.label }}</p>
-        <p class="mt-2 text-[26px] font-semibold leading-none text-(--el-text-color-primary)">{{ card.value }}</p>
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-[12.5px] text-(--el-text-color-secondary)">{{ card.label }}</p>
+            <p class="mt-2 text-[26px] font-semibold leading-none text-(--el-text-color-primary)">{{ card.value }}</p>
+          </div>
+          <span
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--el-color-primary-light-9)]"
+          >
+            <UIcon :name="card.icon" class="h-4 w-4 text-[var(--el-color-primary)]" />
+          </span>
+        </div>
         <p class="mt-3 text-[12px] text-(--el-text-color-placeholder)">{{ card.hint }}</p>
       </div>
     </div>
