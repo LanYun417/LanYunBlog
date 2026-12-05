@@ -7,24 +7,7 @@ const props = defineProps<{
 }>();
 
 const root = ref<HTMLElement>();
-const inner = ref<HTMLElement>();
 const socials = computed(() => props.author?.socials?.filter((item) => item.url) ?? []);
-
-/**
- * 漂浮粒子：用确定性公式生成坐标，保证 SSR 与客户端一致；
- * 动画交给 CSS（transform / opacity），不占用主线程。
- */
-const particles = Array.from({ length: 46 }, (_, index) => {
-  const seed = (index * 37 + 11) % 97;
-  return {
-    left: (seed * 1.17) % 100,
-    top: (seed * 2.63) % 100,
-    size: 2 + (index % 4),
-    delay: -((index * 7) % 18),
-    duration: 14 + ((index * 3) % 12),
-    opacity: 0.18 + (index % 5) * 0.1,
-  };
-});
 
 /** 统计数字滚动：从 0 起始，避免 SSR 直接渲染终值造成的跳变 */
 const displayed = reactive({ articles: 0, categories: 0, views: 0 });
@@ -50,6 +33,7 @@ onMounted(() => {
     return;
   }
 
+  // 入场：头像 → 昵称 → 分隔线 → 个签 → 统计 → 社交 → 下滑提示
   const timeline = $gsap.timeline({ defaults: { ease: 'power3.out' } });
 
   timeline
@@ -61,7 +45,6 @@ onMounted(() => {
     .from('.hero-social', { autoAlpha: 0, y: 14, stagger: 0.06, duration: 0.5 }, '-=0.3')
     .from('.hero-hint', { autoAlpha: 0, duration: 0.4 }, '-=0.2');
 
-  // 数字滚动与入场同步
   for (const item of metrics.value) {
     timeline.to(
       displayed,
@@ -75,43 +58,28 @@ onMounted(() => {
     );
   }
 
-  // 鼠标视差：云层与内容分层跟随，幅度克制，避免眩晕
+  // 视差只给背景云层与粒子，文字内容保持静止，避免阅读时上下晃动
   const cloudX = $gsap.quickTo('.hero-clouds', 'x', { duration: 1.2, ease: 'power2.out' });
   const cloudY = $gsap.quickTo('.hero-clouds', 'y', { duration: 1.2, ease: 'power2.out' });
-  const contentX = $gsap.quickTo('.hero-inner', 'x', { duration: 1.4, ease: 'power2.out' });
-  const contentY = $gsap.quickTo('.hero-inner', 'y', { duration: 1.4, ease: 'power2.out' });
 
   const handleMouse = (event: MouseEvent): void => {
-    const width = window.innerWidth || 1;
-    const height = window.innerHeight || 1;
-    const offsetX = event.clientX / width - 0.5;
-    const offsetY = event.clientY / height - 0.5;
-    cloudX(offsetX * -36);
-    cloudY(offsetY * -22);
-    contentX(offsetX * 9);
-    contentY(offsetY * 7);
+    const offsetX = event.clientX / (window.innerWidth || 1) - 0.5;
+    const offsetY = event.clientY / (window.innerHeight || 1) - 0.5;
+    cloudX(offsetX * -40);
+    cloudY(offsetY * -24);
   };
 
   root.value?.addEventListener('mousemove', handleMouse);
   cleanup.push(() => root.value?.removeEventListener('mousemove', handleMouse));
 
-  // 滚动离场：内容上浮淡出、云层下移，与下方内容形成层次
-  const contentScroll = $gsap.to('.hero-inner', {
-    yPercent: 16,
-    autoAlpha: 0.1,
-    ease: 'none',
-    scrollTrigger: { trigger: root.value, start: 'top top', end: 'bottom top', scrub: true },
-  });
   const cloudScroll = $gsap.to('.hero-clouds', {
-    yPercent: 22,
+    yPercent: 14,
     ease: 'none',
     scrollTrigger: { trigger: root.value, start: 'top top', end: 'bottom top', scrub: true },
   });
 
   cleanup.push(() => {
-    contentScroll.scrollTrigger?.kill();
     cloudScroll.scrollTrigger?.kill();
-    contentScroll.kill();
     cloudScroll.kill();
   });
 });
@@ -131,32 +99,19 @@ function scrollToContent(): void {
     ref="root"
     class="hero-root relative flex min-h-[100svh] items-center justify-center overflow-hidden px-4 pb-24 pt-24"
   >
-    <!-- 背景：渐变 + 云层 + 光斑 + 漂浮粒子 -->
     <div class="hero-sky absolute inset-0" />
+
     <div class="hero-clouds absolute inset-0">
       <span class="hero-cloud hero-cloud--a" />
       <span class="hero-cloud hero-cloud--b" />
       <span class="hero-cloud hero-cloud--c" />
     </div>
-    <div class="absolute inset-0 overflow-hidden">
-      <span
-        v-for="(particle, index) in particles"
-        :key="index"
-        class="hero-particle"
-        :style="{
-          left: `${particle.left}%`,
-          top: `${particle.top}%`,
-          width: `${particle.size}px`,
-          height: `${particle.size}px`,
-          opacity: particle.opacity,
-          animationDelay: `${particle.delay}s`,
-          animationDuration: `${particle.duration}s`,
-        }"
-      />
-    </div>
+
+    <HeroParticles />
+
     <div class="hero-glow absolute inset-x-0 bottom-0 h-1/2" />
 
-    <div ref="inner" class="hero-inner relative z-10 flex flex-col items-center text-center">
+    <div class="hero-inner relative z-10 flex flex-col items-center text-center">
       <div class="hero-avatar rounded-full bg-white/15 p-1.5 backdrop-blur-sm">
         <UAvatar
           :src="author?.avatar"

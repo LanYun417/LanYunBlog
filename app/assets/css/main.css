@@ -116,18 +116,6 @@ body {
   animation-delay: -14s;
 }
 
-/* 漂浮粒子：只动 transform / opacity，使用合成层 */
-.hero-particle {
-  position: absolute;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 90%);
-  box-shadow: 0 0 6px rgb(255 255 255 / 55%);
-  animation-name: hero-particle-float;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
-  will-change: transform, opacity;
-}
-
 /* ---------- 客户端：滚动揭示与页面过渡 ---------- */
 
 .motion-ready [data-reveal] {

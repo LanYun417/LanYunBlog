@@ -10,14 +10,15 @@ const route = useRoute();
 const router = useRouter();
 const { y } = useWindowScroll();
 
+/** 导航：图标 + 文字，不使用下划线 */
 const navs = [
-  { label: '首页', to: '/' },
-  { label: '文章', to: '/articles' },
-  { label: '分类', to: '/categories' },
-  { label: '标签', to: '/tags' },
-  { label: '友链', to: '/links' },
-  { label: '相册', to: '/albums' },
-  { label: '关于', to: '/about' },
+  { label: '首页', to: '/', icon: 'i-lucide-home' },
+  { label: '文章', to: '/articles', icon: 'i-lucide-file-text' },
+  { label: '分类', to: '/categories', icon: 'i-lucide-folder-tree' },
+  { label: '标签', to: '/tags', icon: 'i-lucide-tags' },
+  { label: '友链', to: '/links', icon: 'i-lucide-link' },
+  { label: '相册', to: '/albums', icon: 'i-lucide-images' },
+  { label: '关于', to: '/about', icon: 'i-lucide-user-round' },
 ];
 
 const menuOpen = ref(false);
@@ -91,17 +92,16 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
           v-for="item in navs"
           :key="item.to"
           :to="item.to"
-          class="relative rounded-full px-3.5 py-2 text-[14px] transition-colors after:absolute after:inset-x-3.5 after:bottom-1 after:h-[2px] after:origin-left after:scale-x-0 after:rounded-full after:bg-current after:transition-transform after:duration-300 hover:after:scale-x-100"
+          class="flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[14px] transition-colors"
           :class="[
             transparent
               ? 'text-white/85 hover:bg-white/15 hover:text-white'
               : 'text-muted hover:bg-elevated hover:text-highlighted',
             isActive(item.to) &&
-              (transparent
-                ? 'bg-white/20 font-medium text-white after:scale-x-100'
-                : 'bg-primary/10 font-medium text-primary after:scale-x-100'),
+              (transparent ? 'bg-white/20 font-medium text-white' : 'bg-primary/10 font-medium text-primary'),
           ]"
         >
+          <UIcon :name="item.icon" class="h-4 w-4" />
           {{ item.label }}
         </NuxtLink>
       </nav>
@@ -187,6 +187,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
             class="rounded-xl px-4 py-3 text-[15px] transition-colors"
             :class="isActive(item.to) ? 'bg-primary/10 font-medium text-primary' : 'text-muted hover:bg-elevated'"
           >
+            <UIcon :name="item.icon" class="h-4 w-4" />
             {{ item.label }}
           </NuxtLink>
         </UContainer>

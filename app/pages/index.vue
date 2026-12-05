@@ -14,7 +14,14 @@ useSeoMeta({
 
     <div id="content" class="relative z-10 -mt-10 rounded-t-[28px] bg-[#f5f6f8] pb-20 pt-8">
       <UContainer>
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_330px]">
+        <div class="grid gap-6 lg:grid-cols-[330px_minmax(0,1fr)]">
+          <SidebarPanel
+            class="hidden lg:sticky lg:top-20 lg:block lg:self-start"
+            :categories="data?.categories"
+            :tags="data?.tags"
+            :stats="data?.stats"
+          />
+
           <section>
             <div class="mb-4 flex items-center justify-between">
               <div>
@@ -33,13 +40,6 @@ useSeoMeta({
 
             <ArticleList :show-header="false" :pagination="false" :page-size="6" />
           </section>
-
-          <SidebarPanel
-            class="hidden lg:sticky lg:top-20 lg:block lg:self-start"
-            :categories="data?.categories"
-            :tags="data?.tags"
-            :stats="data?.stats"
-          />
         </div>
       </UContainer>
     </div>

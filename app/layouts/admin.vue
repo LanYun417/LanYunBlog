@@ -82,6 +82,43 @@ function closeOthers(): void {
   }
 }
 
+/** 标签页右键菜单状态 */
+const tabMenu = ref<{ x: number; y: number; path: string } | null>(null);
+
+function openTabMenu(event: MouseEvent, path: string): void {
+  tabMenu.value = { x: event.clientX, y: event.clientY, path };
+}
+
+function closeTabMenu(): void {
+  tabMenu.value = null;
+}
+
+function closeFromMenu(path: string): void {
+  closeTab(path);
+  closeTabMenu();
+}
+
+function closeOthersFromMenu(path: string): void {
+  for (const tab of [...tabs.value]) {
+    if (tab.path !== path && tab.path !== '/admin') closeTab(tab.path);
+  }
+  closeTabMenu();
+}
+
+function closeAll(): void {
+  for (const tab of [...tabs.value]) {
+    if (tab.path !== '/admin') closeTab(tab.path);
+  }
+  closeTabMenu();
+  if (route.path !== '/admin') void navigateTo('/admin');
+}
+
+// 点击任意处或按 Esc 收起右键菜单
+useEventListener(window, 'click', closeTabMenu);
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+  if (event.key === 'Escape') closeTabMenu();
+});
+
 /** 桌面端折叠；移动端开合抽屉 */
 function toggleSidebar(): void {
   if (isMobile.value) {
@@ -114,11 +151,13 @@ function toggleSidebar(): void {
           class="flex h-[50px] shrink-0 items-center justify-center gap-2.5 overflow-hidden border-b border-[var(--el-border-color-light)] select-none"
         >
           <img src="/logo-mark.svg" alt="LY" class="h-6 w-6 shrink-0" />
-          <span
-            v-show="!collapsed || isMobile"
-            class="whitespace-nowrap bg-gradient-to-r from-[var(--el-color-primary)] to-indigo-500 bg-clip-text text-[16px] font-bold tracking-[0.5px] text-transparent"
-            >{{ brandName }}</span
-          >
+          <span v-show="!collapsed || isMobile" class="flex min-w-0 flex-col leading-tight">
+            <span
+              class="whitespace-nowrap bg-gradient-to-r from-[var(--el-color-primary)] to-indigo-500 bg-clip-text text-[15px] font-bold tracking-[0.5px] text-transparent"
+              >{{ brandName }}</span
+            >
+            <span class="whitespace-nowrap text-[11px] text-slate-400">后台管理系统</span>
+          </span>
         </NuxtLink>
 
         <ElScrollbar class="min-h-0 flex-1">
@@ -227,29 +266,73 @@ function toggleSidebar(): void {
           </div>
 
           <div
-            class="flex h-9 items-center gap-1.5 overflow-x-auto border-b border-[var(--el-border-color-lighter)] bg-[var(--el-bg-color)] px-2 sm:px-3"
+            class="flex h-[42px] items-center gap-2 overflow-x-auto border-b border-[var(--el-border-color-lighter)] bg-[var(--el-bg-color)] px-2 sm:px-3"
           >
-            <ElTag
+            <div
               v-for="tab in tabs"
               :key="tab.path"
-              :effect="route.path === tab.path ? 'dark' : 'plain'"
-              :closable="tab.path !== '/admin'"
-              size="small"
-              class="shrink-0 cursor-pointer"
+              class="admin-tab group flex h-[28px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] transition-colors"
+              :class="
+                route.path === tab.path
+                  ? 'border-[var(--el-color-primary)] bg-[var(--el-color-primary-light-9)] font-medium text-[var(--el-color-primary)]'
+                  : 'border-[var(--el-border-color)] text-[var(--el-text-color-regular)] hover:border-[var(--el-color-primary-light-5)] hover:text-[var(--el-color-primary)]'
+              "
               @click="navigateTo(tab.path)"
-              @close="closeTab(tab.path)"
+              @contextmenu.prevent="openTabMenu($event, tab.path)"
             >
-              {{ tab.title }}
-            </ElTag>
+              <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-60" aria-hidden="true" />
+              <span class="max-w-[120px] truncate">{{ tab.title }}</span>
+              <span
+                v-if="tab.path !== '/admin'"
+                class="flex h-4 w-4 items-center justify-center rounded-full opacity-0 transition-opacity hover:bg-[var(--el-fill-color-dark)] group-hover:opacity-100"
+                role="button"
+                aria-label="关闭标签"
+                @click.stop="closeTab(tab.path)"
+              >
+                <UIcon name="i-lucide-x" class="h-3 w-3" />
+              </span>
+            </div>
+
             <ElButton
               text
               size="small"
-              class="!ml-auto !hidden !shrink-0 !text-[12px] !text-[var(--el-text-color-placeholder)] sm:!inline-flex"
+              class="!ml-auto !hidden !h-7 !shrink-0 !text-[12px] !text-[var(--el-text-color-placeholder)] sm:!inline-flex"
               @click="closeOthers"
               >关闭其他</ElButton
             >
           </div>
         </header>
+
+        <Teleport to="body">
+          <div
+            v-if="tabMenu"
+            class="fixed z-[70] min-w-[150px] overflow-hidden rounded-lg border border-[var(--el-border-color-light)] bg-[var(--el-bg-color)] py-1 shadow-[0_8px_24px_rgba(15,23,42,0.12)]"
+            :style="{ left: `${tabMenu.x}px`, top: `${tabMenu.y}px` }"
+            @click.stop
+          >
+            <button
+              type="button"
+              class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-[var(--el-text-color-regular)] transition-colors hover:bg-[var(--el-fill-color-light)] hover:text-[var(--el-color-primary)]"
+              @click="closeFromMenu(tabMenu.path)"
+            >
+              <UIcon name="i-lucide-x" class="h-3.5 w-3.5" />关闭
+            </button>
+            <button
+              type="button"
+              class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-[var(--el-text-color-regular)] transition-colors hover:bg-[var(--el-fill-color-light)] hover:text-[var(--el-color-primary)]"
+              @click="closeOthersFromMenu(tabMenu.path)"
+            >
+              <UIcon name="i-lucide-square-x" class="h-3.5 w-3.5" />关闭其他
+            </button>
+            <button
+              type="button"
+              class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-[var(--el-text-color-regular)] transition-colors hover:bg-[var(--el-fill-color-light)] hover:text-[var(--el-color-primary)]"
+              @click="closeAll"
+            >
+              <UIcon name="i-lucide-trash-2" class="h-3.5 w-3.5" />关闭全部
+            </button>
+          </div>
+        </Teleport>
 
         <main class="min-h-0 flex-1 overflow-hidden bg-[var(--el-bg-color-page)]">
           <ElScrollbar class="h-full">
