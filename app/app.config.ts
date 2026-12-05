@@ -5,7 +5,7 @@ export default defineAppConfig({
       neutral: 'slate',
     },
     container: {
-      base: 'w-full max-w-[1180px] mx-auto px-4 sm:px-6',
+      base: 'w-full max-w-[1440px] mx-auto px-4 sm:px-6',
     },
   },
 });

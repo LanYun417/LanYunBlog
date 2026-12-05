@@ -167,7 +167,7 @@ const metrics = computed(() => [
 
     <div class="pb-20">
       <UContainer>
-        <div class="mx-auto grid max-w-[1080px] gap-8 lg:grid-cols-[minmax(0,1fr)_220px]">
+        <div class="mx-auto grid max-w-[1320px] gap-8 lg:grid-cols-[minmax(0,1fr)_220px]">
           <div class="min-w-0">
             <UCard :ui="{ body: 'p-5 sm:p-9' }" class="shadow-[0_2px_24px_rgba(16,24,40,0.05)]" data-reveal>
               <div class="article-body" v-html="parsed.html" />
