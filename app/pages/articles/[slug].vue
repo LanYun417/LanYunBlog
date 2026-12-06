@@ -133,7 +133,7 @@ const metrics = computed(() => [
           class="h-full w-full scale-110 object-cover blur-2xl"
         />
         <div v-else class="h-full w-full bg-linear-to-br from-blue-600 to-sky-400" />
-        <div class="absolute inset-0 bg-linear-to-b from-slate-900/75 via-slate-900/65 to-[#f5f6f8]" />
+        <div class="absolute inset-0 bg-linear-to-b from-slate-900/75 via-slate-900/65 to-(--ly-page-bg)" />
       </div>
 
       <UContainer class="relative">
