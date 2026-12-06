@@ -120,6 +120,11 @@ export default defineNuxtConfig({
   // 后台是 SPA 无 SSR 输出，meta robots 进不了 HTML，再用 X-Robots-Tag 响应头兜底
   // （Google / Bing 均认可该头，且对 JS 渲染的页面同样生效）。
   routeRules: {
+    /*
+     * 标签列表已合并进「分类与标签」页（/categories）。
+     * /tags 做 301 保留外部旧链接与已收录 URL；/tags/xxx 详情页不受影响。
+     */
+    '/tags': { redirect: { to: '/categories', statusCode: 301 } },
     '/admin/**': {
       ssr: false,
       robots: 'noindex, nofollow',

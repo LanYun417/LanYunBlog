@@ -38,8 +38,7 @@ const socials = computed(() => props.author?.socials?.filter((item) => item.url)
             <p class="mb-3 font-medium text-highlighted">浏览</p>
             <ul class="space-y-2 text-muted">
               <li><NuxtLink to="/articles" class="transition-colors hover:text-primary">全部文章</NuxtLink></li>
-              <li><NuxtLink to="/categories" class="transition-colors hover:text-primary">文章分类</NuxtLink></li>
-              <li><NuxtLink to="/tags" class="transition-colors hover:text-primary">文章标签</NuxtLink></li>
+              <li><NuxtLink to="/categories" class="transition-colors hover:text-primary">分类与标签</NuxtLink></li>
             </ul>
           </div>
           <div>

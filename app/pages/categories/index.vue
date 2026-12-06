@@ -3,6 +3,7 @@ import type { CategoryNode } from '#shared/types/blog';
 
 const { data } = await useSiteContext();
 const tree = computed(() => data.value?.categories ?? []);
+const tags = computed(() => [...(data.value?.tags ?? [])].sort((a, b) => b.articleCount - a.articleCount));
 
 /** 展开状态：默认全部展开，直观看到层级关系 */
 const expanded = ref<Set<number>>(new Set());
@@ -77,17 +78,25 @@ const filtered = computed(() => {
   return tree.value.map(match).filter((item): item is CategoryNode => item !== null);
 });
 
+/** 标签字号分档：文章越多字号越大，形成轻量标签云 */
+function tagSize(count: number): string {
+  if (count >= 5) return 'text-[17px] font-medium';
+  if (count >= 3) return 'text-[15.5px]';
+  if (count >= 2) return 'text-[14.5px]';
+  return 'text-[13.5px]';
+}
+
 const abs = useSeoUrl();
 
 usePageSeo({
-  title: '文章分类',
-  description: '按分类浏览文章',
+  title: '分类与标签',
+  description: '按分类与标签浏览文章',
   path: '/categories',
   jsonLd: [
-    collectionPageJsonLd('文章分类', '按分类浏览文章'),
+    collectionPageJsonLd('分类与标签', '按分类与标签浏览文章'),
     breadcrumbJsonLd(abs, [
       { name: '首页', path: '/' },
-      { name: '文章分类', path: '/categories' },
+      { name: '分类与标签', path: '/categories' },
     ]),
   ],
 });
@@ -96,54 +105,106 @@ usePageSeo({
 <template>
   <div class="pb-20 pt-24">
     <UContainer>
-      <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 class="text-[26px] font-semibold tracking-tight text-highlighted">文章分类</h1>
-          <p class="mt-1.5 text-[14px] text-muted">
-            共 {{ tree.length }} 个一级分类
-            <template v-if="maxDepth > 1"> · {{ maxDepth }} 层结构</template>
-          </p>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <UInput
-            v-model="keyword"
-            icon="i-lucide-search"
-            placeholder="搜索分类"
-            size="sm"
-            class="w-42.5"
-            aria-label="搜索分类"
-          />
-          <UButton size="sm" variant="ghost" color="neutral" icon="i-lucide-chevrons-down" @click="expandAll">
-            全部展开
-          </UButton>
-          <UButton size="sm" variant="ghost" color="neutral" icon="i-lucide-chevrons-up" @click="collapseAll">
-            全部收起
-          </UButton>
-        </div>
+      <header class="mb-8">
+        <h1 class="text-[26px] font-semibold tracking-tight text-highlighted">分类与标签</h1>
+        <p class="mt-1.5 text-[14px] text-muted">
+          共 {{ tree.length }} 个一级分类<template v-if="maxDepth > 1"> · {{ maxDepth }} 层结构</template>
+          <template v-if="tags.length"> · {{ tags.length }} 个标签</template>
+        </p>
       </header>
 
-      <div
-        v-if="filtered.length"
-        class="overflow-hidden rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-(--ly-card-bg)"
-      >
-        <CategoryTreeNode
-          v-for="node in filtered"
-          :key="node.id"
-          :node="node"
-          :depth="0"
-          :expanded="expanded"
-          @toggle="toggle"
-        />
-      </div>
+      <!-- ============ 分类 ============ -->
+      <section class="mb-12" aria-labelledby="section-categories">
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <UIcon name="i-lucide-folder-tree" class="h-4.5 w-4.5" />
+            </span>
+            <div>
+              <h2 id="section-categories" class="text-[17px] font-semibold text-highlighted">分类</h2>
+              <p class="mt-0.5 text-[12.5px] text-dimmed">树状结构，点击进入对应文章列表</p>
+            </div>
+          </div>
 
-      <UEmpty
-        v-else
-        icon="i-lucide-folder-open"
-        :title="keyword ? '没有匹配的分类' : '还没有分类'"
-        :description="keyword ? '换个关键词试试。' : '登录后台即可创建第一个分类。'"
-        class="rounded-2xl border border-dashed border-black/10 bg-white py-16 dark:border-white/10 dark:bg-(--ly-card-bg)"
-      />
+          <div class="flex flex-wrap items-center gap-2">
+            <UInput
+              v-model="keyword"
+              icon="i-lucide-search"
+              placeholder="搜索分类"
+              size="sm"
+              class="w-42.5"
+              aria-label="搜索分类"
+            />
+            <UButton size="sm" variant="ghost" color="neutral" icon="i-lucide-chevrons-down" @click="expandAll">
+              全部展开
+            </UButton>
+            <UButton size="sm" variant="ghost" color="neutral" icon="i-lucide-chevrons-up" @click="collapseAll">
+              全部收起
+            </UButton>
+          </div>
+        </div>
+
+        <div
+          v-if="filtered.length"
+          class="overflow-hidden rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-(--ly-card-bg)"
+        >
+          <CategoryTreeNode
+            v-for="node in filtered"
+            :key="node.id"
+            :node="node"
+            :depth="0"
+            :expanded="expanded"
+            @toggle="toggle"
+          />
+        </div>
+
+        <UEmpty
+          v-else
+          icon="i-lucide-folder-open"
+          :title="keyword ? '没有匹配的分类' : '还没有分类'"
+          :description="keyword ? '换个关键词试试。' : '登录后台即可创建第一个分类。'"
+          class="rounded-2xl border border-dashed border-black/10 bg-white py-16 dark:border-white/10 dark:bg-(--ly-card-bg)"
+        />
+      </section>
+
+      <!-- ============ 标签 ============ -->
+      <section aria-labelledby="section-tags">
+        <div class="mb-4 flex items-center gap-3">
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <UIcon name="i-lucide-tags" class="h-4.5 w-4.5" />
+          </span>
+          <div>
+            <h2 id="section-tags" class="text-[17px] font-semibold text-highlighted">标签</h2>
+            <p class="mt-0.5 text-[12.5px] text-dimmed">字号越大，关联的文章越多</p>
+          </div>
+        </div>
+
+        <div
+          v-if="tags.length"
+          class="rounded-2xl border border-black/5 bg-white px-6 py-7 dark:border-white/10 dark:bg-(--ly-card-bg)"
+        >
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-3.5">
+            <NuxtLink v-for="tag in tags" :key="tag.id" :to="`/tags/${tag.slug}`">
+              <span
+                class="inline-flex items-center gap-2 rounded-full border border-black/[0.06] px-3.5 py-1.5 text-muted transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:text-primary hover:shadow-sm dark:border-white/10"
+                :class="tagSize(tag.articleCount)"
+              >
+                <span class="h-2 w-2 shrink-0 rounded-full" :style="{ background: tag.color || '#2f7cf6' }" />
+                {{ tag.name }}
+                <span class="text-[11.5px] text-dimmed tabular-nums">{{ tag.articleCount }}</span>
+              </span>
+            </NuxtLink>
+          </div>
+        </div>
+
+        <UEmpty
+          v-else
+          icon="i-lucide-tags"
+          title="还没有标签"
+          description="登录后台即可创建第一个标签。"
+          class="rounded-2xl border border-dashed border-black/10 bg-white py-16 dark:border-white/10 dark:bg-(--ly-card-bg)"
+        />
+      </section>
     </UContainer>
   </div>
 </template>
