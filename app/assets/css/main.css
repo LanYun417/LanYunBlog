@@ -23,6 +23,28 @@
   --ly-card-bg: #ffffff;
   --ly-card-border: #e8eaef;
   --ly-soft-bg: #f7f8fb;
+
+  /*
+   * Nuxt UI 语义变量显式落地（浅色）：
+   * 与 html.dark 中的落说明一致——Tailwind v4 摇掉了 --ui-color-neutral-* 色板，
+   * Nuxt UI 自带的 var() 引用链悬空。这里给出确定值，避免文字/背景
+   * 退化成「继承 body 色」这种不可控行为。深色覆盖见下方 html.dark。
+   */
+  --ui-bg: #ffffff;
+  --ui-bg-muted: #f7f8fb;
+  --ui-bg-elevated: #ffffff;
+  --ui-bg-accented: #f7f8fb;
+  --ui-bg-inverted: #16181d;
+  --ui-border: #e8eaef;
+  --ui-border-muted: #e8eaef;
+  --ui-border-accented: #e8eaef;
+  --ui-border-inverted: #e8eaef;
+  --ui-text: #16181d;
+  --ui-text-highlighted: #16181d;
+  --ui-text-muted: #5b6472;
+  --ui-text-toned: #2c3038;
+  --ui-text-dimmed: #98a1b0;
+  --ui-text-inverted: #ffffff;
 }
 
 /* ---------- 夜间模式：客户端与后台共用 ---------- */
@@ -51,6 +73,30 @@ html.dark {
   --color-slate-700: #dfe4ec;
   --color-slate-800: #eef1f6;
   --color-slate-900: #f8fafc;
+
+  /*
+   * Nuxt UI 语义变量显式落地（关键修复）：
+   * Nuxt UI 的 .dark 块写的是 `--ui-bg: var(--ui-color-neutral-900)`，
+   * 但 Tailwind v4 会摇掉未在工具类中出现的 theme 变量——--ui-color-neutral-*
+   * 整个色板在产物里只有引用没有定义，引用悬空 → UCard/UInput/UBadge 的背景
+   * 全部失效（透明或浅色），表现为深色下侧栏面板/badge 颜色不对。
+   * 这里把 Nuxt UI 的语义变量直接接到自家令牌上，不再依赖那条悬空链。
+   */
+  --ui-bg: var(--ly-card-bg);
+  --ui-bg-muted: var(--ly-soft-bg);
+  --ui-bg-elevated: var(--ly-card-bg);
+  --ui-bg-accented: var(--ly-soft-bg);
+  --ui-bg-inverted: #f8fafc;
+  --ui-border: var(--ly-card-border);
+  --ui-border-muted: var(--ly-card-border);
+  --ui-border-accented: var(--ly-card-border);
+  --ui-border-inverted: var(--ly-card-border);
+  --ui-text: var(--ly-page-fg);
+  --ui-text-highlighted: #ffffff;
+  --ui-text-muted: var(--color-slate-500);
+  --ui-text-toned: var(--color-slate-600);
+  --ui-text-dimmed: var(--color-slate-400);
+  --ui-text-inverted: #0f1115;
 }
 
 html.dark body {
@@ -62,6 +108,17 @@ html.dark body {
 html.dark .admin-card {
   border-color: var(--ly-card-border);
   background: var(--ly-card-bg);
+}
+
+/*
+ * Nuxt UI 组件深色兜底：
+ * Tailwind v4 会把未在工具类中出现的 theme 变量摇掉，Nuxt UI 的
+ * --ui-color-neutral-* 色板整体消失，.dark 里 --ui-bg 的 var() 引用悬空。
+ * 变量已在 html.dark 中显式落地，这里再按类名兜一层底，
+ * 保证 UCard/UInput/UBadge 的背景无论如何都跟随卡片令牌。
+ */
+html.dark :is(.bg-default, .bg-elevated, .bg-muted, .bg-accented) {
+  background-color: var(--ly-card-bg);
 }
 
 /* 客户端自定义的硬编码浅色底改为跟随主题 */

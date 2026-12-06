@@ -15,7 +15,6 @@ const navs = [
   { label: '首页', to: '/', icon: 'i-lucide-home' },
   { label: '文章', to: '/articles', icon: 'i-lucide-file-text' },
   { label: '分类', to: '/categories', icon: 'i-lucide-folder-tree' },
-  { label: '标签', to: '/tags', icon: 'i-lucide-tags' },
   { label: '友链', to: '/links', icon: 'i-lucide-link' },
   { label: '相册', to: '/albums', icon: 'i-lucide-images' },
   { label: '关于', to: '/about', icon: 'i-lucide-user-round' },
@@ -146,7 +145,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
       </nav>
 
       <div class="flex items-center gap-1.5 justify-self-end">
-        <ThemeToggle />
+        <ThemeToggle :transparent="transparent" />
         <UTooltip text="搜索文章" :kbds="['/']">
           <UButton
             :icon="searchOpen ? 'i-lucide-x' : 'i-lucide-search'"
