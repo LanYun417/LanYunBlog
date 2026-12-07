@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3';
+import { existsSync } from 'node:fs';
 
 /** 日志类型：请求日志 / 登录日志 / 操作日志 */
 export type LogType = 'request' | 'login' | 'operation';
@@ -82,14 +83,20 @@ async function ensureIp2Region(): Promise<void> {
       try {
         const { IP2Region } = await import('ip2region/node');
         const { createRequire } = await import('node:module');
+        const { dirname, join } = await import('node:path');
         const require = createRequire(import.meta.url);
-        const v4Path = require.resolve('ip2region/data/ip2region_v4.xdb');
+        // 包的 exports 未开放 ./data/* 子路径，require.resolve 会抛
+        // ERR_PACKAGE_PATH_NOT_EXPORTED；借 ./package.json 子路径定位包目录再拼数据文件
+        const pkgDir = dirname(require.resolve('ip2region/package.json'));
+        const v4Path = join(pkgDir, 'data', 'ip2region_v4.xdb');
+        if (!existsSync(v4Path)) throw new Error(`ip2region 数据文件不存在: ${v4Path}`);
         const client = await IP2Region.open({
           databases: { 4: { path: v4Path, format: 'xdb' } },
         });
         holder.lookup = (ip: string) => client.lookup(ip);
-      } catch {
-        // 归属地查询失败不影响日志记录本身
+      } catch (error) {
+        // 归属地查询失败不影响日志记录本身，但要留痕，避免「静默无归属地」
+        console.error('[ip2region] 归属地查询器初始化失败，公网 IP 将显示为未知:', error);
         holder.lookup = () => null;
       }
     })();
