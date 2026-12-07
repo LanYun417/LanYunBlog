@@ -100,7 +100,7 @@ usePageSeo({
               :src="author?.avatar"
               :alt="author?.nickname"
               :text="author?.nickname?.slice(0, 1)"
-              class="h-28 w-28 text-4xl ring-4 ring-white shadow-xl transition-transform duration-500 hover:scale-105 dark:ring-white/10 sm:h-32 sm:w-32"
+              class="size-28 h-28 w-28 text-4xl ring-4 ring-white shadow-xl transition-transform duration-500 hover:scale-105 dark:ring-white/10 sm:h-32 sm:w-32"
             />
           </div>
 

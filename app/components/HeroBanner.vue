@@ -104,7 +104,7 @@ function scrollToContent(): void {
         :src="author?.avatar"
         :alt="author?.nickname"
         :text="author?.nickname?.slice(0, 1)"
-        class="hero-avatar hero-fade hero-fade-0 h-24 w-24 border-4 border-white/80 text-3xl shadow-[0_10px_36px_rgba(13,38,76,0.35)] transition-transform duration-500 hover:scale-110"
+        class="hero-avatar hero-fade hero-fade-0 size-24 h-24 w-24 border-4 border-white/80 text-3xl shadow-[0_10px_36px_rgba(13,38,76,0.35)] transition-transform duration-500 hover:scale-110"
       />
 
       <h1
