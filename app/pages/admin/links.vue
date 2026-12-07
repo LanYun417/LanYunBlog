@@ -122,7 +122,14 @@ async function remove(link: Link): Promise<void> {
                   {{ row.name.slice(0, 1) }}
                 </span>
                 <div class="min-w-0">
-                  <p class="truncate text-[13.5px] font-medium text-slate-700">{{ row.name }}</p>
+                  <p class="flex items-center gap-1.5 truncate text-[13.5px] font-medium text-slate-700">
+                    {{ row.name }}
+                    <span
+                      v-if="!row.visible"
+                      class="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-normal text-amber-600"
+                      >待审核</span
+                    >
+                  </p>
                   <a
                     :href="row.url"
                     target="_blank"

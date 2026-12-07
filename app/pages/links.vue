@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { Link } from '#shared/types/blog';
 
-const { data: links } = await useFetch<Link[]>('/api/public/links');
+const { data: links, refresh } = await useFetch<Link[]>('/api/public/links');
 
+const applyOpen = ref(false);
 const abs = useSeoUrl();
 
 usePageSeo({
@@ -26,9 +27,12 @@ function initial(name: string): string {
 <template>
   <div class="pb-20 pt-24">
     <UContainer>
-      <header class="mb-8">
-        <h1 class="text-[26px] font-semibold tracking-tight text-highlighted">友情链接</h1>
-        <p class="mt-1.5 text-[14px] text-muted">互联网上的一些邻居，共 {{ links?.length ?? 0 }} 个</p>
+      <header class="mb-8 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 class="text-[26px] font-semibold tracking-tight text-highlighted">友情链接</h1>
+          <p class="mt-1.5 text-[14px] text-muted">互联网上的一些邻居，共 {{ links?.length ?? 0 }} 个</p>
+        </div>
+        <UButton icon="i-lucide-plus" label="申请友链" variant="outline" color="primary" @click="applyOpen = true" />
       </header>
 
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -76,6 +80,8 @@ function initial(name: string): string {
         description="登录后台可以添加友情链接。"
         class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-(--ly-card-bg)"
       />
+
+      <LinkApplyModal v-model:open="applyOpen" @submitted="refresh()" />
     </UContainer>
   </div>
 </template>

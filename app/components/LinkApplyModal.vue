@@ -1,0 +1,140 @@
+<script setup lang="ts">
+/** 友链申请弹窗：独立组件，经 v-model:open 驱动；验证码复用 zyf 的图形方案 */
+const open = defineModel<boolean>('open', { default: false });
+
+const emit = defineEmits<{ submitted: [] }>();
+
+const toast = useToast();
+
+interface CaptchaData {
+  captchaId: string;
+  image: string;
+}
+
+const form = reactive({
+  name: '',
+  url: '',
+  description: '',
+  email: '',
+  captchaCode: '',
+});
+
+const captcha = ref<CaptchaData | null>(null);
+const loading = ref(false);
+const submitting = ref(false);
+
+async function loadCaptcha(): Promise<void> {
+  loading.value = true;
+  try {
+    captcha.value = await $fetch<CaptchaData>('/api/public/captcha', { cache: 'no-store' });
+    form.captchaCode = '';
+  } catch {
+    toast.add({ title: '验证码加载失败', description: '请点击图片重试', color: 'error' });
+  } finally {
+    loading.value = false;
+  }
+}
+
+// 打开时拉一张新验证码
+watch(open, (value) => {
+  if (value) void loadCaptcha();
+});
+
+async function submit(): Promise<void> {
+  if (submitting.value) return;
+  submitting.value = true;
+  try {
+    await $fetch('/api/public/links/apply', {
+      method: 'POST',
+      body: { ...form, captchaId: captcha.value?.captchaId },
+    });
+    toast.add({ title: '申请已提交', description: '等待站长审核', color: 'success' });
+    open.value = false;
+    form.name = '';
+    form.url = '';
+    form.description = '';
+    form.email = '';
+    emit('submitted');
+  } catch (error: unknown) {
+    const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage || '提交失败，请重试';
+    toast.add({ title: '提交失败', description: message, color: 'error' });
+    await loadCaptcha();
+  } finally {
+    submitting.value = false;
+  }
+}
+</script>
+
+<template>
+  <UModal :open="open" :ui="{ content: 'sm:max-w-lg' }" @update:open="open = $event">
+    <template #content>
+      <form class="p-5" @submit.prevent="submit">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <p class="flex items-center gap-2 text-[16px] font-semibold text-highlighted">
+              <UIcon name="i-lucide-link" class="h-4.5 w-4.5 text-primary" />
+              申请友链
+            </p>
+            <p class="mt-1 text-[12px] text-dimmed">提交后等待站长审核，通过后即展示在列表中</p>
+          </div>
+          <UButton
+            icon="i-lucide-x"
+            variant="ghost"
+            color="neutral"
+            size="sm"
+            class="rounded-full"
+            aria-label="关闭"
+            @click="open = false"
+          />
+        </div>
+
+        <div class="space-y-3">
+          <label class="block">
+            <span class="mb-1 block text-[13px] text-muted">站点名称 <span class="text-error">*</span></span>
+            <UInput v-model="form.name" placeholder="例如：蓝云博客" maxlength="40" />
+          </label>
+          <label class="block">
+            <span class="mb-1 block text-[13px] text-muted">站点网址 <span class="text-error">*</span></span>
+            <UInput v-model="form.url" placeholder="https://example.com" maxlength="300" />
+          </label>
+          <label class="block">
+            <span class="mb-1 block text-[13px] text-muted">站点描述</span>
+            <UTextarea v-model="form.description" placeholder="一句话介绍你的站点" :rows="2" maxlength="120" />
+          </label>
+          <label class="block">
+            <span class="mb-1 block text-[13px] text-muted">联系邮箱（选填，仅站长可见）</span>
+            <UInput v-model="form.email" placeholder="you@example.com" type="email" />
+          </label>
+          <label class="block">
+            <span class="mb-1 block text-[13px] text-muted">验证码 <span class="text-error">*</span></span>
+            <span class="flex items-center gap-2">
+              <UInput v-model="form.captchaCode" placeholder="输入右侧字符" class="flex-1" maxlength="8" />
+              <button
+                type="button"
+                class="h-10 shrink-0 overflow-hidden rounded-md border border-(--ui-border) bg-white"
+                :aria-label="loading ? '验证码加载中' : '点击刷新验证码'"
+                @click="loadCaptcha"
+              >
+                <img v-if="captcha?.image" :src="captcha.image" alt="验证码" class="h-full w-[120px] object-cover" />
+                <span v-else class="flex h-full w-[120px] items-center justify-center px-2 text-[12px] text-muted">
+                  {{ loading ? '加载中…' : '点击加载' }}
+                </span>
+              </button>
+            </span>
+          </label>
+        </div>
+
+        <div class="mt-5 flex justify-end gap-2">
+          <UButton variant="ghost" color="neutral" label="取消" @click="open = false" />
+          <UButton
+            type="submit"
+            label="提交申请"
+            icon="i-lucide-send"
+            :loading="submitting"
+            :disabled="submitting || !form.name.trim() || !form.url.trim() || !form.captchaCode.trim()"
+          />
+        </div>
+      </form>
+    </template>
+  </UModal>
+</template>
