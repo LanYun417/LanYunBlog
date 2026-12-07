@@ -239,11 +239,7 @@ function toggleSidebar(): void {
                 <ElIcon>
                   <UIcon
                     :name="
-                      isMobile
-                        ? 'i-lucide-menu'
-                        : collapsed
-                          ? 'i-lucide-layout-sidebar'
-                          : 'i-lucide-layout-sidebar-reverse'
+                      isMobile ? 'i-lucide-menu' : collapsed ? 'i-lucide-panel-left-open' : 'i-lucide-panel-left-close'
                     "
                     class="h-[18px] w-[18px]"
                   />
@@ -310,36 +306,38 @@ function toggleSidebar(): void {
           <div
             class="flex h-[35px] items-center gap-2 border-b border-[var(--el-border-color-lighter)] bg-[var(--el-bg-color)] px-2 sm:px-3"
           >
-            <div class="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
-              <div
-                v-for="tab in tabs"
-                :key="tab.path"
-                class="admin-tab group flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-[3px] border px-2.5 text-[12px] shadow-[var(--el-box-shadow-lighter)] transition-colors"
-                :class="
-                  route.path === tab.path
-                    ? 'border-[var(--el-color-primary)] bg-[var(--el-color-primary)] font-medium text-white hover:bg-[var(--el-color-primary-light-3)]'
-                    : 'border-[var(--el-color-info-light-8)] bg-[var(--el-color-info-light-9)] text-[var(--el-color-info)]'
-                "
-                @click="navigateTo(tab.path)"
-                @contextmenu.prevent="openTabMenu($event, tab.path)"
-              >
-                <span class="max-w-[120px] truncate">{{ tab.title }}</span>
-                <span
-                  v-if="tab.path !== '/admin'"
-                  class="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full transition-colors"
+            <ElScrollbar class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 py-1">
+                <div
+                  v-for="tab in tabs"
+                  :key="tab.path"
+                  class="admin-tab group flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-[3px] border px-2.5 text-[12px] shadow-[var(--el-box-shadow-lighter)] transition-colors"
                   :class="
                     route.path === tab.path
-                      ? 'text-white hover:bg-[var(--el-color-primary-light-3)] hover:text-white'
-                      : 'text-[var(--el-color-info)] hover:bg-[var(--el-color-info)] hover:text-white'
+                      ? 'border-[var(--el-color-primary)] bg-[var(--el-color-primary)] font-medium text-white hover:bg-[var(--el-color-primary-light-3)]'
+                      : 'border-[var(--el-color-info-light-8)] bg-[var(--el-color-info-light-9)] text-[var(--el-color-info)]'
                   "
-                  role="button"
-                  aria-label="关闭标签"
-                  @click.stop="closeTab(tab.path)"
+                  @click="navigateTo(tab.path)"
+                  @contextmenu.prevent="openTabMenu($event, tab.path)"
                 >
-                  <UIcon name="i-lucide-x" class="h-3.5 w-3.5" />
-                </span>
+                  <span class="max-w-[120px] truncate">{{ tab.title }}</span>
+                  <span
+                    v-if="tab.path !== '/admin'"
+                    class="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full transition-colors"
+                    :class="
+                      route.path === tab.path
+                        ? 'text-white hover:bg-[var(--el-color-primary-light-3)] hover:text-white'
+                        : 'text-[var(--el-color-info)] hover:bg-[var(--el-color-info)] hover:text-white'
+                    "
+                    role="button"
+                    aria-label="关闭标签"
+                    @click.stop="closeTab(tab.path)"
+                  >
+                    <UIcon name="i-lucide-x" class="h-3.5 w-3.5" />
+                  </span>
+                </div>
               </div>
-            </div>
+            </ElScrollbar>
 
             <AdminMenuSearch :items="menuItems" />
           </div>

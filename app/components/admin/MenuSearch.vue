@@ -53,7 +53,7 @@ function onEnter(): void {
       </template>
     </ElInput>
 
-    <div class="mt-3 max-h-80 overflow-y-auto">
+    <ElScrollbar class="mt-3" max-height="320px">
       <button v-for="item in results" :key="item.path" type="button" class="admin-menu-search-item" @click="go(item)">
         <UIcon :name="item.icon" class="h-4 w-4 shrink-0 text-(--el-text-color-secondary)" />
         <span class="flex-1 truncate text-left">{{ item.title }}</span>
@@ -61,7 +61,7 @@ function onEnter(): void {
       </button>
 
       <ElEmpty v-if="!results.length" description="无匹配页面" :image-size="60" />
-    </div>
+    </ElScrollbar>
   </ElDialog>
 </template>
 
