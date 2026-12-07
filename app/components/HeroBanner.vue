@@ -132,19 +132,18 @@ function scrollToContent(): void {
         </template>
       </div>
 
-      <div v-if="socials.length" class="hero-fade hero-fade-4 mt-8 flex items-center gap-3">
+      <div v-if="socials.length" class="hero-fade hero-fade-4 mt-8 flex items-center justify-center gap-3">
         <UTooltip v-for="item in socials" :key="item.url" :text="item.name">
-          <UButton
-            :to="item.url"
+          <!-- 原生 a + flex 居中：UButton 的 gap-2/p-2 + 两个空 slot 会把图标推离圆心 -->
+          <a
+            :href="item.url"
             target="_blank"
             rel="noopener"
-            :icon="item.icon || 'i-lucide-link'"
-            color="neutral"
-            variant="ghost"
-            size="lg"
-            class="hero-social h-10 w-10 rounded-full bg-white/20 text-white backdrop-blur-sm transition-all duration-300 hover:scale-110 hover:bg-white/30"
+            class="hero-social flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-all duration-300 hover:scale-110 hover:bg-white/30"
             :aria-label="item.name"
-          />
+          >
+            <UIcon :name="item.icon || 'i-lucide-link'" class="size-5 shrink-0" />
+          </a>
         </UTooltip>
       </div>
     </div>
