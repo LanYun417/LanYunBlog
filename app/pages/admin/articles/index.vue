@@ -133,7 +133,7 @@ watch([status, categoryId], () => search());
               </template>
             </ElTableColumn>
 
-            <ElTableColumn label="标题" width="210">
+            <ElTableColumn label="标题" min-width="240">
               <template #default="{ row }">
                 <div class="flex items-center gap-2">
                   <ElTag v-if="row.isTop" type="danger" size="small" effect="plain">置顶</ElTag>
