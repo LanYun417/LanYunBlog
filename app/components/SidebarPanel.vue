@@ -100,13 +100,13 @@ const flatCategories = computed(() => {
 
     <UCard v-if="tags?.length" :ui="{ body: 'sm:p-5' }">
       <p class="mb-3 text-[13px] font-medium text-highlighted">标签</p>
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap gap-2.5">
         <NuxtLink v-for="tag in tags.slice(0, 14)" :key="tag.id" :to="`/tags/${tag.slug}`">
           <UBadge
             color="neutral"
             variant="soft"
-            size="sm"
-            class="transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/10 hover:text-primary"
+            size="md"
+            class="px-2.5 py-1 text-[13px] transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/10 hover:text-primary"
           >
             {{ tag.name }} · {{ tag.articleCount }}
           </UBadge>
