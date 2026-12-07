@@ -134,7 +134,7 @@ watch([status, categoryId], () => search());
                     :preview-src-list="[row.cover]"
                     preview-teleported
                     lazy
-                    class="w-full cursor-zoom-in"
+                    class="cover-preview w-full cursor-zoom-in"
                   />
                 </div>
               </template>
@@ -266,3 +266,11 @@ watch([status, categoryId], () => search());
     </div>
   </div>
 </template>
+
+<style scoped>
+/* ElImage 内部 img 默认 height:100%，父容器高度 auto 时会压缩比例导致底部缺一条；
+   封面按自然比例显示，点击预览仍走 EP 查看器 */
+.cover-preview :deep(.el-image__inner) {
+  height: auto;
+}
+</style>
