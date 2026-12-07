@@ -128,7 +128,14 @@ watch([status, categoryId], () => search());
             <ElTableColumn label="封面" width="120">
               <template #default="{ row }">
                 <div class="mx-auto w-full overflow-hidden rounded-md bg-(--el-fill-color-light)">
-                  <img v-if="row.cover" :src="row.cover" alt="" class="w-full" />
+                  <ElImage
+                    v-if="row.cover"
+                    :src="row.cover"
+                    :preview-src-list="[row.cover]"
+                    preview-teleported
+                    lazy
+                    class="w-full cursor-zoom-in"
+                  />
                 </div>
               </template>
             </ElTableColumn>
