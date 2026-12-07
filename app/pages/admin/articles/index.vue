@@ -182,6 +182,22 @@ watch([status, categoryId], () => search());
               </template>
             </ElTableColumn>
 
+            <ElTableColumn label="修改时间" width="140">
+              <template #default="{ row }">
+                <span
+                  class="text-[12.5px]"
+                  :class="
+                    row.updatedAt && row.updatedAt !== row.publishedAt
+                      ? 'text-(--el-text-color-regular)'
+                      : 'text-(--el-text-color-placeholder)'
+                  "
+                  :title="row.updatedAt && row.updatedAt !== row.publishedAt ? '修改于' : '未修改过'"
+                >
+                  {{ row.updatedAt && row.updatedAt !== row.publishedAt ? formatDateTime(row.updatedAt) : '——' }}
+                </span>
+              </template>
+            </ElTableColumn>
+
             <ElTableColumn label="操作" width="116" :fixed="width >= 1024 ? 'right' : false">
               <template #default="{ row }">
                 <div class="flex items-center gap-0.5">
