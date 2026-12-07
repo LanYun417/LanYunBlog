@@ -172,7 +172,7 @@ watch([status, categoryId], () => search());
               </template>
             </ElTableColumn>
 
-            <ElTableColumn prop="views" label="阅读" width="70" sortable />
+            <ElTableColumn prop="views" label="阅读" width="100" sortable />
 
             <ElTableColumn label="发布时间" width="100">
               <template #default="{ row }">
