@@ -630,6 +630,19 @@ html:root {
   padding: 10px 0;
 }
 
+/*
+ * 深色适配：--el-color-primary-light-9 是浅蓝（#ecf5ff），Element Plus 的
+ * 暗色变量表不更换主色阶，菜单激活底色与表格悬停底色直接引用它，
+ * 会在暗底上渲染成刺眼的浅蓝白块。暗色下改用同色系透明叠层。
+ */
+html.dark .admin-menu .el-menu-item.is-active {
+  background: rgba(64, 158, 255, 0.18);
+}
+
+html.dark .el-table.el-table {
+  --el-table-row-hover-bg-color: rgba(64, 158, 255, 0.18);
+}
+
 /* 后台图标动效：按钮、侧栏菜单统一缩放反馈 */
 .el-button .iconify {
   transition: transform 0.18s ease;
