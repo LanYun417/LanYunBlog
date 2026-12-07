@@ -8,6 +8,15 @@ export function useSiteContext() {
   return useAsyncData<SiteContext>('site-context', () => $fetch('/api/public/site'));
 }
 
+/** 日期 + 时间（到分钟）：用于「更新于」这类需要区分同一天内修改的场景 */
+export function formatDateTime(value?: string | null): string {
+  if (!value) return '';
+  const parsed = new Date(value.replace(' ', 'T'));
+  if (Number.isNaN(parsed.getTime())) return value;
+  const time = `${String(parsed.getHours()).padStart(2, '0')}:${String(parsed.getMinutes()).padStart(2, '0')}`;
+  return `${formatDate(value)} ${time}`;
+}
+
 /** 日期展示统一走这里，避免各页面格式不一致 */
 export function formatDate(value?: string | null): string {
   if (!value) return '';

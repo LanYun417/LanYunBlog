@@ -114,8 +114,18 @@ const progress = computed(() => {
   return total > 0 ? Math.min(100, Math.max(0, (y.value / total) * 100)) : 0;
 });
 
+/** 修改时间：与发布时间不一致才展示（含同一天内的修改，展示到分钟） */
+const updatedText = computed(() => {
+  const updated = article.value?.updatedAt;
+  if (!updated) return '';
+  const published = article.value?.publishedAt || article.value?.createdAt;
+  if (published && updated === published) return '';
+  return formatDateTime(updated);
+});
+
 const metrics = computed(() => [
   { icon: 'i-lucide-calendar', text: formatDate(article.value?.publishedAt || article.value?.createdAt) },
+  ...(updatedText.value ? [{ icon: 'i-lucide-history', text: `更新于 ${updatedText.value}` }] : []),
   { icon: 'i-lucide-eye', text: `${article.value?.views ?? 0} 次阅读` },
   { icon: 'i-lucide-user', text: article.value?.author || '站长' },
 ]);

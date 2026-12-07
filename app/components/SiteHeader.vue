@@ -22,7 +22,6 @@ const navs = [
 
 const menuOpen = ref(false);
 const searchOpen = ref(false);
-const keyword = ref('');
 
 /**
  * 向下滚动隐藏导航、向上滚动重新出现（参考 Lyblog 的 ClientTopNav）。
@@ -75,12 +74,17 @@ watch(
   },
 );
 
-function submitSearch(): void {
-  const q = keyword.value.trim();
-  if (!q) return;
-  router.push({ path: '/articles', query: { q } });
-  keyword.value = '';
-  searchOpen.value = false;
+/**
+ * 打开搜索弹窗（仅负责打开；关闭交给弹窗自身：遮罩点击 / Esc / 取消按钮）。
+ * 用宏任务延迟而非同步/微任务：Reka Dialog 的「点击外部关闭」监听 click 事件，
+ * 同步打开会让当次 click 被判为外部点击、弹窗瞬间自关（表现为按钮无反应）；
+ * 关闭也不经由此函数，避免「遮罩已关、按钮又开」的双重翻转。
+ */
+function openSearch(): void {
+  if (searchOpen.value) return;
+  setTimeout(() => {
+    searchOpen.value = true;
+  }, 0);
 }
 
 function isActive(to: string): boolean {
@@ -146,20 +150,16 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 
       <div class="flex items-center gap-1.5 justify-self-end">
         <ThemeToggle :transparent="transparent" />
-        <UTooltip text="搜索文章" :kbds="['/']">
-          <UButton
-            :icon="searchOpen ? 'i-lucide-x' : 'i-lucide-search'"
-            variant="ghost"
-            color="neutral"
-            class="icon-action rounded-full"
-            :class="
-              transparent ? 'text-white hover:bg-white/15' : 'text-muted hover:bg-elevated hover:text-highlighted'
-            "
-            :aria-label="searchOpen ? '关闭搜索' : '搜索文章'"
-            :aria-expanded="searchOpen"
-            @click="searchOpen = !searchOpen"
-          />
-        </UTooltip>
+        <button
+          type="button"
+          class="icon-action flex h-9 w-9 items-center justify-center rounded-full transition-colors"
+          :class="transparent ? 'text-white hover:bg-white/15' : 'text-muted hover:bg-elevated hover:text-highlighted'"
+          :aria-label="searchOpen ? '关闭搜索' : '搜索文章'"
+          :aria-expanded="searchOpen"
+          @click="openSearch"
+        >
+          <UIcon :name="searchOpen ? 'i-lucide-x' : 'i-lucide-search'" class="h-4.5 w-4.5" />
+        </button>
         <UTooltip text="导航菜单">
           <UButton
             :icon="menuOpen ? 'i-lucide-x' : 'i-lucide-menu'"
@@ -176,43 +176,6 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         </UTooltip>
       </div>
     </UContainer>
-
-    <Transition
-      enter-active-class="transition duration-200 ease-out"
-      enter-from-class="opacity-0 -translate-y-1"
-      leave-active-class="transition duration-150 ease-in"
-      leave-to-class="opacity-0 -translate-y-1"
-    >
-      <div
-        v-if="searchOpen"
-        class="border-t border-black/5 bg-white/95 backdrop-blur-xl dark:border-white/10 dark:bg-[#151922]/95"
-      >
-        <UContainer class="py-3">
-          <form class="flex items-center gap-2" @submit.prevent="submitSearch">
-            <UInput
-              v-model="keyword"
-              icon="i-lucide-search"
-              placeholder="搜索文章标题或摘要，回车确认"
-              size="lg"
-              class="flex-1"
-              autofocus
-            />
-            <UButton type="submit" size="lg" label="搜索" class="icon-action" />
-            <UTooltip text="关闭（Esc）">
-              <UButton
-                icon="i-lucide-x"
-                variant="ghost"
-                color="neutral"
-                size="lg"
-                class="icon-action rounded-full"
-                aria-label="关闭搜索"
-                @click="searchOpen = false"
-              />
-            </UTooltip>
-          </form>
-        </UContainer>
-      </div>
-    </Transition>
 
     <Transition
       enter-active-class="transition duration-200 ease-out"
@@ -238,5 +201,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         </UContainer>
       </div>
     </Transition>
+
+    <!-- 弹窗式搜索：独立子组件（内部 Teleport 到 body），经 v-model 驱动 -->
+    <SiteSearchModal v-model:open="searchOpen" />
   </header>
 </template>

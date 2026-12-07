@@ -15,6 +15,15 @@ const coverStyle = computed(() => {
   ];
   return { background: gradients[seed] };
 });
+
+/** 修改时间：与发布时间不一致才展示（含同一天内的修改，展示到分钟） */
+const updatedAfterPublish = computed(() => {
+  const updated = props.article.updatedAt;
+  if (!updated) return false;
+  const published = props.article.publishedAt || props.article.createdAt;
+  // 全时间戳比较：同一天内的修改也算修改，用「日期+时间」展示避免同日的冗余感
+  return !published || updated !== published;
+});
 </script>
 
 <template>
@@ -28,7 +37,10 @@ const coverStyle = computed(() => {
           <UBadge v-if="article.categoryName" color="primary" variant="soft" size="sm">
             {{ article.categoryName }}
           </UBadge>
-          <span class="text-[12px] text-dimmed">{{ formatDate(article.publishedAt || article.createdAt) }}</span>
+          <span class="text-[12px] text-dimmed">
+            {{ formatDate(article.publishedAt || article.createdAt) }}
+            <template v-if="updatedAfterPublish"> · 更新于 {{ formatDateTime(article.updatedAt) }}</template>
+          </span>
         </div>
 
         <h2
