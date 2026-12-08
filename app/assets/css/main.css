@@ -402,12 +402,49 @@ html.dark *::-webkit-scrollbar-thumb {
 }
 
 .article-body pre {
+  position: relative;
   background: #1b1f27;
   color: #e6e9ef;
   border-radius: 12px;
   padding: 18px 20px;
   overflow-x: auto;
   line-height: 1.7;
+}
+
+/* 代码块一键复制按钮：默认半透明隐藏，悬停/聚焦显示；触屏设备常显 */
+.code-copy-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.article-body pre:hover .code-copy-btn,
+.code-copy-btn:focus-visible {
+  opacity: 1;
+}
+
+.code-copy-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+@media (hover: none) {
+  .code-copy-btn {
+    opacity: 1;
+  }
 }
 
 .article-body pre code {

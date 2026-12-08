@@ -102,8 +102,67 @@ function observeHeadings(): void {
   }
 }
 
-onMounted(() => nextTick(observeHeadings));
-watch(parsed, () => nextTick(observeHeadings));
+/** 代码块一键复制：正文渲染后给每个 pre 注入复制按钮（v-html 更新会重建 DOM，需每次重挂） */
+function enhanceCodeBlocks(): void {
+  const root = document.getElementById('article-content');
+  if (!root) return;
+  root.querySelectorAll('pre').forEach((pre) => {
+    if (pre.querySelector('.code-copy-btn')) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'code-copy-btn';
+    button.textContent = '复制';
+    button.setAttribute('aria-label', '复制代码');
+    button.addEventListener('click', () => {
+      const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+      const done = (): void => {
+        button.textContent = '已复制';
+        window.setTimeout(() => {
+          button.textContent = '复制';
+        }, 1500);
+      };
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard
+          .writeText(code)
+          .then(done)
+          .catch(() => fallbackCopy(code, done));
+      } else {
+        fallbackCopy(code, done);
+      }
+    });
+    pre.appendChild(button);
+  });
+}
+
+/** http 环境（非 localhost）没有 clipboard API，退回隐藏 textarea + execCommand */
+function fallbackCopy(text: string, done: () => void): void {
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  try {
+    document.execCommand('copy');
+    done();
+  } catch {
+    /* 复制失败保持原样 */
+  }
+  textarea.remove();
+}
+
+onMounted(() =>
+  nextTick(() => {
+    observeHeadings();
+    enhanceCodeBlocks();
+  }),
+);
+watch(parsed, () =>
+  nextTick(() => {
+    observeHeadings();
+    enhanceCodeBlocks();
+  }),
+);
 onBeforeUnmount(() => headingObserver?.disconnect());
 
 /** 修改时间：与发布时间不一致才展示（含同一天内的修改，展示到分钟） */
@@ -191,7 +250,7 @@ const metrics = computed(() => [
           >
             <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_200px]">
               <div class="min-w-0">
-                <div class="article-body" v-html="parsed.html" />
+                <div id="article-content" class="article-body" v-html="parsed.html" />
 
                 <div
                   v-if="article.tags.length"
