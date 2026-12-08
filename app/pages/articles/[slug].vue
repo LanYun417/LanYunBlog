@@ -195,22 +195,72 @@ const metrics = computed(() => [
 
     <div class="pb-20">
       <UContainer>
-        <div class="mx-auto max-w-4xl">
-          <UCard :ui="{ body: 'p-5 sm:p-9' }" class="shadow-[0_2px_24px_rgba(16,24,40,0.05)]" data-reveal>
-            <!-- 目录：与正文置于同一卡片容器，软面板置顶；超出高度内部滚动 -->
-            <nav
-              v-if="parsed.headings.length"
-              class="mb-8 rounded-xl border border-black/5 bg-black/[0.02] p-4 transition-colors duration-300 dark:border-white/10 dark:bg-white/[0.03]"
-            >
-              <p class="mb-2 flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-wider text-dimmed">
+        <div class="mx-auto grid max-w-330 gap-8 lg:grid-cols-[minmax(0,1fr)_220px]">
+          <div class="min-w-0">
+            <UCard :ui="{ body: 'p-5 sm:p-9' }" class="shadow-[0_2px_24px_rgba(16,24,40,0.05)]" data-reveal>
+              <div class="article-body" v-html="parsed.html" />
+
+              <div
+                v-if="article.tags.length"
+                class="mt-10 flex flex-wrap items-center gap-2 border-t border-black/5 pt-6 transition-colors duration-300 dark:border-white/10"
+              >
+                <span class="text-[13px] text-dimmed">标签：</span>
+                <NuxtLink v-for="tag in article.tags" :key="tag.slug" :to="`/tags/${tag.slug}`">
+                  <UBadge color="primary" variant="soft">{{ tag.name }}</UBadge>
+                </NuxtLink>
+              </div>
+            </UCard>
+
+            <nav class="mt-5 grid gap-3 sm:grid-cols-2">
+              <NuxtLink v-if="data?.prev" :to="`/articles/${data.prev.slug}`" class="group">
+                <UCard
+                  class="h-full transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/30 group-hover:shadow-md"
+                >
+                  <p class="flex items-center gap-1 text-[12px] text-dimmed">
+                    <UIcon
+                      name="i-lucide-arrow-left"
+                      class="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-1"
+                    />上一篇
+                  </p>
+                  <p class="mt-1.5 line-clamp-1 text-[14px] font-medium text-highlighted group-hover:text-primary">
+                    {{ data.prev.title }}
+                  </p>
+                </UCard>
+              </NuxtLink>
+              <NuxtLink v-if="data?.next" :to="`/articles/${data.next.slug}`" class="group sm:col-start-2">
+                <UCard
+                  class="h-full text-right transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/30 group-hover:shadow-md"
+                >
+                  <p class="flex items-center justify-end gap-1 text-[12px] text-dimmed">
+                    下一篇<UIcon
+                      name="i-lucide-arrow-right"
+                      class="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                    />
+                  </p>
+                  <p class="mt-1.5 line-clamp-1 text-[14px] font-medium text-highlighted group-hover:text-primary">
+                    {{ data.next.title }}
+                  </p>
+                </UCard>
+              </NuxtLink>
+            </nav>
+          </div>
+
+          <aside v-if="parsed.headings.length" class="hidden lg:block">
+            <div class="sticky top-24">
+              <p class="mb-3 flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-wider text-dimmed">
                 <UIcon name="i-lucide-list-tree" class="h-3.5 w-3.5" />目录
               </p>
-              <ul class="max-h-64 space-y-0.5 overflow-y-auto">
+              <ul class="space-y-0.5 border-l border-black/10 transition-colors duration-300 dark:border-white/10">
                 <li v-for="heading in parsed.headings" :key="heading.id">
                   <button
                     type="button"
-                    class="group flex w-full items-start gap-2 py-1 text-left text-[13px] leading-snug transition-colors"
-                    :class="activeHeading === heading.id ? 'font-medium text-primary' : 'text-muted hover:text-primary'"
+                    class="group -ml-px flex w-full items-start gap-2 border-l-2 py-1.5 pl-3 text-left text-[13px] leading-snug transition-colors"
+                    :class="[
+                      heading.level === 3 ? 'pl-6 text-[12.5px]' : '',
+                      activeHeading === heading.id
+                        ? 'border-primary font-medium text-primary'
+                        : 'border-transparent text-muted hover:border-primary/40 hover:text-primary',
+                    ]"
                     @click="jumpTo(heading.id)"
                   >
                     <span
@@ -221,53 +271,8 @@ const metrics = computed(() => [
                   </button>
                 </li>
               </ul>
-            </nav>
-
-            <div class="article-body" v-html="parsed.html" />
-
-            <div
-              v-if="article.tags.length"
-              class="mt-10 flex flex-wrap items-center gap-2 border-t border-black/5 pt-6 transition-colors duration-300 dark:border-white/10"
-            >
-              <span class="text-[13px] text-dimmed">标签：</span>
-              <NuxtLink v-for="tag in article.tags" :key="tag.slug" :to="`/tags/${tag.slug}`">
-                <UBadge color="primary" variant="soft">{{ tag.name }}</UBadge>
-              </NuxtLink>
             </div>
-          </UCard>
-
-          <nav class="mt-5 grid gap-3 sm:grid-cols-2">
-            <NuxtLink v-if="data?.prev" :to="`/articles/${data.prev.slug}`" class="group">
-              <UCard
-                class="h-full transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/30 group-hover:shadow-md"
-              >
-                <p class="flex items-center gap-1 text-[12px] text-dimmed">
-                  <UIcon
-                    name="i-lucide-arrow-left"
-                    class="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-1"
-                  />上一篇
-                </p>
-                <p class="mt-1.5 line-clamp-1 text-[14px] font-medium text-highlighted group-hover:text-primary">
-                  {{ data.prev.title }}
-                </p>
-              </UCard>
-            </NuxtLink>
-            <NuxtLink v-if="data?.next" :to="`/articles/${data.next.slug}`" class="group sm:col-start-2">
-              <UCard
-                class="h-full text-right transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/30 group-hover:shadow-md"
-              >
-                <p class="flex items-center justify-end gap-1 text-[12px] text-dimmed">
-                  下一篇<UIcon
-                    name="i-lucide-arrow-right"
-                    class="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
-                  />
-                </p>
-                <p class="mt-1.5 line-clamp-1 text-[14px] font-medium text-highlighted group-hover:text-primary">
-                  {{ data.next.title }}
-                </p>
-              </UCard>
-            </NuxtLink>
-          </nav>
+          </aside>
         </div>
       </UContainer>
     </div>
