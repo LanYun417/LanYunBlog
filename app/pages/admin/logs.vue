@@ -343,7 +343,9 @@ function normalizeProvince(raw: string): string {
   if (PROVINCE_ALIASES[raw]) return PROVINCE_ALIASES[raw];
   // 已经是全称（含「省/市/自治区/特别行政区」）直接返回
   if (/(省|市|自治区|特别行政区)$/.test(raw)) return raw;
-  return raw;
+  // 简称兜底：ip2region 偶尔返回「河北」「山东」这类无后缀名，
+  // 补「省」与 GeoJSON 的 province 字段对齐
+  return `${raw}省`;
 }
 
 const locationOption = computed(() => {
