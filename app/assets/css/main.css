@@ -126,6 +126,15 @@ html.dark .article-body th {
   background: var(--ly-soft-bg);
 }
 
+/* 深色正文补充：链接提亮、引用块底色加深（暗底上原浅蓝对比不足） */
+html.dark .article-body a {
+  color: #6fa8ff;
+}
+
+html.dark .article-body blockquote {
+  background: rgba(47, 124, 246, 0.16);
+}
+
 html {
   scroll-behavior: smooth;
 }
@@ -322,7 +331,7 @@ html.dark *::-webkit-scrollbar-thumb {
 .article-body {
   font-size: 16px;
   line-height: 1.85;
-  color: #262b33;
+  color: var(--ly-page-fg);
   word-break: break-word;
 }
 
@@ -349,7 +358,7 @@ html.dark *::-webkit-scrollbar-thumb {
 
 .article-body p,
 .article-body li {
-  color: #333a45;
+  color: var(--ly-page-fg);
 }
 
 .article-body a {
@@ -380,14 +389,14 @@ html.dark *::-webkit-scrollbar-thumb {
   background: var(--ly-accent-soft);
   padding: 12px 18px;
   border-radius: 0 10px 10px 0;
-  color: #45505f;
+  color: var(--ly-page-fg);
 }
 
 .article-body code {
   font-family: var(--font-mono);
   font-size: 0.875em;
-  background: #f1f3f7;
-  border: 1px solid #e3e7ee;
+  background: var(--ly-soft-bg);
+  border: 1px solid var(--ly-card-border);
   border-radius: 6px;
   padding: 0.15em 0.4em;
 }
@@ -417,7 +426,7 @@ html.dark *::-webkit-scrollbar-thumb {
 
 .article-body hr {
   border: 0;
-  border-top: 1px solid #e5e8ee;
+  border-top: 1px solid var(--ly-card-border);
   margin: 2.2em 0;
 }
 
@@ -429,7 +438,7 @@ html.dark *::-webkit-scrollbar-thumb {
 
 .article-body th,
 .article-body td {
-  border: 1px solid #e5e8ee;
+  border: 1px solid var(--ly-card-border);
   padding: 10px 12px;
   text-align: left;
 }
