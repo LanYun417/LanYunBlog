@@ -726,7 +726,60 @@ const errorOption = computed(() => {
       </div>
     </div>
 
-    <!-- 图表区 -->
+    <!-- 访客归属地地图：页面 C 位，最大视觉权重 -->
+
+    <div class="admin-card min-w-0 overflow-hidden px-5 py-4">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex min-w-0 items-center gap-2">
+          <ElButton v-if="mapLevel === 'city'" text class="!px-1.5" @click="backToNation">
+            <ElIcon><UIcon name="i-lucide-arrow-left" class="h-4 w-4" /></ElIcon>
+            <span>全国</span>
+          </ElButton>
+
+          <div class="flex items-center gap-2">
+            <UIcon name="i-lucide-map-pinned" class="h-[18px] w-[18px] text-(--el-color-primary)" />
+
+            <h2 class="truncate text-[15px] font-semibold text-(--el-text-color-primary)">
+              {{ mapLevel === 'city' ? activeProvince : '访客归属地分布' }}
+            </h2>
+          </div>
+
+          <ElTag v-if="mapLevel === 'city'" size="small" type="primary" effect="plain">地级市视图</ElTag>
+        </div>
+
+        <span class="text-[11.5px] text-(--el-text-color-placeholder)">
+          {{
+            mapLevel === 'city'
+              ? '点击左上角返回全国 · Ctrl+滚轮缩放 / 拖拽平移'
+              : '点击省份下钻查看地级市 · Ctrl+滚轮缩放 / 拖拽平移'
+          }}
+        </span>
+      </div>
+
+      <ClientOnly>
+        <div class="relative w-full overflow-hidden rounded-lg h-80 sm:h-96 lg:h-112 xl:h-128">
+          <VChart
+            v-if="mapReady"
+            :option="locationOption"
+            class="absolute inset-0 h-full! w-full!"
+            autoresize
+            @click="onMapClick"
+          />
+
+          <div v-else class="flex h-full items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
+            地图加载中…
+          </div>
+        </div>
+
+        <template #fallback>
+          <div class="flex h-80 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
+            图表加载中…
+          </div>
+        </template>
+      </ClientOnly>
+    </div>
+
+    <!-- 趋势 + 状态码 -->
 
     <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <div class="admin-card min-w-0 overflow-hidden px-5 py-4">
@@ -766,6 +819,8 @@ const errorOption = computed(() => {
       </div>
     </div>
 
+    <!-- 异常码 + 操作类型 -->
+
     <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div class="admin-card min-w-0 overflow-hidden px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">异常状态码分布</h2>
@@ -800,62 +855,22 @@ const errorOption = computed(() => {
       </div>
     </div>
 
-    <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <div class="admin-card min-w-0 overflow-hidden px-5 py-4">
-        <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">热门访问路径</h2>
+    <!-- 热门路径：全宽 -->
 
-        <ClientOnly>
-          <div class="relative w-full overflow-hidden" style="height: 240px">
-            <VChart :option="pathOption" class="absolute inset-0 h-full! w-full!" autoresize />
-          </div>
+    <div class="admin-card min-w-0 overflow-hidden px-5 py-4">
+      <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">热门访问路径</h2>
 
-          <template #fallback>
-            <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
-              图表加载中…
-            </div>
-          </template>
-        </ClientOnly>
-      </div>
-
-      <div class="admin-card min-w-0 overflow-hidden px-5 py-4">
-        <div class="mb-2 flex items-center justify-between gap-2">
-          <div class="flex min-w-0 items-center gap-1">
-            <ElButton v-if="mapLevel === 'city'" text class="!px-1.5" @click="backToNation">
-              <ElIcon><UIcon name="i-lucide-arrow-left" class="h-4 w-4" /></ElIcon>
-            </ElButton>
-
-            <h2 class="truncate text-[14px] font-medium text-(--el-text-color-primary)">
-              {{ mapLevel === 'city' ? activeProvince : '访客归属地分布' }}
-            </h2>
-          </div>
-
-          <span class="shrink-0 text-[11.5px] text-(--el-text-color-placeholder)">
-            {{ mapLevel === 'city' ? '地级市视图 · Ctrl+滚轮缩放' : '按省份着色 · 点击省份下钻 · Ctrl+滚轮缩放' }}
-          </span>
+      <ClientOnly>
+        <div class="relative w-full overflow-hidden" style="height: 240px">
+          <VChart :option="pathOption" class="absolute inset-0 h-full! w-full!" autoresize />
         </div>
 
-        <ClientOnly>
-          <div class="relative w-full overflow-hidden" style="height: 240px">
-            <VChart
-              v-if="mapReady"
-              :option="locationOption"
-              class="absolute inset-0 h-full! w-full!"
-              autoresize
-              @click="onMapClick"
-            />
-
-            <div v-else class="flex h-full items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
-              地图加载中…
-            </div>
+        <template #fallback>
+          <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
+            图表加载中…
           </div>
-
-          <template #fallback>
-            <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
-              图表加载中…
-            </div>
-          </template>
-        </ClientOnly>
-      </div>
+        </template>
+      </ClientOnly>
     </div>
 
     <!-- 日志列表 -->
