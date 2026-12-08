@@ -452,33 +452,18 @@ const errorOption = computed(() => {
     <!-- 日志列表 -->
     <div class="admin-card">
       <div class="flex flex-wrap items-center gap-2 border-b border-(--el-border-color-lighter) px-5 py-3">
-        <ElRadioGroup v-model="activeTab" size="small">
+        <ElRadioGroup v-model="activeTab">
           <ElRadioButton value="request">HTTP 请求</ElRadioButton>
           <ElRadioButton value="login">登录日志</ElRadioButton>
           <ElRadioButton value="operation">操作日志</ElRadioButton>
         </ElRadioGroup>
 
         <div class="ml-auto flex flex-wrap items-center gap-2">
-          <ElInput
-            v-model="keyword"
-            placeholder="搜索路径 / IP / UA"
-            size="small"
-            clearable
-            class="w-47.5!"
-            @keyup.enter="search"
-          />
-          <ElInput
-            v-model="ipFilter"
-            placeholder="IP 精确筛选"
-            size="small"
-            clearable
-            class="w-35!"
-            @keyup.enter="search"
-          />
+          <ElInput v-model="keyword" placeholder="搜索路径 / IP / UA" clearable class="w-47.5!" @keyup.enter="search" />
+          <ElInput v-model="ipFilter" placeholder="IP 精确筛选" clearable class="w-35!" @keyup.enter="search" />
           <ElDatePicker
             v-model="dateRange"
             type="daterange"
-            size="small"
             range-separator="~"
             start-placeholder="开始日期"
             end-placeholder="结束日期"
@@ -489,7 +474,6 @@ const errorOption = computed(() => {
             v-if="activeTab === 'request'"
             v-model="statusFilter"
             placeholder="状态码"
-            size="small"
             clearable
             class="w-27.5!"
           >
@@ -502,19 +486,18 @@ const errorOption = computed(() => {
             v-else-if="activeTab === 'login'"
             v-model="successFilter"
             placeholder="结果"
-            size="small"
             clearable
             class="w-25!"
           >
             <ElOption label="成功" value="1" />
             <ElOption label="失败" value="0" />
           </ElSelect>
-          <ElButton size="small" type="primary" @click="search">
+          <ElButton type="primary" @click="search">
             <ElIcon><UIcon name="i-lucide-search" class="h-3.5 w-3.5" /></ElIcon>
             <span>查询</span>
           </ElButton>
-          <ElButton size="small" @click="resetFilters">重置</ElButton>
-          <ElButton size="small" type="danger" plain @click="clearDialog = true">
+          <ElButton @click="resetFilters">重置</ElButton>
+          <ElButton type="danger" plain @click="clearDialog = true">
             <ElIcon><UIcon name="i-lucide-trash-2" class="h-3.5 w-3.5" /></ElIcon>
             <span>清理</span>
           </ElButton>
