@@ -370,7 +370,7 @@ const errorOption = computed(() => {
   <div class="space-y-4">
     <!-- 统计卡片 -->
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div v-for="card in cards" :key="card.label" class="admin-card px-5 py-4">
+      <div v-for="card in cards" :key="card.label" class="admin-card min-w-0 px-5 py-4">
         <p class="text-[12.5px] text-(--el-text-color-placeholder)">{{ card.label }}</p>
         <p class="mt-2 text-[26px] font-semibold leading-none text-(--el-text-color-primary)">{{ card.value }}</p>
         <p class="mt-3 text-[12px] text-(--el-text-color-placeholder)">{{ card.hint }}</p>
@@ -378,14 +378,16 @@ const errorOption = computed(() => {
     </div>
 
     <!-- 图表区 -->
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <div class="admin-card px-5 py-4">
+    <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div class="admin-card min-w-0 overflow-hidden px-5 py-4">
         <div class="mb-2 flex items-center justify-between">
           <h2 class="text-[14px] font-medium text-(--el-text-color-primary)">近 7 天请求趋势</h2>
           <span class="text-[12px] text-(--el-text-color-placeholder)">平均耗时 {{ averageDuration }}ms</span>
         </div>
         <ClientOnly>
-          <VChart :option="trendOption" class="h-48! w-full! sm:h-55!" autoresize />
+          <div class="relative w-full overflow-hidden" style="height: 220px">
+            <VChart :option="trendOption" class="absolute inset-0 h-full! w-full!" autoresize />
+          </div>
           <template #fallback>
             <div class="flex h-55 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
               图表加载中…
@@ -394,10 +396,12 @@ const errorOption = computed(() => {
         </ClientOnly>
       </div>
 
-      <div class="admin-card px-5 py-4">
+      <div class="admin-card min-w-0 overflow-hidden px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">状态码分布</h2>
         <ClientOnly>
-          <VChart :option="statusOption" class="h-48! w-full! sm:h-55!" autoresize />
+          <div class="relative w-full overflow-hidden" style="height: 220px">
+            <VChart :option="statusOption" class="absolute inset-0 h-full! w-full!" autoresize />
+          </div>
           <template #fallback>
             <div class="flex h-55 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
               图表加载中…
@@ -407,11 +411,13 @@ const errorOption = computed(() => {
       </div>
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <div class="admin-card px-5 py-4">
+    <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div class="admin-card min-w-0 overflow-hidden px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">异常状态码分布</h2>
         <ClientOnly>
-          <VChart :option="errorOption" class="h-52! w-full! sm:h-60!" autoresize />
+          <div class="relative w-full overflow-hidden" style="height: 240px">
+            <VChart :option="errorOption" class="absolute inset-0 h-full! w-full!" autoresize />
+          </div>
           <template #fallback>
             <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
               图表加载中…
@@ -420,10 +426,12 @@ const errorOption = computed(() => {
         </ClientOnly>
       </div>
 
-      <div class="admin-card px-5 py-4">
+      <div class="admin-card min-w-0 overflow-hidden px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">操作类型分布</h2>
         <ClientOnly>
-          <VChart :option="actionOption" class="h-52! w-full! sm:h-60!" autoresize />
+          <div class="relative w-full overflow-hidden" style="height: 240px">
+            <VChart :option="actionOption" class="absolute inset-0 h-full! w-full!" autoresize />
+          </div>
           <template #fallback>
             <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
               图表加载中…
@@ -433,11 +441,13 @@ const errorOption = computed(() => {
       </div>
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <div class="admin-card px-5 py-4">
+    <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div class="admin-card min-w-0 overflow-hidden px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">热门访问路径</h2>
         <ClientOnly>
-          <VChart :option="pathOption" class="h-52! w-full! sm:h-60!" autoresize />
+          <div class="relative w-full overflow-hidden" style="height: 240px">
+            <VChart :option="pathOption" class="absolute inset-0 h-full! w-full!" autoresize />
+          </div>
           <template #fallback>
             <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
               图表加载中…
@@ -446,10 +456,12 @@ const errorOption = computed(() => {
         </ClientOnly>
       </div>
 
-      <div class="admin-card px-5 py-4">
+      <div class="admin-card min-w-0 overflow-hidden px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">访客归属地分布</h2>
         <ClientOnly>
-          <VChart :option="locationOption" class="h-52! w-full! sm:h-60!" autoresize />
+          <div class="relative w-full overflow-hidden" style="height: 240px">
+            <VChart :option="locationOption" class="absolute inset-0 h-full! w-full!" autoresize />
+          </div>
           <template #fallback>
             <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
               图表加载中…

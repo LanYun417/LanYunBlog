@@ -116,7 +116,7 @@ const trendOption = computed(() => ({
       </div>
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+    <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <div class="admin-card px-5 py-4">
         <div class="mb-4 flex items-center justify-between">
           <h2 class="text-[14px] font-medium text-(--el-text-color-primary)">文章产出趋势</h2>
@@ -124,7 +124,9 @@ const trendOption = computed(() => ({
         </div>
 
         <ClientOnly v-if="trend.length">
-          <VChart :option="trendOption" class="h-40! w-full! sm:h-44!" autoresize />
+          <div class="relative w-full overflow-hidden" style="height: 180px">
+            <VChart :option="trendOption" class="absolute inset-0 h-full! w-full!" autoresize />
+          </div>
           <template #fallback>
             <div class="flex h-44 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
               图表加载中…
