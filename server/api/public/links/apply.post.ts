@@ -43,7 +43,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: '请填写有效的 http(s) 网址' });
   }
   assertLength(url, 300, '站点链接');
-  assertLength(description, 120, '站点描述');
+  assertLength(description, 100, '站点描述');
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw createError({ statusCode: 400, statusMessage: '邮箱格式不正确' });
   }

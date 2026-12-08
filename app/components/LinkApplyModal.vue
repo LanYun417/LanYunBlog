@@ -104,7 +104,7 @@ async function submit(): Promise<void> {
               placeholder="一句话介绍你的站点"
               class="w-full"
               :rows="2"
-              maxlength="120"
+              maxlength="100"
             />
           </label>
           <label class="block">
