@@ -10,7 +10,7 @@ const coverInput = ref<HTMLInputElement>();
 const uploadingCover = ref(false);
 
 const { data: categoryData } = await useFetch<{ tree: Category[]; flat: Category[] }>('/api/admin/categories');
-const { data: tags } = await useFetch<Tag[]>('/api/admin/tags');
+const { data: tags, refresh: refreshTags } = await useFetch<Tag[]>('/api/admin/tags');
 
 const form = reactive({
   title: '',
@@ -28,25 +28,57 @@ const form = reactive({
 
 const articleId = computed(() => props.id);
 
-/** 分类下拉按层级缩进，父级在前，视觉上能看出多级结构 */
-const categoryOptions = computed(() => {
+/** 分类下拉用树形结构（可折叠展开的多级层级，不再靠空格缩进伪装） */
+const categoryTree = computed<Array<Category & { children?: Category[] }>>(() => {
   const flat = categoryData.value?.flat ?? [];
-  const children = new Map<number | null, Category[]>();
-  for (const item of flat) {
-    const key = item.parentId ?? null;
-    children.set(key, [...(children.get(key) ?? []), item]);
+  const byId = new Map<number, Category & { children?: Category[] }>();
+  for (const item of flat) byId.set(item.id, { ...item, children: [] });
+  const roots: Array<Category & { children?: Category[] }> = [];
+  for (const node of byId.values()) {
+    const parent = node.parentId ? byId.get(node.parentId) : undefined;
+    if (parent) parent.children?.push(node);
+    else roots.push(node);
   }
-
-  const options: Array<{ id: number; label: string }> = [];
-  const walk = (parent: number | null, depth: number): void => {
-    for (const item of children.get(parent) ?? []) {
-      options.push({ id: item.id, label: `${'　'.repeat(depth)}${depth ? '└ ' : ''}${item.name}` });
-      walk(item.id, depth + 1);
-    }
-  };
-  walk(null, 0);
-  return options;
+  return roots;
 });
+
+/**
+ * 标签多选支持直接输入：确认后若是不存在的标签（ElSelect allow-create 传入
+ * 原始字符串），自动创建并拿真实 id 替换占位值。
+ */
+async function onTagsChange(): Promise<void> {
+  const raw = form.tags as unknown as Array<string | number>;
+  const newNames = raw.filter((value): value is string => typeof value === 'string');
+  if (!newNames.length) return;
+
+  // 先撤掉字符串占位，只留真实 id
+  form.tags = raw.filter((value) => typeof value === 'number').map(Number);
+
+  for (const name of newNames) {
+    const trimmed = name.trim();
+    if (!trimmed) continue;
+    try {
+      const tag = await $fetch<Tag>('/api/admin/tags', { method: 'POST', body: { name: trimmed } });
+      if (!form.tags.includes(tag.id)) form.tags.push(tag.id);
+      ElMessage.success(`已创建标签「${tag.name}」`);
+    } catch (error: unknown) {
+      const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
+      ElMessage.error(message || `标签「${trimmed}」创建失败`);
+    }
+  }
+  void refreshTags();
+}
+
+/** Ctrl/Cmd+S 保存为草稿：capture 阶段先于富文本编辑器处理 */
+function onSaveShortcut(event: KeyboardEvent): void {
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 's') {
+    event.preventDefault();
+    if (!saving.value && !loading.value) void save('draft');
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onSaveShortcut, true));
+onBeforeUnmount(() => window.removeEventListener('keydown', onSaveShortcut, true));
 
 if (articleId.value) {
   loading.value = true;
@@ -194,13 +226,8 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
           />
           <div class="mt-3 flex items-center gap-2">
             <span class="text-[12.5px] text-(--el-text-color-placeholder)">slug</span>
-            <ElInput
-              v-model="form.slug"
-              placeholder="留空则自动生成，例如 build-blog-with-nuxt"
-              size="small"
-              class="flex-1"
-            />
-            <ElButton size="small" @click="generateSlug">由标题生成</ElButton>
+            <ElInput v-model="form.slug" placeholder="留空则自动生成，例如 build-blog-with-nuxt" class="flex-1" />
+            <ElButton @click="generateSlug">由标题生成</ElButton>
           </div>
         </div>
 
@@ -214,7 +241,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
           <div class="space-y-3">
             <div>
               <label class="mb-1.5 block text-[12.5px] text-(--el-text-color-secondary)">状态</label>
-              <ElRadioGroup v-model="form.status" size="small">
+              <ElRadioGroup v-model="form.status">
                 <ElRadioButton value="published">已发布</ElRadioButton>
                 <ElRadioButton value="draft">草稿</ElRadioButton>
               </ElRadioGroup>
@@ -228,18 +255,17 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
                 value-format="YYYY-MM-DD HH:mm:ss"
                 placeholder="留空则使用当前时间"
                 class="w-full!"
-                size="small"
               />
             </div>
 
             <div class="flex items-center justify-between">
               <span class="text-[12.5px] text-(--el-text-color-secondary)">置顶</span>
-              <ElSwitch v-model="form.isTop" size="small" />
+              <ElSwitch v-model="form.isTop" />
             </div>
 
             <div class="flex items-center justify-between">
               <span class="text-[12.5px] text-(--el-text-color-secondary)">作者</span>
-              <ElInput v-model="form.author" placeholder="默认站长" size="small" class="w-40!" />
+              <ElInput v-model="form.author" placeholder="默认站长" class="w-40!" />
             </div>
           </div>
         </div>
@@ -247,18 +273,32 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
         <div class="admin-card px-4 py-4">
           <h2 class="mb-3 text-[13.5px] font-medium text-(--el-text-color-primary)">分类与标签</h2>
           <div class="space-y-3">
-            <ElSelect v-model="form.categoryId" placeholder="选择分类" clearable class="w-full!" size="small">
-              <ElOption v-for="item in categoryOptions" :key="item.id" :label="item.label" :value="item.id" />
-            </ElSelect>
+            <!-- 分类：树形下拉，保留多级层级；check-strictly 允许直接选父级 -->
+            <ElTreeSelect
+              v-model="form.categoryId"
+              :data="categoryTree"
+              node-key="id"
+              :props="{ label: 'name', children: 'children' }"
+              check-strictly
+              clearable
+              filterable
+              placeholder="选择分类"
+              class="w-full!"
+            />
 
+            <!-- 标签：可直接输入，回车确认；不存在的自动创建 -->
             <ElSelect
               v-model="form.tags"
               multiple
+              filterable
+              allow-create
+              default-first-option
+              :reserve-keyword="false"
               collapse-tags
               collapse-tags-tooltip
-              placeholder="选择标签"
+              placeholder="输入标签，回车确认（不存在则自动创建）"
               class="w-full!"
-              size="small"
+              @change="onTagsChange"
             >
               <ElOption v-for="tag in tags ?? []" :key="tag.id" :label="tag.name" :value="tag.id" />
             </ElSelect>
@@ -268,9 +308,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
         <div class="admin-card px-4 py-4">
           <div class="mb-2 flex items-center justify-between">
             <h2 class="text-[13.5px] font-medium text-(--el-text-color-primary)">封面</h2>
-            <ElButton text size="small" class="text-blue-600!" :loading="uploadingCover" @click="pickCover"
-              >上传</ElButton
-            >
+            <ElButton text class="text-blue-600!" :loading="uploadingCover" @click="pickCover">上传</ElButton>
           </div>
 
           <div
@@ -282,14 +320,14 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
             </div>
           </div>
 
-          <ElInput v-model="form.cover" placeholder="也可直接填写图片地址" size="small" class="mt-2" />
+          <ElInput v-model="form.cover" placeholder="也可直接填写图片地址" class="mt-2" />
           <input ref="coverInput" type="file" accept="image/*" class="hidden" @change="uploadCover" />
         </div>
 
         <div class="admin-card px-4 py-4">
           <div class="mb-2 flex items-center justify-between">
             <h2 class="text-[13.5px] font-medium text-(--el-text-color-primary)">摘要</h2>
-            <ElButton text size="small" class="text-blue-600!" @click="extractSummary">从正文提取</ElButton>
+            <ElButton text class="text-blue-600!" @click="extractSummary">从正文提取</ElButton>
           </div>
           <ElInput
             v-model="form.summary"
