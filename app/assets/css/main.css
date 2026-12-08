@@ -485,6 +485,16 @@ html.dark *::-webkit-scrollbar-thumb {
   font-weight: 600;
 }
 
+/* ---------- 后台弹窗窄屏兜底：Element Plus 固定 width 的 Dialog 不超出视口 ---------- */
+@media (max-width: 640px) {
+  .el-dialog,
+  .el-dialog .el-dialog__body {
+    /* 留出两侧 16px，保证边缘可点 */
+    width: calc(100vw - 32px) !important;
+    max-width: calc(100vw - 32px) !important;
+  }
+}
+
 /* ---------- 后台：Element Plus 与 Tailwind 的边界修正 ---------- */
 
 /* 用 html:root 提高优先级，确保覆盖 Element Plus 自带的调色板 */

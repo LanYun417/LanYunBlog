@@ -504,88 +504,94 @@ const errorOption = computed(() => {
         </div>
       </div>
 
-      <!-- HTTP 请求日志 -->
-      <ElTable v-if="activeTab === 'request'" :data="requestItems" class="admin-table" size="default">
-        <ElTableColumn label="方法" width="76">
-          <template #default="{ row }">
-            <ElTag :type="methodType(row.method)" size="small" effect="light">{{ row.method }}</ElTag>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="path" label="请求路径" min-width="240" show-overflow-tooltip />
-        <ElTableColumn label="状态码" width="88">
-          <template #default="{ row }">
-            <ElTag :type="statusType(row.status)" size="small" effect="light">{{ row.status }}</ElTag>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="耗时" width="88">
-          <template #default="{ row }">
-            <span :class="row.duration > 1000 ? 'text-orange-500' : 'text-(--el-text-color-secondary)'"
-              >{{ row.duration }}ms</span
-            >
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="IP / 归属地" min-width="190">
-          <template #default="{ row }">
-            <div class="text-[12.5px] text-(--el-text-color-primary)">{{ row.ip }}</div>
-            <div class="text-[11.5px] text-(--el-text-color-placeholder)">
-              {{ row.location }}<template v-if="row.isp"> · {{ row.isp }}</template>
-            </div>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="ua" label="User-Agent" min-width="200" show-overflow-tooltip />
-        <ElTableColumn prop="time" label="时间" width="160" />
-      </ElTable>
+      <!-- HTTP 请求日志（窄屏横向滚动，避免列被压扁） -->
+      <div v-if="activeTab === 'request'" class="min-w-0 overflow-x-auto">
+        <ElTable :data="requestItems" style="min-width: 860px" class="admin-table" size="default">
+          <ElTableColumn label="方法" width="76">
+            <template #default="{ row }">
+              <ElTag :type="methodType(row.method)" size="small" effect="light">{{ row.method }}</ElTag>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="path" label="请求路径" min-width="240" show-overflow-tooltip />
+          <ElTableColumn label="状态码" width="88">
+            <template #default="{ row }">
+              <ElTag :type="statusType(row.status)" size="small" effect="light">{{ row.status }}</ElTag>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="耗时" width="88">
+            <template #default="{ row }">
+              <span :class="row.duration > 1000 ? 'text-orange-500' : 'text-(--el-text-color-secondary)'"
+                >{{ row.duration }}ms</span
+              >
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="IP / 归属地" min-width="190">
+            <template #default="{ row }">
+              <div class="text-[12.5px] text-(--el-text-color-primary)">{{ row.ip }}</div>
+              <div class="text-[11.5px] text-(--el-text-color-placeholder)">
+                {{ row.location }}<template v-if="row.isp"> · {{ row.isp }}</template>
+              </div>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="ua" label="User-Agent" min-width="200" show-overflow-tooltip />
+          <ElTableColumn prop="time" label="时间" width="160" />
+        </ElTable>
+      </div>
 
       <!-- 登录日志 -->
-      <ElTable v-else-if="activeTab === 'login'" :data="loginItems" class="admin-table" size="default">
-        <ElTableColumn label="结果" width="90">
-          <template #default="{ row }">
-            <ElTag :type="row.success ? 'success' : 'danger'" size="small" effect="light">
-              {{ row.success ? '成功' : '失败' }}
-            </ElTag>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="reason" label="说明" min-width="140" />
-        <ElTableColumn label="IP / 归属地" min-width="190">
-          <template #default="{ row }">
-            <div class="text-[12.5px] text-(--el-text-color-primary)">{{ row.ip }}</div>
-            <div class="text-[11.5px] text-(--el-text-color-placeholder)">
-              {{ row.location }}<template v-if="row.isp"> · {{ row.isp }}</template>
-            </div>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="ua" label="User-Agent" min-width="220" show-overflow-tooltip />
-        <ElTableColumn prop="time" label="时间" width="160" />
-      </ElTable>
+      <div v-else-if="activeTab === 'login'" class="min-w-0 overflow-x-auto">
+        <ElTable :data="loginItems" style="min-width: 780px" class="admin-table" size="default">
+          <ElTableColumn label="结果" width="90">
+            <template #default="{ row }">
+              <ElTag :type="row.success ? 'success' : 'danger'" size="small" effect="light">
+                {{ row.success ? '成功' : '失败' }}
+              </ElTag>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="reason" label="说明" min-width="140" />
+          <ElTableColumn label="IP / 归属地" min-width="190">
+            <template #default="{ row }">
+              <div class="text-[12.5px] text-(--el-text-color-primary)">{{ row.ip }}</div>
+              <div class="text-[11.5px] text-(--el-text-color-placeholder)">
+                {{ row.location }}<template v-if="row.isp"> · {{ row.isp }}</template>
+              </div>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="ua" label="User-Agent" min-width="220" show-overflow-tooltip />
+          <ElTableColumn prop="time" label="时间" width="160" />
+        </ElTable>
+      </div>
 
       <!-- 操作日志 -->
-      <ElTable v-else :data="operationItems" class="admin-table" size="default">
-        <ElTableColumn prop="action" label="操作" width="120">
-          <template #default="{ row }">
-            <ElTag size="small" effect="plain" type="primary">{{ row.action }}</ElTag>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="target" label="对象" width="90" />
-        <ElTableColumn label="方法" width="76">
-          <template #default="{ row }">
-            <ElTag :type="methodType(row.method)" size="small" effect="light">{{ row.method }}</ElTag>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="path" label="接口" min-width="220" show-overflow-tooltip />
-        <ElTableColumn label="结果" width="90">
-          <template #default="{ row }">
-            <ElTag :type="statusType(row.status)" size="small" effect="light">{{ row.status }}</ElTag>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="IP / 归属地" min-width="180">
-          <template #default="{ row }">
-            <div class="text-[12.5px] text-(--el-text-color-primary)">{{ row.ip }}</div>
-            <div class="text-[11.5px] text-(--el-text-color-placeholder)">{{ row.location }}</div>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="detail" label="详情" min-width="140" show-overflow-tooltip />
-        <ElTableColumn prop="time" label="时间" width="160" />
-      </ElTable>
+      <div v-else class="min-w-0 overflow-x-auto">
+        <ElTable :data="operationItems" style="min-width: 800px" class="admin-table" size="default">
+          <ElTableColumn prop="action" label="操作" width="120">
+            <template #default="{ row }">
+              <ElTag size="small" effect="plain" type="primary">{{ row.action }}</ElTag>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="target" label="对象" width="90" />
+          <ElTableColumn label="方法" width="76">
+            <template #default="{ row }">
+              <ElTag :type="methodType(row.method)" size="small" effect="light">{{ row.method }}</ElTag>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="path" label="接口" min-width="220" show-overflow-tooltip />
+          <ElTableColumn label="结果" width="90">
+            <template #default="{ row }">
+              <ElTag :type="statusType(row.status)" size="small" effect="light">{{ row.status }}</ElTag>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="IP / 归属地" min-width="180">
+            <template #default="{ row }">
+              <div class="text-[12.5px] text-(--el-text-color-primary)">{{ row.ip }}</div>
+              <div class="text-[11.5px] text-(--el-text-color-placeholder)">{{ row.location }}</div>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="detail" label="详情" min-width="140" show-overflow-tooltip />
+          <ElTableColumn prop="time" label="时间" width="160" />
+        </ElTable>
+      </div>
 
       <div class="flex items-center justify-between border-t border-(--el-border-color-lighter) px-5 py-3">
         <span class="text-[12.5px] text-(--el-text-color-placeholder)">共 {{ total }} 条记录</span>

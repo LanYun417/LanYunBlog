@@ -169,29 +169,31 @@ const trendOption = computed(() => ({
           管理文章
         </ElButton>
       </div>
-      <ElTable :data="data?.recent ?? []" class="admin-table" size="default">
-        <ElTableColumn prop="title" label="标题" min-width="260" show-overflow-tooltip />
-        <ElTableColumn label="状态" width="100">
-          <template #default="{ row }">
-            <ElTag :type="row.status === 'published' ? 'success' : 'info'" size="small" effect="light">
-              {{ row.status === 'published' ? '已发布' : '草稿' }}
-            </ElTag>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="views" label="阅读" width="90" />
-        <ElTableColumn prop="time" label="时间" width="170" />
-        <ElTableColumn label="操作" width="90">
-          <template #default="{ row }">
-            <ElButton
-              text
-              size="small"
-              class="!text-[var(--el-color-primary)]"
-              @click="navigateTo('/admin/articles/' + row.id + '/edit')"
-              >编辑</ElButton
-            >
-          </template>
-        </ElTableColumn>
-      </ElTable>
+      <div class="min-w-0 overflow-x-auto">
+        <ElTable :data="data?.recent ?? []" style="min-width: 720px" class="admin-table" size="default">
+          <ElTableColumn prop="title" label="标题" min-width="260" show-overflow-tooltip />
+          <ElTableColumn label="状态" width="100">
+            <template #default="{ row }">
+              <ElTag :type="row.status === 'published' ? 'success' : 'info'" size="small" effect="light">
+                {{ row.status === 'published' ? '已发布' : '草稿' }}
+              </ElTag>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="views" label="阅读" width="90" />
+          <ElTableColumn prop="time" label="时间" width="170" />
+          <ElTableColumn label="操作" width="90">
+            <template #default="{ row }">
+              <ElButton
+                text
+                size="small"
+                class="!text-[var(--el-color-primary)]"
+                @click="navigateTo('/admin/articles/' + row.id + '/edit')"
+                >编辑</ElButton
+              >
+            </template>
+          </ElTableColumn>
+        </ElTable>
+      </div>
     </div>
   </div>
 </template>

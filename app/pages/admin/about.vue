@@ -149,10 +149,10 @@ async function save(): Promise<void> {
           </div>
 
           <div v-if="form.socials.length" class="space-y-2">
-            <div v-for="(item, index) in form.socials" :key="index" class="flex items-center gap-2">
-              <ElInput v-model="item.name" placeholder="名称" class="w-28!" size="small" maxlength="40" />
-              <ElInput v-model="item.icon" placeholder="图标，如 i-lucide-github" class="w-44!" size="small" />
-              <ElInput v-model="item.url" placeholder="链接地址" class="flex-1" size="small" maxlength="300" />
+            <div v-for="(item, index) in form.socials" :key="index" class="flex flex-wrap items-center gap-2">
+              <ElInput v-model="item.name" placeholder="名称" class="w-24!" size="small" maxlength="40" />
+              <ElInput v-model="item.icon" placeholder="图标，如 i-lucide-github" class="w-36!" size="small" />
+              <ElInput v-model="item.url" placeholder="链接地址" class="min-w-45 flex-1" size="small" maxlength="300" />
               <ElButton text size="small" class="text-red-500!" @click="removeSocial(index)">
                 <ElIcon><UIcon name="i-lucide-trash-2" class="h-3.5 w-3.5" /></ElIcon>
               </ElButton>
