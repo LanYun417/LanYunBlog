@@ -172,7 +172,7 @@ function toggleSidebar(): void {
 
 <template>
   <ElConfigProvider :locale="zhCn">
-    <div class="admin-root flex h-screen overflow-hidden bg-[var(--el-bg-color-page)]">
+    <div class="admin-root flex h-screen overflow-hidden bg-(--el-bg-color-page)">
       <Transition
         enter-active-class="transition-opacity duration-200"
         enter-from-class="opacity-0"
@@ -183,18 +183,18 @@ function toggleSidebar(): void {
       </Transition>
 
       <aside
-        class="admin-sidebar fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col overflow-hidden border-r border-[var(--el-border-color-light)] bg-[var(--el-bg-color)] shadow-[4px_0_12px_rgb(0_0_0/8%)] transition-[width,transform] duration-300 md:static"
+        class="admin-sidebar fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col overflow-hidden border-r border-(--el-border-color-light) bg-(--el-bg-color) shadow-[4px_0_12px_rgb(0_0_0/8%)] transition-[width,transform] duration-300 md:static"
         :style="{ width: `${sidebarWidth}px` }"
         :class="isMobile && !drawerOpen ? '-translate-x-full' : 'translate-x-0'"
       >
         <NuxtLink
           to="/admin"
-          class="flex h-[50px] shrink-0 items-center justify-center gap-2.5 overflow-hidden select-none"
+          class="flex h-12.5 shrink-0 items-center justify-center gap-2.5 overflow-hidden select-none"
         >
           <img src="/logo-mark.svg" alt="LY" class="h-6 w-6 shrink-0" />
           <span
             v-show="!collapsed || isMobile"
-            class="whitespace-nowrap bg-gradient-to-r from-[var(--el-color-primary)] to-indigo-500 bg-clip-text text-[16px] font-bold tracking-[0.5px] text-transparent"
+            class="whitespace-nowrap bg-linear-to-r from-(--el-color-primary) to-indigo-500 bg-clip-text text-[16px] font-bold tracking-[0.5px] text-transparent"
             >{{ brandName }}</span
           >
         </NuxtLink>
@@ -230,7 +230,7 @@ function toggleSidebar(): void {
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col">
-        <header class="shrink-0 bg-[var(--el-bg-color)]">
+        <header class="shrink-0 bg-(--el-bg-color)">
           <div
             class="flex h-[50px] items-center justify-between border-b border-[var(--el-border-color-light)] px-3 shadow sm:px-4"
           >
@@ -346,40 +346,40 @@ function toggleSidebar(): void {
         <Teleport to="body">
           <div
             v-if="tabMenu"
-            class="fixed z-[70] min-w-[150px] overflow-hidden rounded-lg border border-[var(--el-border-color-light)] bg-[var(--el-bg-color)] py-1 shadow-[0_8px_24px_rgba(15,23,42,0.12)]"
+            class="fixed z-70 min-w-37.5 overflow-hidden rounded-lg border border-(--el-border-color-light) bg-(--el-bg-color) py-1 shadow-[0_8px_24px_rgba(15,23,42,0.12)]"
             :style="{ left: `${tabMenu.x}px`, top: `${tabMenu.y}px` }"
             @click.stop
           >
             <button
               type="button"
-              class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-[var(--el-text-color-regular)] transition-colors hover:bg-[var(--el-fill-color-light)] hover:text-[var(--el-color-primary)]"
+              class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-(--el-text-color-regular) transition-colors hover:bg-(--el-fill-color-light) hover:text-(--el-color-primary)"
               @click="closeFromMenu(tabMenu.path)"
             >
               <UIcon name="i-lucide-x" class="h-3.5 w-3.5" />关闭
             </button>
             <button
               type="button"
-              class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-[var(--el-text-color-regular)] transition-colors hover:bg-[var(--el-fill-color-light)] hover:text-[var(--el-color-primary)]"
+              class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-(--el-text-color-regular) transition-colors hover:bg-(--el-fill-color-light) hover:text-(--el-color-primary)"
               @click="closeOthersFromMenu(tabMenu.path)"
             >
               <UIcon name="i-lucide-square-x" class="h-3.5 w-3.5" />关闭其他
             </button>
             <button
               type="button"
-              class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-[var(--el-text-color-regular)] transition-colors hover:bg-[var(--el-fill-color-light)] hover:text-[var(--el-color-primary)]"
+              class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-(--el-text-color-regular) transition-colors hover:bg-(--el-fill-color-light) hover:text-(--el-color-primary)"
               @click="closeAll"
             >
               <UIcon name="i-lucide-trash-2" class="h-3.5 w-3.5" />关闭全部
             </button>
             <div
               v-if="hasLeftTabs || hasRightTabs"
-              class="my-1 h-px bg-[var(--el-border-color-lighter)]"
+              class="my-1 h-px bg-(--el-border-color-lighter)"
               aria-hidden="true"
             />
             <button
               v-if="hasLeftTabs"
               type="button"
-              class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-[var(--el-text-color-regular)] transition-colors hover:bg-[var(--el-fill-color-light)] hover:text-[var(--el-color-primary)]"
+              class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-(--el-text-color-regular) transition-colors hover:bg-(--el-fill-color-light) hover:text-(--el-color-primary)"
               @click="closeSideFromMenu(tabMenu.path, 'left')"
             >
               <UIcon name="i-lucide-arrow-left" class="h-3.5 w-3.5" />关闭左侧
@@ -387,7 +387,7 @@ function toggleSidebar(): void {
             <button
               v-if="hasRightTabs"
               type="button"
-              class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-[var(--el-text-color-regular)] transition-colors hover:bg-[var(--el-fill-color-light)] hover:text-[var(--el-color-primary)]"
+              class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-(--el-text-color-regular) transition-colors hover:bg-(--el-fill-color-light) hover:text-(--el-color-primary)"
               @click="closeSideFromMenu(tabMenu.path, 'right')"
             >
               <UIcon name="i-lucide-arrow-right" class="h-3.5 w-3.5" />关闭右侧
@@ -395,7 +395,7 @@ function toggleSidebar(): void {
           </div>
         </Teleport>
 
-        <main class="min-h-0 flex-1 overflow-hidden bg-[var(--el-bg-color-page)]">
+        <main class="min-h-0 flex-1 overflow-hidden bg-(--el-bg-color-page)">
           <ElScrollbar class="h-full">
             <div class="p-3 xl:p-4 2xl:px-6 2xl:py-5">
               <slot />
