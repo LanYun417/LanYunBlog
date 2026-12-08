@@ -85,7 +85,7 @@ async function remove(category: Category): Promise<void> {
 <template>
   <div>
     <div class="admin-card">
-      <div class="mb-3 flex flex-wrap items-center justify-between gap-y-2">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-y-2 px-4 py-3">
         <div class="flex min-w-0 items-center gap-2">
           <span class="text-[15px] font-semibold text-(--el-text-color-primary)">分类管理</span>
           <span class="hidden text-[12px] text-(--el-text-color-placeholder) sm:inline"
