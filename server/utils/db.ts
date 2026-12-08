@@ -166,6 +166,12 @@ CREATE TABLE IF NOT EXISTS operation_logs (
 
 CREATE INDEX IF NOT EXISTS idx_operation_logs_time ON operation_logs (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_operation_logs_action ON operation_logs (action);
+
+/* 查询热点补索引：相册照片列表、标签反查文章、友链前台过滤、置顶排序 */
+CREATE INDEX IF NOT EXISTS idx_photos_album ON photos (album_id, sort);
+CREATE INDEX IF NOT EXISTS idx_article_tags_tag ON article_tags (tag_id);
+CREATE INDEX IF NOT EXISTS idx_links_visible_sort ON links (visible, sort);
+CREATE INDEX IF NOT EXISTS idx_articles_top_time ON articles (is_top DESC, published_at DESC);
 `;
 
 export function useDb(): DatabaseSync {
@@ -173,7 +179,15 @@ export function useDb(): DatabaseSync {
 
   const file = join(useDataDir(), 'lyblog.db');
   const db = new DatabaseSync(file);
+  // WAL：读写并发（日志写入不阻塞页面查询）；NORMAL 在 WAL 下持久性足够且快得多
   db.exec('PRAGMA journal_mode = WAL;');
+  db.exec('PRAGMA synchronous = NORMAL;');
+  // 64MB 页缓存 + 256MB 内存映射：博客数据量下基本可全量缓存，查询走内存
+  db.exec('PRAGMA cache_size = -65536;');
+  db.exec('PRAGMA mmap_size = 268435456;');
+  // 写锁等待 5s，避免并发写入直接报 SQLITE_BUSY
+  db.exec('PRAGMA busy_timeout = 5000;');
+  db.exec('PRAGMA temp_store = MEMORY;');
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
 

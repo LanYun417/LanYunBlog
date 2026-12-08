@@ -1,12 +1,39 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { H3Event } from 'h3';
 
 const COOKIE_NAME = 'lyblog_admin';
 const MAX_AGE = 60 * 60 * 24 * 7;
 
+/** 未配置密钥时的进程内兜底（保证同一进程内 token 校验一致） */
+let fallbackSecret: string | null = null;
+
+/**
+ * 会话签名密钥。
+ * 优先 NUXT_SESSION_SECRET；未配置时生成随机密钥并持久化到 data/.session-secret
+ * （600 权限），绝不使用可预测的硬编码默认值——否则任何人都能伪造管理员 token。
+ */
 function sessionSecret(): string {
   const config = useRuntimeConfig();
-  return config.sessionSecret || 'lyblog-dev-secret-change-me';
+  if (config.sessionSecret) return config.sessionSecret;
+
+  const file = join(useDataDir(), '.session-secret');
+  try {
+    if (existsSync(file)) {
+      const saved = readFileSync(file, 'utf-8').trim();
+      if (saved) return saved;
+    }
+    const secret = randomBytes(32).toString('hex');
+    writeFileSync(file, secret, { mode: 0o600 });
+    console.warn('[auth] 未配置 NUXT_SESSION_SECRET，已生成随机密钥并持久化到 data/.session-secret');
+    return secret;
+  } catch (error) {
+    // 极端情况（目录只读）：退化为进程内随机密钥，重启后旧 token 失效但不牺牲安全性
+    console.error('[auth] 无法持久化会话密钥，使用进程内随机密钥：', error);
+    fallbackSecret ??= randomBytes(32).toString('hex');
+    return fallbackSecret;
+  }
 }
 
 function sign(payload: string): string {
@@ -69,9 +96,9 @@ const attempts = new Map<string, Attempt>();
 const WINDOW = 10 * 60 * 1000;
 const LIMIT = 5;
 
+/** 登录限流按真实客户端 IP 计（getClientIp 默认不信可伪造的代理头） */
 function clientIp(event: H3Event): string {
-  const forwarded = getHeader(event, 'x-forwarded-for');
-  return (forwarded?.split(',')[0] ?? event.node.req.socket.remoteAddress ?? 'unknown').trim();
+  return getClientIp(event);
 }
 
 /** 登录失败限流：同一 IP 十分钟内五次失败即锁定，防止弱口令被穷举 */
@@ -103,7 +130,15 @@ export function randomFileName(extension: string): string {
   return `${Date.now().toString(36)}${randomBytes(6).toString('hex')}.${extension}`;
 }
 
+/** 默认密码只警告一次，避免每次登录刷屏 */
+let warnedDefaultPassword = false;
+
 export function adminPassword(): string {
   const config = useRuntimeConfig();
-  return config.adminPassword || 'admin123';
+  if (config.adminPassword) return config.adminPassword;
+  if (!warnedDefaultPassword) {
+    warnedDefaultPassword = true;
+    console.warn('[auth] 未配置 NUXT_ADMIN_PASSWORD，正在使用默认密码 admin123 —— 公网部署前务必在 .env 中修改');
+  }
+  return 'admin123';
 }

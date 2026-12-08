@@ -21,10 +21,19 @@ const CHAR_COLORS = ['#1e293b', '#334155', '#1d4ed8', '#0f766e', '#7c2d12'];
 
 const store = new Map<string, { code: string; expiresAt: number }>();
 
+/** 内存上限：公开接口可被刷，超过后淘汰最旧条目，避免 Map 无限增长拖垮进程 */
+const MAX_ENTRIES = 5000;
+
 function cleanup(): void {
   const now = Date.now();
   for (const [key, value] of store) {
     if (value.expiresAt < now) store.delete(key);
+  }
+  // 仍未降到上限以下时，按插入顺序淘汰最旧（Map 迭代即插入顺序）
+  while (store.size >= MAX_ENTRIES) {
+    const oldest = store.keys().next().value;
+    if (oldest === undefined) break;
+    store.delete(oldest);
   }
 }
 

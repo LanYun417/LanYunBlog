@@ -62,6 +62,12 @@ export default defineNuxtConfig({
     sessionSecret: '',
     /** SQLite 与上传文件的根目录 */
     dataDir: './data',
+    /**
+     * 是否信任反向代理头（X-Forwarded-For / X-Real-IP）。
+     * 默认关闭：这些头客户端可伪造，直接用于限流/日志会被绕过。
+     * 部署在 nginx 等可信代理之后时设 NUXT_TRUST_PROXY=true。
+     */
+    trustProxy: process.env.NUXT_TRUST_PROXY === 'true',
     public: {
       /** 站点公网地址（SEO 绝对 URL 基准），生产环境通过 NUXT_PUBLIC_SITE_URL 覆盖 */
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000',
@@ -134,6 +140,14 @@ export default defineNuxtConfig({
       robots: 'noindex, nofollow',
       headers: { 'X-Robots-Tag': 'noindex, nofollow' },
     },
+  },
+
+  /**
+   * 构建期预压缩公开静态资源（.gz / .br）：生产 server 按 Accept-Encoding
+   * 直接回预压缩文件，省掉每次请求的实时压缩 CPU。
+   */
+  nitro: {
+    compressPublicAssets: true,
   },
 
   // 按需注册 ECharts 图表与组件，避免把整个 echarts 打进产物
