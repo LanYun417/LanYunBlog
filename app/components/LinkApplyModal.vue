@@ -107,16 +107,16 @@ async function submit(): Promise<void> {
           </label>
           <label class="block">
             <span class="mb-1 block text-[13px] text-muted">验证码 <span class="text-error">*</span></span>
-            <span class="flex items-center gap-2">
+            <span class="flex items-stretch gap-2">
               <UInput v-model="form.captchaCode" placeholder="输入右侧字符" class="flex-1" maxlength="8" />
               <button
                 type="button"
-                class="h-10 shrink-0 overflow-hidden rounded-md border border-(--ui-border) bg-white"
+                class="aspect-[3/1] h-auto w-auto shrink-0 self-stretch overflow-hidden rounded-md border border-(--ui-border) bg-white"
                 :aria-label="loading ? '验证码加载中' : '点击刷新验证码'"
                 @click="loadCaptcha"
               >
-                <img v-if="captcha?.image" :src="captcha.image" alt="验证码" class="h-full w-[120px] object-cover" />
-                <span v-else class="flex h-full w-[120px] items-center justify-center px-2 text-[12px] text-muted">
+                <img v-if="captcha?.image" :src="captcha.image" alt="验证码" class="h-full w-full object-cover" />
+                <span v-else class="flex h-full w-full items-center justify-center px-2 text-[12px] text-muted">
                   {{ loading ? '加载中…' : '点击加载' }}
                 </span>
               </button>
