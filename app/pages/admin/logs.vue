@@ -473,13 +473,23 @@ const pathOption = computed(() => {
 
 /**
 
+
+
  * 访客归属地：中国地图实现。
+
+
 
  * 日志里的 location 形如「中国 浙江 杭州」/「中国 北京」/「内网地址」，
 
+
+
  * 这里取第二段（省份）聚合到省级；地级市边界数据来自
 
+
+
  * public/geo/china-cities.json（ip2region 原始 xdb 精确到城市）。
+
+
 
  */
 
@@ -596,8 +606,11 @@ const locationOption = computed(() => {
         map: CHINA_MAP_NAME,
 
         // roam: 开启滚轮缩放与拖拽平移；scaleLimit 限定缩放范围
+
         // zoomOnMouseWheel: 'ctrl' —— 仅按住 Ctrl 的滚轮才缩放地图，
+
         // 否则滚轮照常滚动页面（否则用户滚到地图上就被「卡住」翻不了页）
+
         roam: true,
 
         scaleLimit: { min: 0.8, max: 12 },
@@ -805,15 +818,31 @@ const errorOption = computed(() => {
       </div>
 
       <div class="admin-card min-w-0 overflow-hidden px-5 py-4">
-        <div class="mb-2 flex items-center justify-between">
-          <h2 class="text-[14px] font-medium text-(--el-text-color-primary)">访客归属地分布</h2>
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <div class="flex min-w-0 items-center gap-1">
+            <ElButton v-if="mapLevel === 'city'" text class="!px-1.5" @click="backToNation">
+              <ElIcon><UIcon name="i-lucide-arrow-left" class="h-4 w-4" /></ElIcon>
+            </ElButton>
 
-          <span class="text-[11.5px] text-(--el-text-color-placeholder)">按省份着色 · 滚轮缩放 / 拖拽平移</span>
+            <h2 class="truncate text-[14px] font-medium text-(--el-text-color-primary)">
+              {{ mapLevel === 'city' ? activeProvince : '访客归属地分布' }}
+            </h2>
+          </div>
+
+          <span class="shrink-0 text-[11.5px] text-(--el-text-color-placeholder)">
+            {{ mapLevel === 'city' ? '地级市视图 · Ctrl+滚轮缩放' : '按省份着色 · 点击省份下钻 · Ctrl+滚轮缩放' }}
+          </span>
         </div>
 
         <ClientOnly>
           <div class="relative w-full overflow-hidden" style="height: 240px">
-            <VChart v-if="mapReady" :option="locationOption" class="absolute inset-0 h-full! w-full!" autoresize />
+            <VChart
+              v-if="mapReady"
+              :option="locationOption"
+              class="absolute inset-0 h-full! w-full!"
+              autoresize
+              @click="onMapClick"
+            />
 
             <div v-else class="flex h-full items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
               地图加载中…
