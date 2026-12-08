@@ -193,7 +193,26 @@ export function useDb(): DatabaseSync {
 
   holder.db = db;
   seedIfEmpty(db);
+  normalizeSingleAlbum(db);
   return db;
+}
+
+/**
+ * 单相册改造（幂等）：相册模块不再暴露「多相册」概念。
+ * 历史数据若存在多个相册，把照片全部归并到最早创建的一个并删除其余；
+ * 一个都没有时创建默认相册「照片」。
+ */
+function normalizeSingleAlbum(db: DatabaseSync): void {
+  const albums = db.prepare('SELECT id FROM albums ORDER BY id ASC').all() as Array<{ id: number }>;
+  if (!albums.length) {
+    db.prepare("INSERT INTO albums (name, description, sort) VALUES ('照片', '', 0)").run();
+    return;
+  }
+  const keep = albums[0].id;
+  if (albums.length > 1) {
+    db.prepare('UPDATE photos SET album_id = ? WHERE album_id <> ?').run(keep, keep);
+    db.prepare('DELETE FROM albums WHERE id <> ?').run(keep);
+  }
 }
 
 function seedIfEmpty(db: DatabaseSync): void {

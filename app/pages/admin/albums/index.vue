@@ -1,84 +1,86 @@
 <script setup lang="ts">
-import type { Album } from '#shared/types/blog';
+import type { Photo } from '#shared/types/blog';
 
-definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '相册管理' });
+/** 单相册模式：本页直接管理全部照片（上传/编辑/删除），不再有相册层级 */
+definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '照片管理' });
 
-const router = useRouter();
-const { data, refresh } = await useFetch<Album[]>('/api/admin/albums');
+const { data, refresh } = await useFetch<Photo[]>('/api/admin/photos');
 
-const dialogVisible = ref(false);
-const saving = ref(false);
-const editingId = ref<number | null>(null);
-const coverInput = ref<HTMLInputElement>();
+const fileInput = ref<HTMLInputElement>();
 const uploading = ref(false);
-const form = reactive({ name: '', description: '', cover: '', sort: 0 });
+const progress = ref({ done: 0, total: 0 });
 
-function openCreate(): void {
-  editingId.value = null;
-  Object.assign(form, { name: '', description: '', cover: '', sort: 0 });
-  dialogVisible.value = true;
-}
+const editVisible = ref(false);
+const saving = ref(false);
+const editing = reactive<{ id: number; name: string; description: string; sort: number }>({
+  id: 0,
+  name: '',
+  description: '',
+  sort: 0,
+});
 
-function openEdit(album: Album): void {
-  editingId.value = album.id;
-  Object.assign(form, { name: album.name, description: album.description, cover: album.cover, sort: album.sort });
-  dialogVisible.value = true;
-}
-
-async function uploadCover(event: Event): Promise<void> {
-  const file = (event.target as HTMLInputElement).files?.[0];
-  if (!file) return;
+async function uploadFiles(event: Event): Promise<void> {
+  const files = Array.from((event.target as HTMLInputElement).files ?? []);
+  if (!files.length) return;
 
   uploading.value = true;
-  try {
-    const payload = new FormData();
-    payload.append('file', file);
-    payload.append('purpose', 'album');
-    const result = await $fetch<{ file: { url: string } }>('/api/admin/upload', { method: 'POST', body: payload });
-    form.cover = result.file.url;
-  } catch {
-    ElMessage.error('上传失败');
-  } finally {
-    uploading.value = false;
-    if (coverInput.value) coverInput.value.value = '';
-  }
-}
+  progress.value = { done: 0, total: files.length };
 
-async function submit(): Promise<void> {
-  if (!form.name.trim()) {
-    ElMessage.warning('请填写相册名称');
-    return;
-  }
-
-  saving.value = true;
   try {
-    if (editingId.value) {
-      await $fetch(`/api/admin/albums/${editingId.value}`, { method: 'PUT', body: form });
-    } else {
-      await $fetch('/api/admin/albums', { method: 'POST', body: form });
+    for (const file of files) {
+      const payload = new FormData();
+      payload.append('file', file);
+      payload.append('purpose', 'album');
+      const uploaded = await $fetch<{ file: { url: string } }>('/api/admin/upload', { method: 'POST', body: payload });
+      await $fetch('/api/admin/photos', {
+        method: 'POST',
+        body: { url: uploaded.file.url, name: file.name.replace(/\.[^.]+$/, '') },
+      });
+      progress.value.done += 1;
     }
-    ElMessage.success('已保存');
-    dialogVisible.value = false;
+    ElMessage.success(`已上传 ${files.length} 张照片`);
     void refresh();
   } catch (error: unknown) {
     const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
-    ElMessage.error(message || '保存失败');
+    ElMessage.error(message || '上传失败');
+  } finally {
+    uploading.value = false;
+    progress.value = { done: 0, total: 0 };
+    if (fileInput.value) fileInput.value.value = '';
+  }
+}
+
+function openEdit(photo: Photo): void {
+  Object.assign(editing, { id: photo.id, name: photo.name, description: photo.description, sort: photo.sort });
+  editVisible.value = true;
+}
+
+async function saveEdit(): Promise<void> {
+  saving.value = true;
+  try {
+    await $fetch(`/api/admin/photos/${editing.id}`, {
+      method: 'PUT',
+      body: { name: editing.name, description: editing.description, sort: editing.sort },
+    });
+    ElMessage.success('已更新');
+    editVisible.value = false;
+    void refresh();
+  } catch (error: unknown) {
+    const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
+    ElMessage.error(message || '更新失败');
   } finally {
     saving.value = false;
   }
 }
 
-async function remove(album: Album): Promise<void> {
+async function removePhoto(photo: Photo): Promise<void> {
   try {
-    await ElMessageBox.confirm(`确定删除相册「${album.name}」及其 ${album.photoCount} 张照片记录吗？`, '删除相册', {
-      type: 'warning',
-    });
+    await ElMessageBox.confirm('确定删除这张照片吗？图片文件会保留在文件管理中。', '删除照片', { type: 'warning' });
   } catch {
     return;
   }
-
   try {
-    await $fetch(`/api/admin/albums/${album.id}`, { method: 'DELETE' });
+    await $fetch(`/api/admin/photos/${photo.id}`, { method: 'DELETE' });
     ElMessage.success('已删除');
     void refresh();
   } catch {
@@ -91,76 +93,57 @@ async function remove(album: Album): Promise<void> {
   <div class="flex flex-col gap-3">
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
-        <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">相册管理</h1>
-        <p class="mt-1 text-[12.5px] text-(--el-text-color-placeholder)">共 {{ data?.length ?? 0 }} 个相册</p>
+        <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">照片管理</h1>
+        <p class="mt-1 text-[12.5px] text-(--el-text-color-placeholder)">共 {{ data?.length ?? 0 }} 张照片</p>
       </div>
-      <ElButton type="primary" @click="openCreate">
-        <ElIcon><UIcon name="i-lucide-plus" class="h-4 w-4" /></ElIcon>
-        <span>新建相册</span>
-      </ElButton>
+      <div class="flex items-center gap-2">
+        <span v-if="uploading" class="text-[12.5px] text-(--el-text-color-secondary)">
+          上传中 {{ progress.done }}/{{ progress.total }}
+        </span>
+        <ElButton type="primary" :loading="uploading" @click="fileInput?.click()">
+          <ElIcon><UIcon name="i-lucide-upload" class="h-4 w-4" /></ElIcon>
+          <span>上传照片</span>
+        </ElButton>
+        <input ref="fileInput" type="file" accept="image/*" multiple class="hidden" @change="uploadFiles" />
+      </div>
     </div>
 
-    <div v-if="data?.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      <div v-for="album in data" :key="album.id" class="admin-card group overflow-hidden">
-        <div class="relative h-36 bg-(--el-fill-color-light)">
-          <img v-if="album.cover" :src="album.cover" alt="" class="h-full w-full object-cover" />
+    <div v-if="data?.length" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      <div v-for="photo in data" :key="photo.id" class="admin-card group overflow-hidden">
+        <div class="relative aspect-square bg-(--el-fill-color-light)">
+          <img :src="photo.url" :alt="photo.name" loading="lazy" class="h-full w-full object-cover" />
           <div
-            class="absolute inset-0 flex items-center justify-center bg-slate-900/0 opacity-0 transition-all group-hover:bg-slate-900/40 group-hover:opacity-100"
+            class="absolute inset-0 flex items-center justify-center gap-2 bg-slate-900/0 opacity-0 transition-all group-hover:bg-slate-900/45 group-hover:opacity-100"
           >
-            <ElButton type="primary" size="small" @click="router.push(`/admin/albums/${album.id}`)">管理照片</ElButton>
+            <ElButton size="small" @click="openEdit(photo)">编辑</ElButton>
+            <ElButton type="danger" size="small" @click="removePhoto(photo)">删除</ElButton>
           </div>
-          <span class="absolute right-2 top-2 rounded-md bg-black/50 px-1.5 py-0.5 text-[11px] text-white"
-            >{{ album.photoCount }} 张</span
-          >
         </div>
-        <div class="px-4 py-3">
-          <p class="truncate text-[14px] font-medium text-(--el-text-color-primary)">{{ album.name }}</p>
-          <p class="mt-1 line-clamp-1 text-[12px] text-(--el-text-color-placeholder)">
-            {{ album.description || '暂无描述' }}
-          </p>
-          <div class="mt-2 flex items-center gap-1">
-            <ElButton text size="small" class="text-blue-600!" @click="router.push(`/admin/albums/${album.id}`)"
-              >照片</ElButton
-            >
-            <ElButton text size="small" class="text-(--el-text-color-secondary)!" @click="openEdit(album)"
-              >编辑</ElButton
-            >
-            <ElButton text size="small" class="text-red-500!" @click="remove(album)">删除</ElButton>
-          </div>
+        <div class="px-3 py-2">
+          <p class="truncate text-[13px] text-(--el-text-color-primary)">{{ photo.name || '未命名' }}</p>
         </div>
       </div>
     </div>
 
     <div v-else class="admin-card py-16">
-      <ElEmpty description="还没有相册，创建一个开始记录吧" :image-size="88" />
+      <ElEmpty description="还没有照片，上传几张开始记录吧" :image-size="88" />
     </div>
 
-    <ElDialog v-model="dialogVisible" :title="editingId ? '编辑相册' : '新建相册'" width="480px" destroy-on-close>
+    <ElDialog v-model="editVisible" title="编辑照片" width="480px" destroy-on-close>
       <ElForm label-width="76px">
-        <ElFormItem label="名称" required>
-          <ElInput v-model="form.name" placeholder="例如：城市碎片" maxlength="60" />
+        <ElFormItem label="名称">
+          <ElInput v-model="editing.name" placeholder="例如：海边的傍晚" maxlength="60" />
         </ElFormItem>
         <ElFormItem label="描述">
-          <ElInput v-model="form.description" type="textarea" :rows="2" maxlength="200" show-word-limit />
-        </ElFormItem>
-        <ElFormItem label="封面">
-          <div class="flex w-full items-center gap-3">
-            <div class="h-16 w-24 overflow-hidden rounded-lg bg-(--el-fill-color-light)">
-              <img v-if="form.cover" :src="form.cover" alt="" class="h-full w-full object-cover" />
-            </div>
-            <ElButton :loading="uploading" @click="coverInput?.click()">上传封面</ElButton>
-            <ElButton v-if="form.cover" text class="text-red-500!" @click="form.cover = ''">移除</ElButton>
-          </div>
-          <input ref="coverInput" type="file" accept="image/*" class="hidden" @change="uploadCover" />
+          <ElInput v-model="editing.description" type="textarea" :rows="2" maxlength="200" show-word-limit />
         </ElFormItem>
         <ElFormItem label="排序">
-          <ElInputNumber v-model="form.sort" :min="0" :max="999" controls-position="right" class="w-32!" />
+          <ElInputNumber v-model="editing.sort" :min="0" :max="999" controls-position="right" class="w-32!" />
         </ElFormItem>
       </ElForm>
-
       <template #footer>
-        <ElButton @click="dialogVisible = false">取消</ElButton>
-        <ElButton type="primary" :loading="saving" @click="submit">保存</ElButton>
+        <ElButton @click="editVisible = false">取消</ElButton>
+        <ElButton type="primary" :loading="saving" @click="saveEdit">保存</ElButton>
       </template>
     </ElDialog>
   </div>

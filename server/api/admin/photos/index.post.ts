@@ -10,9 +10,10 @@ export default defineEventHandler(async (event) => {
   requireAdmin(event);
   const body = await readJson<PhotoInput>(event);
 
-  const albumId = Number(body.albumId);
+  // 单相册模式：前端不再传 albumId，统一归入默认相册
+  const requested = Number(body.albumId);
+  const albumId = Number.isFinite(requested) && requested > 0 ? requested : defaultAlbumId();
   const url = toStr(body.url);
-  if (!Number.isFinite(albumId)) throw createError({ statusCode: 400, statusMessage: '缺少相册标识' });
   if (!url) throw createError({ statusCode: 400, statusMessage: '图片地址不能为空' });
   assertLength(url, 300, '图片地址');
   const photoName = toStr(body.name);

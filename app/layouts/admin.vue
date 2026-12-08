@@ -39,7 +39,7 @@ const menus = [
   {
     title: '资源',
     items: [
-      { path: '/admin/albums', title: '相册管理', icon: 'i-lucide-images' },
+      { path: '/admin/albums', title: '照片管理', icon: 'i-lucide-images' },
       { path: '/admin/files', title: '文件管理', icon: 'i-lucide-folder-open' },
     ],
   },

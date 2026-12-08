@@ -131,6 +131,9 @@ export default defineNuxtConfig({
      * /tags 做 301 保留外部旧链接与已收录 URL；/tags/xxx 详情页不受影响。
      */
     '/tags': { redirect: { to: '/categories', statusCode: 301 } },
+    /* 相册改为单相册：旧的相册详情路径统一回到相册页 */
+    '/albums/*': { redirect: { to: '/albums', statusCode: 301 } },
+    '/admin/albums/*': { redirect: { to: '/admin/albums', statusCode: 301 } },
     '/admin/**': {
       ssr: false,
       robots: 'noindex, nofollow',

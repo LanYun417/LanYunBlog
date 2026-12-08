@@ -472,6 +472,38 @@ export function getAlbum(id: number): { album: Album; photos: Photo[] } | null {
   return { album: { ...album, photoCount: photos.length }, photos };
 }
 
+/** 单相册模式：页面不再暴露相册概念，所有照片平铺返回 */
+export function listAllPhotos(): Photo[] {
+  const rows = useDb().prepare('SELECT * FROM photos ORDER BY sort ASC, id DESC').all() as Array<{
+    id: number;
+    album_id: number;
+    url: string;
+    name: string;
+    description: string;
+    sort: number;
+    created_at: string;
+  }>;
+
+  return rows.map((row) => ({
+    id: row.id,
+    albumId: row.album_id,
+    url: row.url,
+    name: row.name,
+    description: row.description,
+    sort: row.sort,
+    createdAt: row.created_at,
+  }));
+}
+
+/** 单相册模式的默认相册 id：上传照片时统一归到这里 */
+export function defaultAlbumId(): number {
+  const db = useDb();
+  const row = db.prepare('SELECT id FROM albums ORDER BY id ASC LIMIT 1').get() as { id: number } | undefined;
+  if (row) return row.id;
+  const result = db.prepare("INSERT INTO albums (name, description, sort) VALUES ('照片', '', 0)").run();
+  return Number(result.lastInsertRowid);
+}
+
 export function listFiles(): StoredFile[] {
   const rows = useDb()
     .prepare('SELECT id, name, path, url, mime, size, created_at FROM files ORDER BY id DESC')
