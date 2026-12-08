@@ -121,6 +121,9 @@ async function removePhoto(photo: Photo): Promise<void> {
         </div>
         <div class="px-3 py-2">
           <p class="truncate text-[13px] text-(--el-text-color-primary)">{{ photo.name || '未命名' }}</p>
+          <p v-if="photo.description" class="mt-0.5 line-clamp-1 text-[11.5px] text-(--el-text-color-placeholder)">
+            {{ photo.description }}
+          </p>
         </div>
       </div>
     </div>

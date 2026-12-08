@@ -71,6 +71,16 @@ function move(step: number): void {
               <UIcon name="i-lucide-maximize-2" class="h-4 w-4" />
             </span>
           </span>
+          <!-- 照片名称与描述：底部渐变浮层，移动端同样可见 -->
+          <span
+            v-if="photo.name || photo.description"
+            class="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 via-black/35 to-transparent px-3 pb-2.5 pt-9 text-left"
+          >
+            <span v-if="photo.name" class="block truncate text-[13px] font-medium text-white">{{ photo.name }}</span>
+            <span v-if="photo.description" class="mt-0.5 line-clamp-2 block text-[11.5px] leading-snug text-white/80">
+              {{ photo.description }}
+            </span>
+          </span>
         </button>
       </div>
 
@@ -102,7 +112,12 @@ function move(step: number): void {
                 class="text-white hover:bg-white/15"
                 @click="move(-1)"
               />
-              <p class="text-[13px]">{{ activePhoto?.name || `${activeIndex + 1} / ${list.length}` }}</p>
+              <div class="max-w-xl text-center text-white/80">
+                <p class="text-[13px]">{{ activePhoto?.name || `${activeIndex + 1} / ${list.length}` }}</p>
+                <p v-if="activePhoto?.description" class="mt-1 text-[12.5px] leading-relaxed text-white/65">
+                  {{ activePhoto.description }}
+                </p>
+              </div>
               <UButton
                 icon="i-lucide-chevron-right"
                 color="neutral"
