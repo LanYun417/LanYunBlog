@@ -46,7 +46,7 @@ function move(step: number): void {
         <p class="mt-1.5 text-[14px] text-muted">用照片记录的一些片段，共 {{ list.length }} 张</p>
       </header>
 
-      <div v-if="list.length" class="columns-2 gap-4 sm:columns-3 lg:columns-4 *:mb-4">
+      <div v-if="list.length" class="columns-2 gap-4 sm:columns-3 lg:columns-4 *:mb-4 *:break-inside-avoid">
         <button
           v-for="(photo, index) in list"
           :key="photo.id"
