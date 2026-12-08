@@ -91,19 +91,25 @@ async function submit(): Promise<void> {
         <div class="space-y-3">
           <label class="block">
             <span class="mb-1 block text-[13px] text-muted">站点名称 <span class="text-error">*</span></span>
-            <UInput v-model="form.name" placeholder="例如：蓝云博客" maxlength="40" />
+            <UInput v-model="form.name" placeholder="例如：蓝云博客" class="w-full" maxlength="40" />
           </label>
           <label class="block">
             <span class="mb-1 block text-[13px] text-muted">站点网址 <span class="text-error">*</span></span>
-            <UInput v-model="form.url" placeholder="https://example.com" maxlength="300" />
+            <UInput v-model="form.url" placeholder="https://example.com" class="w-full" maxlength="300" />
           </label>
           <label class="block">
             <span class="mb-1 block text-[13px] text-muted">站点描述</span>
-            <UTextarea v-model="form.description" placeholder="一句话介绍你的站点" :rows="2" maxlength="120" />
+            <UTextarea
+              v-model="form.description"
+              placeholder="一句话介绍你的站点"
+              class="w-full"
+              :rows="2"
+              maxlength="120"
+            />
           </label>
           <label class="block">
             <span class="mb-1 block text-[13px] text-muted">联系邮箱（选填，仅站长可见）</span>
-            <UInput v-model="form.email" placeholder="you@example.com" type="email" />
+            <UInput v-model="form.email" placeholder="you@example.com" class="w-full" type="email" />
           </label>
           <label class="block">
             <span class="mb-1 block text-[13px] text-muted">验证码 <span class="text-error">*</span></span>
