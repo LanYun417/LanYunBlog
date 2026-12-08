@@ -114,7 +114,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     class="fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,border-color,transform,translate] duration-300 ease-out"
     :class="[
       transparent
-        ? 'border-b border-white/10 bg-transparent'
+        ? 'border-b border-transparent bg-transparent'
         : 'border-b border-black/5 bg-white/85 shadow-[0_1px_20px_rgba(16,24,40,0.06)] backdrop-blur-xl dark:border-white/10 dark:bg-[#151922]/85 dark:shadow-[0_1px_20px_rgba(0,0,0,0.35)]',
       hidden ? '-translate-y-full' : 'translate-y-0',
     ]"
