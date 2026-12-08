@@ -183,7 +183,7 @@ const metrics = computed(() => [
 
     <div class="pb-20">
       <UContainer>
-        <div class="mx-auto max-w-330 gap-8">
+        <div class="mx-auto max-w-350 gap-8">
           <UCard
             :ui="{ root: 'overflow-visible', body: 'p-5 sm:p-9' }"
             class="shadow-[0_2px_24px_rgba(16,24,40,0.05)]"
