@@ -475,7 +475,15 @@ const pathOption = computed(() => {
 
 
 
+
+
+
+
  * 访客归属地：中国地图实现。
+
+
+
+
 
 
 
@@ -483,7 +491,15 @@ const pathOption = computed(() => {
 
 
 
+
+
+
+
  * 这里取第二段（省份）聚合到省级；地级市边界数据来自
+
+
+
+
 
 
 
@@ -491,86 +507,144 @@ const pathOption = computed(() => {
 
 
 
+
+
+
+
  */
 
 /**
+
  * 访客归属地：中国地图实现（交互参考 cloth-web-site 的客户分布地图）。
+
  *
+
  * - 省级视图用省级底图（34 个省份，区域名是短名「浙江」），数据按短名匹配；
+
  *   点击省份下钻到该省市级底图（按省过滤 china-cities 后 registerMap）。
+
  * - TOP5 常驻红点标注：数据项 label 自动落在区域中心，无需省会坐标；
+
  *   红点字号随排名递减，hideOverlap 防止东部密集标签互相压盖。
+
  * - 市级底图懒加载：只在首次下钻时才拉 550KB 的城市边界。
+
  */
 
 /** 省级底图名（短名区域） */
+
 const PROVINCE_MAP_NAME = 'china-provinces';
 
 /** 市级底图注册名前缀 */
+
 const CITY_MAP_PREFIX = 'province-';
 
 /** ip2region 省份全称 → 省级底图区域短名 */
+
 const PROVINCE_SHORT_NAMES: Record<string, string> = {
   北京市: '北京',
+
   天津市: '天津',
+
   河北省: '河北',
+
   山西省: '山西',
+
   内蒙古自治区: '内蒙古',
+
   辽宁省: '辽宁',
+
   吉林省: '吉林',
+
   黑龙江省: '黑龙江',
+
   上海市: '上海',
+
   江苏省: '江苏',
+
   浙江省: '浙江',
+
   安徽省: '安徽',
+
   福建省: '福建',
+
   江西省: '江西',
+
   山东省: '山东',
+
   河南省: '河南',
+
   湖北省: '湖北',
+
   湖南省: '湖南',
+
   广东省: '广东',
+
   广西壮族自治区: '广西',
+
   海南省: '海南',
+
   重庆市: '重庆',
+
   四川省: '四川',
+
   贵州省: '贵州',
+
   云南省: '云南',
+
   西藏自治区: '西藏',
+
   陕西省: '陕西',
+
   甘肃省: '甘肃',
+
   青海省: '青海',
+
   宁夏回族自治区: '宁夏',
+
   新疆维吾尔自治区: '新疆',
+
   台湾省: '台湾',
+
   香港特别行政区: '香港',
+
   澳门特别行政区: '澳门',
 };
 
 /** 反向索引：短名 → 全称，点击省级底图时反查 */
+
 const SHORT_TO_FULL_NAME = new Map<string, string>(
   Object.entries(PROVINCE_SHORT_NAMES).map(([full, short]) => [short, full]),
 );
 
 /** 市级面要素：name/province 用于匹配，raw 保留原始几何供 registerMap */
+
 interface GeoFeature {
   name: string;
+
   province: string;
+
   raw: Record<string, unknown>;
 }
 
 /** 当前视图：province=全国，city=某省地级市 */
+
 type MapLevel = 'province' | 'city';
 
 const mapReady = ref(false);
+
 const mapLevel = ref<MapLevel>('province');
+
 const activeProvince = ref('');
+
 const cityMapLoading = ref(false);
 
 /** 已注册的省级市级底图，避免重复注册 */
+
 const registeredCityMaps = new Set<string>();
 
 /** 市级面要素（首次下钻时才加载，约 550KB） */
+
 let cityFeaturesPromise: Promise<GeoFeature[]> | null = null;
 
 function loadCityFeatures(): Promise<GeoFeature[]> {
@@ -578,24 +652,34 @@ function loadCityFeatures(): Promise<GeoFeature[]> {
     interface RawFeature {
       properties?: { name?: string; province?: string };
     }
+
     return ((geo as { features?: RawFeature[] }).features ?? [])
+
       .map((feature) => ({
         name: feature.properties?.name ?? '',
+
         province: feature.properties?.province ?? '',
+
         raw: feature as unknown as Record<string, unknown>,
       }))
+
       .filter((feature) => feature.name && feature.province);
   });
+
   return cityFeaturesPromise;
 }
 
 /** 省级底图就绪（市级要素按需加载） */
+
 async function ensureProvinceMap(): Promise<void> {
   if (mapReady.value) return;
 
   const { registerMap } = await import('echarts/core');
+
   const geo = await $fetch<never>('/geo/china-provinces.json', { responseType: 'json' });
+
   registerMap(PROVINCE_MAP_NAME, geo as never);
+
   mapReady.value = true;
 }
 
@@ -604,45 +688,61 @@ onMounted(() => {
 });
 
 /** 下钻加载序号：连续点击不同省份时丢弃过期结果 */
+
 let drillSeq = 0;
 
 async function drillProvince(shortName: string): Promise<void> {
   const full = SHORT_TO_FULL_NAME.get(shortName);
+
   if (!full) return;
 
   // 没有市级数据的省份不进入下钻，避免点了像没反应
+
   if (!geoSummary.value.get(full)?.cities.size) {
     ElMessage.info(`${full}暂无市级分布数据`);
+
     return;
   }
 
   const seq = ++drillSeq;
+
   cityMapLoading.value = true;
+
   try {
     const features = await loadCityFeatures();
+
     if (seq !== drillSeq) return;
 
     const picked = features.filter((feature) => feature.province === full);
+
     if (!picked.length) {
       ElMessage.info(`${full}暂无市级底图数据`);
+
       return;
     }
 
     const mapName = `${CITY_MAP_PREFIX}${full}`;
+
     if (!registeredCityMaps.has(mapName)) {
       const { registerMap } = await import('echarts/core');
+
       registerMap(mapName, {
         type: 'FeatureCollection',
+
         features: picked.map((feature) => ({
           type: 'Feature',
+
           properties: { name: feature.name },
+
           geometry: feature.raw.geometry,
         })),
       } as never);
+
       registeredCityMaps.add(mapName);
     }
 
     activeProvince.value = full;
+
     mapLevel.value = 'city';
   } finally {
     if (seq === drillSeq) cityMapLoading.value = false;
@@ -651,44 +751,66 @@ async function drillProvince(shortName: string): Promise<void> {
 
 function backToNation(): void {
   mapLevel.value = 'province';
+
   activeProvince.value = '';
 }
 
 /** 点击地图：全国视图下钻进对应省份 */
+
 function onMapClick(params: { componentType?: string; name?: string }): void {
   if (mapLevel.value !== 'province' || params.componentType !== 'series') return;
+
   if (params.name) void drillProvince(params.name);
 }
 
 /** TOP 标注数量（省份 / 城市共用） */
+
 const TOP_COUNT = 5;
 
 /** 排名 1..5 对应的红点字号（排名越靠前点越大） */
+
 const TOP_DOT_FONT_SIZES = [24, 20, 16, 13, 10];
 
 /** TOP5 数据项的金色描边 */
+
 const TOP_ITEM_STYLE = { borderColor: '#d4a017', borderWidth: 1.2 };
 
 /** TOP 标注：红点 + 名称 + 数值；非 TOP 返回隐藏 */
+
 function buildTopLabel(rank?: number): Record<string, unknown> {
   if (!rank) return { show: false };
+
   const dotSize = TOP_DOT_FONT_SIZES[rank - 1] ?? 10;
+
   const labelColor = isDark.value ? '#ffffff' : '#0f2f5e';
+
   const textBorder = isDark.value ? 'rgba(8, 20, 40, 0.9)' : 'rgba(255, 255, 255, 0.92)';
+
   return {
     show: true,
+
     formatter: '{dot|●}\n{b}\n{c}',
+
     color: labelColor,
+
     fontSize: 11,
+
     fontWeight: 'bold',
+
     textBorderColor: textBorder,
+
     textBorderWidth: 2,
+
     rich: {
       dot: {
         fontSize: dotSize,
+
         color: '#f5222d',
+
         lineHeight: dotSize,
+
         textBorderColor: textBorder,
+
         textBorderWidth: 2,
       },
     },
@@ -696,144 +818,228 @@ function buildTopLabel(rank?: number): Record<string, unknown> {
 }
 
 /** 省级单位归一：补全后缀，匹配 GeoJSON 的 province 字段（全称） */
+
 const PROVINCE_ALIASES: Record<string, string> = {
   内蒙古: '内蒙古自治区',
+
   广西: '广西壮族自治区',
+
   西藏: '西藏自治区',
+
   宁夏: '宁夏回族自治区',
+
   新疆: '新疆维吾尔自治区',
+
   香港: '香港特别行政区',
+
   澳门: '澳门特别行政区',
 };
 
 function normalizeProvince(raw: string): string {
   if (!raw) return '';
+
   if (PROVINCE_ALIASES[raw]) return PROVINCE_ALIASES[raw];
+
   if (/(省|市|自治区|特别行政区)$/.test(raw)) return raw;
+
   // 简称兜底：ip2region 偶尔返回「河北」这类无后缀名
+
   return `${raw}省`;
 }
 
 /**
+
  * 解析「中国 浙江省 杭州市」→ { province: 全称, city }。
+
  * 只统计中国境内地址：境外（United States / Japan …）与无法识别的如实排除，
+
  * 不做猜测性归类（否则「States」会被补成「States省」混进地图）。
+
  */
+
 function parseGeo(raw: string): { province: string; city: string } {
   const parts = raw.split(' ').filter(Boolean);
+
   if (parts[0] !== '中国' || parts.length < 2) return { province: '', city: '' };
+
   return {
     province: normalizeProvince(parts[1] ?? parts[0]),
+
     // 只精确到省（如直辖市）时退回省份名，市级底图区域名与省同名，可匹配
+
     city: parts[2] ?? parts[1] ?? '',
   };
 }
 
 /** 聚合结果：省全称 → { total, cities: 市名 → 次数 } */
+
 const geoSummary = computed(() => {
   const summary = new Map<string, { total: number; cities: Map<string, number> }>();
+
   for (const row of statsLoading.data.value?.locations ?? []) {
     const { province, city } = parseGeo(row.location);
+
     if (!province) continue;
+
     const entry = summary.get(province) ?? { total: 0, cities: new Map<string, number>() };
+
     entry.total += row.count;
+
     if (city) entry.cities.set(city, (entry.cities.get(city) ?? 0) + row.count);
+
     summary.set(province, entry);
   }
+
   return summary;
 });
 
 const locationOption = computed(() => {
   const summary = geoSummary.value;
+
   const narrow = isChartNarrow.value;
+
   const inCityView = mapLevel.value === 'city';
 
   // ---- data：全国视图用省短名匹配省级底图；市级视图用市名匹配市级底图 ----
+
   let data: Array<{
     name: string;
+
     value: number;
+
     label?: Record<string, unknown>;
+
     itemStyle?: Record<string, unknown>;
   }>;
+
   let max = 1;
+
   /** tooltip 里「省份全称 + 市级列表」的查询表（全国视图用） */
+
   let tipLookup: Map<string, { full: string; total: number; cities: Array<{ name: string; value: number }> }> | null =
     null;
 
   if (inCityView) {
     const cities = [...(summary.get(activeProvince.value)?.cities ?? new Map<string, number>())];
+
     max = Math.max(1, ...cities.map(([, value]) => value));
+
     const ranks = new Map<string, number>();
+
     cities
+
       .filter(([, value]) => value > 0)
+
       .sort((a, b) => b[1] - a[1])
+
       .slice(0, TOP_COUNT)
+
       .forEach(([name], index) => ranks.set(name, index + 1));
+
     data = cities.map(([name, value]) => {
       const rank = ranks.get(name);
+
       return { name, value, label: buildTopLabel(rank), itemStyle: rank ? TOP_ITEM_STYLE : undefined };
     });
   } else {
     tipLookup = new Map();
+
     const rows: Array<{ short: string; full: string; total: number; cities: Array<{ name: string; value: number }> }> =
       [];
+
     for (const [full, entry] of summary) {
       const short = PROVINCE_SHORT_NAMES[full] ?? full;
+
       const cities = [...entry.cities.entries()]
+
         .map(([name, value]) => ({ name, value }))
+
         .sort((a, b) => b.value - a.value);
+
       rows.push({ short, full, total: entry.total, cities });
+
       tipLookup.set(short, { full, total: entry.total, cities });
     }
+
     max = Math.max(1, ...rows.map((row) => row.total));
+
     const ranks = new Map<string, number>();
+
     rows
+
       .filter((row) => row.total > 0)
+
       .sort((a, b) => b.total - a.total)
+
       .slice(0, TOP_COUNT)
+
       .forEach((row, index) => ranks.set(row.short, index + 1));
+
     data = rows.map((row) => {
       const rank = ranks.get(row.short);
+
       return {
         name: row.short,
+
         value: row.total,
+
         label: buildTopLabel(rank),
+
         itemStyle: rank ? TOP_ITEM_STYLE : undefined,
       };
     });
   }
 
   // 无数据区域用中性底色（深色模式下不用亮色，避免刺眼）
+
   const areaColor = isDark.value ? '#232833' : '#eaeef5';
+
   const borderColor = isDark.value ? '#39425a' : '#c3cddd';
 
   return {
     tooltip: {
       trigger: 'item',
+
       //  confine：限制在地图区域内，否则卡片 overflow-hidden 会把 tooltip 裁掉
+
       confine: true,
+
       ...tooltipStyle(chartTheme.value),
+
       formatter: (params: { name: string; value?: number }) => {
         /*
+
          * 注意：底图「有该区域但数据里没有」时 echarts 给的 value 是 NaN
+
          * 而非 null/undefined，`?? 0` 拦不住它，必须用 Number.isFinite 判定。
+
          */
+
         const raw = Number(params.value);
+
         const count = Number.isFinite(raw) ? raw : 0;
 
         if (!inCityView && tipLookup) {
           const info = tipLookup.get(params.name);
+
           if (!info) return `${params.name}<br/>暂无访问记录`;
+
           const cityTip = info.cities.length
             ? '<br/>' +
               info.cities
+
                 .slice(0, 4)
+
                 .map((city) => `${city.name} ${city.value}`)
+
                 .join('<br/>') +
               (info.cities.length > 4 ? `<br/>… 共 ${info.cities.length} 个地市` : '')
             : '';
+
           // 有市级数据才提示可下钻，避免点了像没反应
+
           const hint = info.cities.length ? '<br/><span style="color:#5d8cba">点击下钻市级分布</span>' : '';
+
           return `${info.full}<br/>访问 <b>${count}</b> 次${cityTip}${hint}`;
         }
 
@@ -843,9 +1049,13 @@ const locationOption = computed(() => {
 
     visualMap: {
       show: false,
+
       // 显式从 0 起：否则少数有数据的区域会把色阶压成 [最小值, 最大值]
+
       min: 0,
+
       max,
+
       inRange: {
         color: ['#dbeafe', '#a8cbf8', '#5b9df3', '#2f7cf6'],
       },
@@ -854,31 +1064,53 @@ const locationOption = computed(() => {
     series: [
       {
         name: '访客归属地',
+
         type: 'map',
+
         map: inCityView ? `${CITY_MAP_PREFIX}${activeProvince.value}` : PROVINCE_MAP_NAME,
+
         roam: true,
+
         scaleLimit: { min: inCityView ? 1 : 0.8, max: inCityView ? 24 : 12 },
+
         zoomOnMouseWheel: 'ctrl',
+
         moveOnMouseWheel: false,
+
         zoom: narrow ? 1.15 : 1.05,
+
         top: narrow ? 8 : 12,
+
         bottom: 8,
+
         selectedMode: false,
+
         label: { show: false },
+
         // TOP5 标签集中在东部时可能重叠：自动隐藏重叠标签
+
         labelLayout: { hideOverlap: true },
+
         itemStyle: { areaColor, borderColor, borderWidth: 0.6 },
+
         emphasis: {
           label: {
             show: true,
+
             fontSize: 11,
+
             color: isDark.value ? '#ffffff' : '#0f2f5e',
+
             fontWeight: 'bold',
+
             textBorderColor: isDark.value ? 'rgba(8,20,40,0.9)' : 'rgba(255,255,255,0.92)',
+
             textBorderWidth: 2,
           },
+
           itemStyle: { areaColor: '#1f6fe0' },
         },
+
         data,
       },
     ],
@@ -886,8 +1118,11 @@ const locationOption = computed(() => {
 });
 
 /** 视图标识：切换视图时作为 VChart 的 key 强制重建实例。
+
  *  只合并 option 的话，echarts 会沿用上一次的漫游状态（center / zoom），
+
  *  下钻后省份会偏离画布中心；重建让新地图按自身边界重新居中。 */
+
 const mapViewKey = computed<string>(() => (mapLevel.value === 'city' ? `city-${activeProvince.value}` : 'nation'));
 
 /** 操作类型分布 */
@@ -972,6 +1207,7 @@ const errorOption = computed(() => {
         <div class="flex min-w-0 items-center gap-2">
           <ElButton v-if="mapLevel === 'city'" text class="!px-1.5" @click="backToNation">
             <ElIcon><UIcon name="i-lucide-arrow-left" class="h-4 w-4" /></ElIcon>
+
             <span>全国</span>
           </ElButton>
 
@@ -1025,6 +1261,7 @@ const errorOption = computed(() => {
         >
           <span class="flex items-center gap-2 text-[13px] text-(--el-text-color-secondary)">
             <UIcon name="i-lucide-loader-2" class="h-4 w-4 animate-spin" />
+
             正在加载市级地图…
           </span>
         </div>
