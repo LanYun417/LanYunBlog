@@ -199,17 +199,22 @@ const cards = computed(() => {
   ];
 });
 
+/** 图表窄屏适配：≤640px 收紧边距/字号/截断，避免标签互相重叠 */
+const { width: chartWidth } = useWindowSize();
+const isChartNarrow = computed(() => chartWidth.value > 0 && chartWidth.value <= 640);
+
 /** 近 7 天请求趋势 */
 const trendOption = computed(() => {
   const trend = statsLoading.data.value?.trend ?? [];
   return {
     color: CHART_COLORS,
-    grid: GRID_STYLE,
+    grid: isChartNarrow.value ? { left: 4, right: 8, top: 12, bottom: 4, containLabel: true } : GRID_STYLE,
     tooltip: { trigger: 'axis', ...tooltipStyle(chartTheme.value) },
     xAxis: {
       type: 'category',
       data: trend.map((item) => item.day.slice(5)),
       ...axisStyle(chartTheme.value),
+      axisLabel: isChartNarrow.value ? { interval: 0, rotate: 40, fontSize: 10 } : { fontSize: 11 },
       splitLine: { show: false },
     },
     yAxis: { type: 'value', ...axisStyle(chartTheme.value) },
@@ -245,12 +250,14 @@ const statusOption = computed(() => {
   return {
     color: CHART_COLORS,
     tooltip: { trigger: 'item', ...tooltipStyle(chartTheme.value) },
-    legend: {
-      bottom: 0,
-      icon: 'circle',
-      itemWidth: 8,
-      textStyle: { color: 'var(--el-text-color-secondary)', fontSize: 11 },
-    },
+    legend: isChartNarrow.value
+      ? { show: false }
+      : {
+          bottom: 0,
+          icon: 'circle',
+          itemWidth: 8,
+          textStyle: { color: 'var(--el-text-color-secondary)', fontSize: 11 },
+        },
     series: [
       {
         name: '状态码',
@@ -268,9 +275,12 @@ const statusOption = computed(() => {
 /** 访问量 TOP 路径横向条形图 */
 const pathOption = computed(() => {
   const rows = [...(statsLoading.data.value?.topPaths ?? [])].reverse();
+  const truncate = isChartNarrow.value ? 14 : 26;
   return {
     color: CHART_COLORS,
-    grid: { left: 8, right: 30, top: 10, bottom: 10, containLabel: true },
+    grid: isChartNarrow.value
+      ? { left: 0, right: 16, top: 8, bottom: 0, containLabel: true }
+      : { left: 8, right: 30, top: 10, bottom: 10, containLabel: true },
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, ...tooltipStyle(chartTheme.value) },
     xAxis: {
       type: 'value',
@@ -279,7 +289,7 @@ const pathOption = computed(() => {
     },
     yAxis: {
       type: 'category',
-      data: rows.map((row) => (row.path.length > 26 ? `${row.path.slice(0, 26)}…` : row.path)),
+      data: rows.map((row) => (row.path.length > truncate ? `${row.path.slice(0, truncate)}…` : row.path)),
       ...axisStyle(chartTheme.value),
       splitLine: { show: false },
     },
@@ -375,7 +385,7 @@ const errorOption = computed(() => {
           <span class="text-[12px] text-(--el-text-color-placeholder)">平均耗时 {{ averageDuration }}ms</span>
         </div>
         <ClientOnly>
-          <VChart :option="trendOption" class="h-55! w-full!" autoresize />
+          <VChart :option="trendOption" class="h-48! w-full! sm:h-55!" autoresize />
           <template #fallback>
             <div class="flex h-55 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
               图表加载中…
@@ -387,7 +397,7 @@ const errorOption = computed(() => {
       <div class="admin-card px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">状态码分布</h2>
         <ClientOnly>
-          <VChart :option="statusOption" class="h-55! w-full!" autoresize />
+          <VChart :option="statusOption" class="h-48! w-full! sm:h-55!" autoresize />
           <template #fallback>
             <div class="flex h-55 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
               图表加载中…
@@ -397,11 +407,11 @@ const errorOption = computed(() => {
       </div>
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-2">
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div class="admin-card px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">异常状态码分布</h2>
         <ClientOnly>
-          <VChart :option="errorOption" class="h-60! w-full!" autoresize />
+          <VChart :option="errorOption" class="h-52! w-full! sm:h-60!" autoresize />
           <template #fallback>
             <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
               图表加载中…
@@ -413,7 +423,7 @@ const errorOption = computed(() => {
       <div class="admin-card px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">操作类型分布</h2>
         <ClientOnly>
-          <VChart :option="actionOption" class="h-60! w-full!" autoresize />
+          <VChart :option="actionOption" class="h-52! w-full! sm:h-60!" autoresize />
           <template #fallback>
             <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
               图表加载中…
@@ -423,11 +433,11 @@ const errorOption = computed(() => {
       </div>
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-2">
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div class="admin-card px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">热门访问路径</h2>
         <ClientOnly>
-          <VChart :option="pathOption" class="h-60! w-full!" autoresize />
+          <VChart :option="pathOption" class="h-52! w-full! sm:h-60!" autoresize />
           <template #fallback>
             <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
               图表加载中…
@@ -439,7 +449,7 @@ const errorOption = computed(() => {
       <div class="admin-card px-5 py-4">
         <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">访客归属地分布</h2>
         <ClientOnly>
-          <VChart :option="locationOption" class="h-60! w-full!" autoresize />
+          <VChart :option="locationOption" class="h-52! w-full! sm:h-60!" autoresize />
           <template #fallback>
             <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
               图表加载中…

@@ -55,15 +55,20 @@ const cards = computed(() => [
 
 const trend = computed(() => data.value?.trend ?? []);
 
+/** 窄屏适配：图表边距/字号收紧，排行标题改为两行显示 */
+const { width: chartWidth } = useWindowSize();
+const isChartNarrow = computed(() => chartWidth.value > 0 && chartWidth.value <= 640);
+
 /** 文章产出趋势（ECharts 柱状图） */
 const trendOption = computed(() => ({
   color: CHART_COLORS,
-  grid: GRID_STYLE,
+  grid: isChartNarrow.value ? { left: 4, right: 8, top: 12, bottom: 4, containLabel: true } : GRID_STYLE,
   tooltip: { trigger: 'axis', ...tooltipStyle(chartTheme.value) },
   xAxis: {
     type: 'category',
     data: trend.value.map((item) => item.month.slice(2)),
     ...axisStyle(chartTheme.value, false),
+    axisLabel: isChartNarrow.value ? { interval: 0, rotate: 40, fontSize: 10 } : { fontSize: 11 },
   },
   yAxis: { type: 'value', ...axisStyle(chartTheme.value) },
   series: [
@@ -119,7 +124,7 @@ const trendOption = computed(() => ({
         </div>
 
         <ClientOnly v-if="trend.length">
-          <VChart :option="trendOption" class="h-44! w-full!" autoresize />
+          <VChart :option="trendOption" class="h-40! w-full! sm:h-44!" autoresize />
           <template #fallback>
             <div class="flex h-44 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
               图表加载中…
@@ -148,7 +153,7 @@ const trendOption = computed(() => ({
               >{{ index + 1 }}</span
             >
             <button
-              class="min-w-0 flex-1 truncate text-left text-[13px] text-(--el-text-color-regular) hover:text-[var(--el-color-primary)]"
+              class="min-w-0 flex-1 text-left text-[13px] leading-snug text-(--el-text-color-regular) line-clamp-2 hover:text-[var(--el-color-primary)] sm:truncate"
               @click="navigateTo('/articles/' + item.slug)"
             >
               {{ item.title }}
