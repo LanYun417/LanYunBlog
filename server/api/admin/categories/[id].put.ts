@@ -15,6 +15,8 @@ export default defineEventHandler(async (event) => {
   const name = toStr(body.name);
   if (!name) throw createError({ statusCode: 400, statusMessage: '分类名称不能为空' });
 
+  const description = toStr(body.description);
+  assertLength(description, 200, '分类描述');
   const slug = assertSlug(toStr(body.slug) || slugify(name, 'category'));
   assertUniqueSlug('categories', slug, id);
 
@@ -23,7 +25,7 @@ export default defineEventHandler(async (event) => {
 
   const result = useDb()
     .prepare('UPDATE categories SET name = ?, slug = ?, parent_id = ?, description = ?, sort = ? WHERE id = ?')
-    .run(name, slug, parentId, toStr(body.description), toInt(body.sort), id);
+    .run(name, slug, parentId, description, toInt(body.sort), id);
 
   if (result.changes === 0) notFound('分类不存在');
   return listCategories().find((item) => item.id === id);

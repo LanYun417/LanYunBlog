@@ -166,7 +166,7 @@ async function remove(link: Link): Promise<void> {
           <ElInput v-model="form.name" placeholder="站点名称" maxlength="40" />
         </ElFormItem>
         <ElFormItem label="链接" required>
-          <ElInput v-model="form.url" placeholder="https://example.com" />
+          <ElInput v-model="form.url" placeholder="https://example.com" maxlength="300" />
         </ElFormItem>
         <ElFormItem label="头像">
           <div class="flex w-full items-center gap-3">
@@ -177,7 +177,7 @@ async function remove(link: Link): Promise<void> {
           <input ref="avatarInput" type="file" accept="image/*" class="hidden" @change="uploadAvatar" />
         </ElFormItem>
         <ElFormItem label="描述">
-          <ElInput v-model="form.description" type="textarea" :rows="2" maxlength="80" show-word-limit />
+          <ElInput v-model="form.description" type="textarea" :rows="2" maxlength="120" show-word-limit />
         </ElFormItem>
         <ElFormItem label="排序">
           <ElInputNumber v-model="form.sort" :min="0" :max="999" controls-position="right" class="w-32!" />

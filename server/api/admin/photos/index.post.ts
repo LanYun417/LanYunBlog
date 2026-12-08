@@ -14,13 +14,18 @@ export default defineEventHandler(async (event) => {
   const url = toStr(body.url);
   if (!Number.isFinite(albumId)) throw createError({ statusCode: 400, statusMessage: '缺少相册标识' });
   if (!url) throw createError({ statusCode: 400, statusMessage: '图片地址不能为空' });
+  assertLength(url, 300, '图片地址');
+  const photoName = toStr(body.name);
+  assertLength(photoName, 60, '照片名称');
+  const photoDesc = toStr(body.description);
+  assertLength(photoDesc, 200, '照片描述');
 
   const album = getAlbum(albumId);
   if (!album) notFound('相册不存在');
 
   const result = useDb()
     .prepare('INSERT INTO photos (album_id, url, name, description, sort) VALUES (?, ?, ?, ?, ?)')
-    .run(albumId, url, toStr(body.name), toStr(body.description), toInt(body.sort));
+    .run(albumId, url, photoName, photoDesc, toInt(body.sort));
 
   // 相册封面为空时，用第一张照片兜底，避免前台出现空图位
   const db = useDb();

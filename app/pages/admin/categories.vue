@@ -153,7 +153,7 @@ async function remove(category: Category): Promise<void> {
           </ElSelect>
         </ElFormItem>
         <ElFormItem label="描述">
-          <ElInput v-model="form.description" type="textarea" :rows="3" maxlength="120" show-word-limit />
+          <ElInput v-model="form.description" type="textarea" :rows="3" maxlength="200" show-word-limit />
         </ElFormItem>
         <ElFormItem label="排序">
           <ElInputNumber v-model="form.sort" :min="0" :max="999" controls-position="right" class="w-32!" />

@@ -14,6 +14,8 @@ export default defineEventHandler(async (event) => {
   if (!name) throw createError({ statusCode: 400, statusMessage: '分类名称不能为空' });
   assertLength(name, 60, '分类名称');
 
+  const description = toStr(body.description);
+  assertLength(description, 200, '分类描述');
   const slug = assertSlug(toStr(body.slug) || slugify(name, 'category'));
   assertUniqueSlug('categories', slug);
 
@@ -21,7 +23,7 @@ export default defineEventHandler(async (event) => {
 
   const result = useDb()
     .prepare('INSERT INTO categories (name, slug, parent_id, description, sort) VALUES (?, ?, ?, ?, ?)')
-    .run(name, slug, parentId, toStr(body.description), toInt(body.sort));
+    .run(name, slug, parentId, description, toInt(body.sort));
 
   return listCategories().find((item) => item.id === Number(result.lastInsertRowid));
 });

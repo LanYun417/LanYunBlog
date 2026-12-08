@@ -113,10 +113,10 @@ async function save(): Promise<void> {
               <ElInput v-model="form.nickname" maxlength="40" placeholder="展示在首页的名字" />
             </ElFormItem>
             <ElFormItem label="个签">
-              <ElInput v-model="form.bio" maxlength="80" show-word-limit placeholder="一句话介绍自己" />
+              <ElInput v-model="form.bio" maxlength="300" show-word-limit placeholder="一句话介绍自己" />
             </ElFormItem>
             <ElFormItem label="头像地址">
-              <ElInput v-model="form.avatar" placeholder="也可直接填写图片 URL" />
+              <ElInput v-model="form.avatar" placeholder="也可直接填写图片 URL" maxlength="300" />
             </ElFormItem>
           </ElForm>
         </div>
@@ -125,16 +125,16 @@ async function save(): Promise<void> {
           <p class="mb-4 text-[13.5px] font-medium text-(--el-text-color-primary)">联系方式</p>
           <ElForm label-width="80px">
             <ElFormItem label="邮箱">
-              <ElInput v-model="form.email" placeholder="hi@example.com" />
+              <ElInput v-model="form.email" placeholder="hi@example.com" maxlength="120" />
             </ElFormItem>
             <ElFormItem label="GitHub">
-              <ElInput v-model="form.github" placeholder="https://github.com/用户名" />
+              <ElInput v-model="form.github" placeholder="https://github.com/用户名" maxlength="300" />
             </ElFormItem>
             <ElFormItem label="微博">
-              <ElInput v-model="form.weibo" placeholder="微博个人页地址" />
+              <ElInput v-model="form.weibo" placeholder="微博个人页地址" maxlength="300" />
             </ElFormItem>
             <ElFormItem label="X">
-              <ElInput v-model="form.twitter" placeholder="https://x.com/用户名" />
+              <ElInput v-model="form.twitter" placeholder="https://x.com/用户名" maxlength="300" />
             </ElFormItem>
           </ElForm>
         </div>
@@ -150,9 +150,9 @@ async function save(): Promise<void> {
 
           <div v-if="form.socials.length" class="space-y-2">
             <div v-for="(item, index) in form.socials" :key="index" class="flex items-center gap-2">
-              <ElInput v-model="item.name" placeholder="名称" class="w-28!" size="small" />
+              <ElInput v-model="item.name" placeholder="名称" class="w-28!" size="small" maxlength="40" />
               <ElInput v-model="item.icon" placeholder="图标，如 i-lucide-github" class="w-44!" size="small" />
-              <ElInput v-model="item.url" placeholder="链接地址" class="flex-1" size="small" />
+              <ElInput v-model="item.url" placeholder="链接地址" class="flex-1" size="small" maxlength="300" />
               <ElButton text size="small" class="text-red-500!" @click="removeSocial(index)">
                 <ElIcon><UIcon name="i-lucide-trash-2" class="h-3.5 w-3.5" /></ElIcon>
               </ElButton>

@@ -189,7 +189,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
             placeholder="请输入文章标题"
             size="large"
             class="text-[18px]!"
-            maxlength="120"
+            maxlength="200"
             show-word-limit
           />
           <div class="mt-3 flex items-center gap-2">
@@ -295,7 +295,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
             v-model="form.summary"
             type="textarea"
             :rows="4"
-            maxlength="200"
+            maxlength="300"
             show-word-limit
             placeholder="列表页与 SEO 描述会用到"
           />

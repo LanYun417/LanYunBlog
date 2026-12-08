@@ -163,7 +163,7 @@ async function setCover(photo: Photo): Promise<void> {
           <ElInput v-model="editing.name" maxlength="60" />
         </ElFormItem>
         <ElFormItem label="描述">
-          <ElInput v-model="editing.description" type="textarea" :rows="2" maxlength="120" />
+          <ElInput v-model="editing.description" type="textarea" :rows="2" maxlength="200" />
         </ElFormItem>
         <ElFormItem label="排序">
           <ElInputNumber v-model="editing.sort" :min="0" :max="999" controls-position="right" class="w-32!" />

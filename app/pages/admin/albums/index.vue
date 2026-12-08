@@ -141,7 +141,7 @@ async function remove(album: Album): Promise<void> {
           <ElInput v-model="form.name" placeholder="例如：城市碎片" maxlength="60" />
         </ElFormItem>
         <ElFormItem label="描述">
-          <ElInput v-model="form.description" type="textarea" :rows="2" maxlength="120" show-word-limit />
+          <ElInput v-model="form.description" type="textarea" :rows="2" maxlength="200" show-word-limit />
         </ElFormItem>
         <ElFormItem label="封面">
           <div class="flex w-full items-center gap-3">

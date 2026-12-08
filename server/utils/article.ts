@@ -36,6 +36,7 @@ export async function upsertArticle(event: H3Event, id?: number): Promise<Articl
   assertLength(content, 400_000, '正文');
 
   const summary = toStr(body.summary) || content.replace(/<[^>]+>/g, '').slice(0, 120);
+  assertLength(summary, 300, '摘要');
   const status = body.status === 'draft' ? 'draft' : 'published';
 
   // 分类可以为空，但 Number(null) === 0 会伪造出一个不存在的分类 id，必须先判空

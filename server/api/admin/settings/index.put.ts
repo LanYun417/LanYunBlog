@@ -64,11 +64,39 @@ export default defineEventHandler(async (event) => {
     for (const field of ['globalJs', 'globalCss'] as const) {
       assertLength(site[field], 100_000, field === 'globalJs' ? '全局脚本' : '全局样式');
     }
+    const siteLimits: Array<[keyof SiteSettings, number, string]> = [
+      ['name', 60, '站点名称'],
+      ['title', 120, '站点标题'],
+      ['description', 300, '站点描述'],
+      ['keywords', 300, '关键词'],
+      ['footerText', 200, '页脚文案'],
+      ['icp', 60, '备案号'],
+      ['startDate', 20, '建站日期'],
+      ['banner', 300, '背景图地址'],
+      ['logo', 300, 'Logo 地址'],
+      ['favicon', 300, '图标地址'],
+    ];
+    for (const [field, max, label] of siteLimits) assertLength(String(site[field] ?? ''), max, label);
     writeSetting('site', site);
   }
 
   if (body.author) {
-    writeSetting('author', pickAuthor(body.author, getAuthor()));
+    const author = pickAuthor(body.author, getAuthor());
+    const authorLimits: Array<[keyof AuthorSettings, number, string]> = [
+      ['nickname', 40, '昵称'],
+      ['bio', 300, '个性签名'],
+      ['email', 120, '邮箱'],
+      ['avatar', 300, '头像地址'],
+      ['github', 300, 'GitHub 地址'],
+      ['twitter', 300, 'Twitter 地址'],
+      ['weibo', 300, '微博地址'],
+    ];
+    for (const [field, max, label] of authorLimits) assertLength(String(author[field] ?? ''), max, label);
+    for (const item of author.socials) {
+      assertLength(item.name, 40, '社交名称');
+      assertLength(item.url, 300, '社交链接');
+    }
+    writeSetting('author', author);
   }
 
   return { site: getSiteSettings(), author: getAuthor() };
