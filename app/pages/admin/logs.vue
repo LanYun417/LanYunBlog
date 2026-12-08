@@ -589,14 +589,12 @@ const errorOption = computed(() => {
 
       <div class="flex items-center justify-between border-t border-(--el-border-color-lighter) px-5 py-3">
         <span class="text-[12.5px] text-(--el-text-color-placeholder)">共 {{ total }} 条记录</span>
-        <ElPagination
+        <AdminPagination
           v-model:current-page="page"
           v-model:page-size="pageSize"
           :total="total"
           :page-sizes="[20, 50, 100]"
-          layout="sizes, prev, pager, next"
-          small
-          background
+          layout="prev, pager, next"
           @current-change="() => refresh()"
           @size-change="() => refresh()"
         />

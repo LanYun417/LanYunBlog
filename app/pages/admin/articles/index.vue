@@ -249,16 +249,12 @@ watch([status, categoryId], () => search());
         </div>
       </div>
 
-      <div class="flex justify-end px-3 py-2.5">
-        <ElPagination
+      <div class="px-3 py-2.5">
+        <AdminPagination
           v-model:current-page="page"
           v-model:page-size="pageSize"
           :total="total"
           :page-sizes="[10, 20, 30, 50]"
-          :layout="isMobile ? 'prev, pager, next' : 'total, sizes, prev, pager, next, jumper'"
-          :small="isMobile"
-          :pager-count="isMobile ? 5 : 7"
-          background
           @current-change="refresh"
           @size-change="search"
         />
