@@ -106,14 +106,6 @@ onMounted(() => nextTick(observeHeadings));
 watch(parsed, () => nextTick(observeHeadings));
 onBeforeUnmount(() => headingObserver?.disconnect());
 
-/** 阅读进度：宽度随滚动比例变化，作为长文的定位反馈 */
-const { y } = useWindowScroll();
-const progress = computed(() => {
-  if (!import.meta.client) return 0;
-  const total = document.documentElement.scrollHeight - window.innerHeight;
-  return total > 0 ? Math.min(100, Math.max(0, (y.value / total) * 100)) : 0;
-});
-
 /** 修改时间：与发布时间不一致才展示（含同一天内的修改，展示到分钟） */
 const updatedText = computed(() => {
   const updated = article.value?.updatedAt;
@@ -188,10 +180,6 @@ const metrics = computed(() => [
         </div>
       </UContainer>
     </header>
-
-    <div class="fixed inset-x-0 top-16 z-40 h-0.5 bg-transparent" aria-hidden="true">
-      <div class="h-full bg-primary transition-[width] duration-150 ease-out" :style="{ width: `${progress}%` }" />
-    </div>
 
     <div class="pb-20">
       <UContainer>
