@@ -184,7 +184,11 @@ const metrics = computed(() => [
     <div class="pb-20">
       <UContainer>
         <div class="mx-auto max-w-330 gap-8">
-          <UCard :ui="{ body: 'p-5 sm:p-9' }" class="shadow-[0_2px_24px_rgba(16,24,40,0.05)]" data-reveal>
+          <UCard
+            :ui="{ root: 'overflow-visible', body: 'p-5 sm:p-9' }"
+            class="shadow-[0_2px_24px_rgba(16,24,40,0.05)]"
+            data-reveal
+          >
             <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_200px]">
               <div class="min-w-0">
                 <div class="article-body" v-html="parsed.html" />
@@ -201,7 +205,7 @@ const metrics = computed(() => [
               </div>
 
               <aside v-if="parsed.headings.length" class="hidden lg:block">
-                <div class="sticky top-24">
+                <div class="-mt-4 sticky top-24">
                   <p
                     class="mb-3 flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-wider text-dimmed"
                   >
