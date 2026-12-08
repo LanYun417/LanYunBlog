@@ -305,21 +305,101 @@ const pathOption = computed(() => {
   };
 });
 
-/** 归属地分布 */
+/**
+ * 访客归属地：中国地图实现。
+ * 日志里的 location 形如「中国 浙江 杭州」/「中国 北京」/「内网地址」，
+ * 这里取第二段（省份）聚合到省级；地级市边界数据来自
+ * public/geo/china-cities.json（ip2region 原始 xdb 精确到城市）。
+ */
+const CHINA_MAP_NAME = 'china-cities';
+const mapReady = ref(false);
+
+/** 地图 GeoJSON 只在需要时加载一次，并注册到 echarts */
+async function ensureChinaMap(): Promise<void> {
+  if (mapReady.value) return;
+  const { registerMap } = await import('echarts/core');
+  const geo = await $fetch<never>('/geo/china-cities.json', { responseType: 'json' });
+  registerMap(CHINA_MAP_NAME, geo as never);
+  mapReady.value = true;
+}
+
+onMounted(() => {
+  void ensureChinaMap();
+});
+
+/** 省份名归一：补「省/市/自治区」后缀，匹配 GeoJSON 的 province 字段 */
+const PROVINCE_ALIASES: Record<string, string> = {
+  内蒙古: '内蒙古自治区',
+  广西: '广西壮族自治区',
+  西藏: '西藏自治区',
+  宁夏: '宁夏回族自治区',
+  新疆: '新疆维吾尔自治区',
+  香港: '香港特别行政区',
+  澳门: '澳门特别行政区',
+};
+
+function normalizeProvince(raw: string): string {
+  if (!raw) return '';
+  if (PROVINCE_ALIASES[raw]) return PROVINCE_ALIASES[raw];
+  // 已经是全称（含「省/市/自治区/特别行政区」）直接返回
+  if (/(省|市|自治区|特别行政区)$/.test(raw)) return raw;
+  return raw;
+}
+
 const locationOption = computed(() => {
   const rows = statsLoading.data.value?.locations ?? [];
+  const counts = new Map<string, number>();
+
+  for (const row of rows) {
+    const parts = row.location.split(' ').filter(Boolean);
+    // 「内网地址」/「未知」不参与地图着色
+    if (!parts.length || parts[0] === '内网地址' || parts[0] === '未知') continue;
+    const province = normalizeProvince(parts[1] ?? parts[0]);
+    if (!province) continue;
+    counts.set(province, (counts.get(province) ?? 0) + row.count);
+  }
+
+  const data = [...counts.entries()].map(([name, value]) => ({ name, value }));
+  const max = Math.max(1, ...data.map((item) => item.value));
+  const narrow = isChartNarrow.value;
+
   return {
-    color: CHART_COLORS,
-    tooltip: { trigger: 'item', ...tooltipStyle(chartTheme.value) },
+    tooltip: {
+      trigger: 'item',
+      ...tooltipStyle(chartTheme.value),
+      formatter: (params: { name: string; value?: number }) => `${params.name}<br/>访问 ${params.value ?? 0} 次`,
+    },
+    // 数据映射到蓝色色阶；无数据省份留灰底
+    visualMap: {
+      min: 0,
+      max,
+      show: false,
+      inRange: {
+        color: ['#e8f1fd', '#a8cbf8', '#5b9df3', '#2f7cf6'],
+      },
+    },
     series: [
       {
-        name: '归属地',
-        type: 'pie',
-        radius: '62%',
-        center: ['50%', '50%'],
-        itemStyle: { borderRadius: 4, borderColor: chartTheme.value.bg, borderWidth: 2 },
+        name: '访客归属地',
+        type: 'map',
+        map: CHINA_MAP_NAME,
+        roam: false,
+        zoom: narrow ? 1.15 : 1.05,
+        top: narrow ? 8 : 12,
+        bottom: 8,
+        // 地级市边界细分：图形本身是地级市，但着色按省份聚合
+        selectedMode: false,
         label: { show: false },
-        data: rows.map((row) => ({ name: row.location, value: row.count })),
+        itemStyle: {
+          areaColor: chartTheme.value.splitLine,
+          borderColor: chartTheme.value.bg,
+          borderWidth: 0.4,
+        },
+        emphasis: {
+          label: { show: false },
+          itemStyle: { areaColor: '#1f6fe0' },
+        },
+        data,
       },
     ],
   };
@@ -457,10 +537,16 @@ const errorOption = computed(() => {
       </div>
 
       <div class="admin-card min-w-0 overflow-hidden px-5 py-4">
-        <h2 class="mb-2 text-[14px] font-medium text-(--el-text-color-primary)">访客归属地分布</h2>
+        <div class="mb-2 flex items-center justify-between">
+          <h2 class="text-[14px] font-medium text-(--el-text-color-primary)">访客归属地分布</h2>
+          <span class="text-[11.5px] text-(--el-text-color-placeholder)">按省份着色</span>
+        </div>
         <ClientOnly>
           <div class="relative w-full overflow-hidden" style="height: 240px">
-            <VChart :option="locationOption" class="absolute inset-0 h-full! w-full!" autoresize />
+            <VChart v-if="mapReady" :option="locationOption" class="absolute inset-0 h-full! w-full!" autoresize />
+            <div v-else class="flex h-full items-center justify-center text-[13px] text-(--el-text-color-placeholder)">
+              地图加载中…
+            </div>
           </div>
           <template #fallback>
             <div class="flex h-60 items-center justify-center text-[13px] text-(--el-text-color-placeholder)">

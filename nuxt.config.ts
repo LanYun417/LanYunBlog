@@ -153,8 +153,16 @@ export default defineNuxtConfig({
   // 按需注册 ECharts 图表与组件，避免把整个 echarts 打进产物
   echarts: {
     renderer: 'canvas',
-    charts: ['BarChart', 'LineChart', 'PieChart'],
-    components: ['GridComponent', 'TooltipComponent', 'LegendComponent', 'TitleComponent', 'DatasetComponent'],
+    charts: ['BarChart', 'LineChart', 'PieChart', 'MapChart'],
+    components: [
+      'GridComponent',
+      'TooltipComponent',
+      'LegendComponent',
+      'TitleComponent',
+      'DatasetComponent',
+      'GeoComponent',
+      'VisualMapComponent',
+    ],
     features: ['LabelLayout', 'UniversalTransition'],
   },
 
