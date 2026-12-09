@@ -147,11 +147,25 @@ function scrollToContent(): void {
     <UTooltip text="向下浏览">
       <button
         type="button"
-        class="hero-hint icon-action absolute bottom-8 left-1/2 z-10 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full text-white/80 hover:bg-white/10 hover:text-white"
+        class="hero-hint icon-action absolute bottom-8 left-1/2 z-10 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full text-white/80 hover:bg-white/10 hover:text-white"
         aria-label="向下浏览文章列表"
         @click="scrollToContent"
       >
-        <UIcon name="i-lucide-chevron-down" class="h-6 w-6 animate-bounce" />
+        <!-- 内联 SVG：不走 Nuxt Icon 的 mask 渲染（lucide V 形笔画在 mask 模式下视觉重心偏左上）；
+             grid + place-items-center 保证圆心对齐，尺寸自身可控 -->
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="size-6 animate-bounce"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </button>
     </UTooltip>
   </section>
