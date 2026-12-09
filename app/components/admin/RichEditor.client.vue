@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorMessage } from '~/utils/error';
 import TextAlign from '@tiptap/extension-text-align';
 import Highlight from '@tiptap/extension-highlight';
 import TaskList from '@tiptap/extension-task-list';
@@ -125,7 +126,7 @@ async function onFileChange(event: Event): Promise<void> {
     pendingEditor.value.commands.insertContent(`<img src="${result.file.url}" alt="${alt}" />`);
     ElMessage.success(result.file.duplicated ? '图片已存在，秒传成功' : '图片上传成功');
   } catch (error: unknown) {
-    const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
+    const message = errorMessage(error);
     ElMessage.error(message || '图片上传失败');
   } finally {
     uploading.value = false;
@@ -133,20 +134,25 @@ async function onFileChange(event: Event): Promise<void> {
   }
 }
 
-/** 字数统计：去掉标签与空白后按字符计 */
-const charCount = computed(() => props.modelValue.replace(/<[^>]+>/g, '').replace(/\s+/g, '').length);
-
 const editorUi = computed(() => ({
-  root: fullscreen.value ? 'flex h-full flex-col' : 'flex flex-col',
-  content: fullscreen.value ? 'min-h-0 flex-1 overflow-auto' : 'max-h-[560px] min-h-[420px] overflow-auto',
-  base: 'px-5 py-5 sm:px-6',
+  // relative 必须有：UEditorDragHandle 渲染的是 position:absolute 的容器，
+  // 没有定位祖先时它的 offsetParent 会跑到页面级，把手会飞到编辑器外面（点不到/看不到）。
+  root: `${fullscreen.value ? 'flex h-full flex-col' : 'flex flex-col'} relative`,
+  // 默认高度给大一点：420px 在宽屏下显得局促，内容上下留白失衡
+  content: fullscreen.value ? 'min-h-0 flex-1 overflow-auto' : 'max-h-[640px] min-h-[480px] overflow-auto',
+  base: 'px-5 py-6 sm:px-6',
 }));
 </script>
 
 <template>
+  <!--
+    不要用 overflow-hidden：内容块拖拽把手（UEditorDragHandle）定位在每行左侧外 8px，
+    会被 overflow 裁掉只剩一条可点区域（这就是「把手点不了」的原因）。
+    圆角改由工具栏/底栏/编辑区各自的圆角承担。
+  -->
   <div
-    class="overflow-hidden rounded-xl border border-(--el-border-color-light) bg-white"
-    :class="fullscreen ? 'fixed inset-0 z-60 flex flex-col rounded-none border-0' : ''"
+    class="rounded-xl border border-(--el-border-color-light) bg-white dark:bg-(--el-bg-color)"
+    :class="fullscreen ? 'fixed inset-0 z-50 flex flex-col rounded-none border-0' : ''"
   >
     <UEditor
       v-model="content"
@@ -158,7 +164,7 @@ const editorUi = computed(() => ({
     >
       <template #default="{ editor }">
         <div
-          class="flex flex-wrap items-center gap-1 border-b border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/70 px-2 py-1.5"
+          class="flex flex-wrap items-center gap-1 rounded-t-xl border-b border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/70 px-2 py-1.5"
         >
           <UEditorToolbar :editor="editor" :items="toolbarItems" layout="fixed" />
 
@@ -179,13 +185,15 @@ const editorUi = computed(() => ({
         </div>
 
         <UEditorToolbar :editor="editor" :items="bubbleItems" layout="bubble" />
-        <UEditorDragHandle :editor="editor" />
+        <!-- z-10：拖拽把手默认无层级，编辑内容会盖住它导致点不了；
+             editor-drag-handle-fallback：JS 定位前的安全默认位置（防停在编辑器正中） -->
+        <UEditorDragHandle :editor="editor" :ui="{ root: 'z-10 editor-drag-handle-fallback' }" />
         <UEditorSuggestionMenu :editor="editor" :items="suggestionItems" />
       </template>
     </UEditor>
 
     <div
-      class="flex flex-wrap items-center justify-between gap-2 border-t border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/60 px-4 py-2 text-[12px] text-(--el-text-color-placeholder)"
+      class="flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/60 px-4 py-2 text-[12px] text-(--el-text-color-placeholder)"
     >
       <span class="inline-flex items-center gap-1.5">
         <UIcon name="i-lucide-pilcrow" class="h-3.5 w-3.5" />{{ charCount }} 字

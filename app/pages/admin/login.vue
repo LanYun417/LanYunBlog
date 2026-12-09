@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorMessage } from '~/utils/error';
 import { loginApi, sessionApi } from '~/api';
 definePageMeta({ layout: false });
 
@@ -29,7 +30,7 @@ async function submit(): Promise<void> {
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/admin';
     await navigateTo(redirect.startsWith('/admin') ? redirect : '/admin');
   } catch (err: unknown) {
-    const message = (err as { data?: { statusMessage?: string } })?.data?.statusMessage;
+    const message = errorMessage(err);
     error.value = message || '登录失败，请稍后重试';
   } finally {
     loading.value = false;

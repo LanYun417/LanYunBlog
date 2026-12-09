@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorMessage } from '~/utils/error';
 import { deletePhotoApi, updatePhotoApi, uploadDirectApi, useAdminPhotosApi } from '~/api';
 import type { Photo } from '#shared/types/blog';
 
@@ -39,7 +40,7 @@ async function uploadFiles(event: Event): Promise<void> {
     ElMessage.success(`已上传 ${files.length} 张照片`);
     void refresh();
   } catch (error: unknown) {
-    const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
+    const message = errorMessage(error);
     ElMessage.error(message || '上传失败');
   } finally {
     uploading.value = false;
@@ -61,7 +62,7 @@ async function saveEdit(): Promise<void> {
     editVisible.value = false;
     void refresh();
   } catch (error: unknown) {
-    const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
+    const message = errorMessage(error);
     ElMessage.error(message || '更新失败');
   } finally {
     saving.value = false;

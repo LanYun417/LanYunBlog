@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorMessage } from '~/utils/error';
 import { createTagApi, deleteTagApi, updateTagApi, useAdminTagsApi } from '~/api';
 import type { Tag } from '#shared/types/blog';
 
@@ -44,7 +45,7 @@ async function submit(): Promise<void> {
     dialogVisible.value = false;
     void refresh();
   } catch (error: unknown) {
-    const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
+    const message = errorMessage(error);
     ElMessage.error(message || '保存失败');
   } finally {
     saving.value = false;

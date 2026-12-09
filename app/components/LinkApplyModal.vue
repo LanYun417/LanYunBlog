@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorMessage } from '~/utils/error';
 import { applyLinkApi, captchaApi } from '~/api';
 /** 友链申请弹窗：独立组件，经 v-model:open 驱动；验证码复用 zyf 的图形方案 */
 const open = defineModel<boolean>('open', { default: false });
@@ -57,7 +58,7 @@ async function submit(): Promise<void> {
     form.email = '';
     emit('submitted');
   } catch (error: unknown) {
-    const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage || '提交失败，请重试';
+    const message = errorMessage(error, '提交失败，请重试');
     toast.add({ title: '提交失败', description: message, color: 'error' });
     await loadCaptcha();
   } finally {

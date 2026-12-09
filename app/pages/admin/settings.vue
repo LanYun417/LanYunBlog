@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorMessage } from '~/utils/error';
 import { updateSiteApi, uploadDirectApi, useSettingsApi } from '~/api';
 import type { SiteSettings } from '#shared/types/blog';
 
@@ -64,7 +65,7 @@ async function save(): Promise<void> {
     ElMessage.success('已保存，刷新前台即可看到效果');
     void refresh();
   } catch (error: unknown) {
-    const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
+    const message = errorMessage(error);
     ElMessage.error(message || '保存失败');
   } finally {
     saving.value = false;

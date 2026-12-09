@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorMessage } from '~/utils/error';
 import {
   createArticleApi,
   createTagApi,
@@ -70,7 +71,7 @@ async function onTagsChange(): Promise<void> {
       if (!form.tags.includes(tag.id)) form.tags.push(tag.id);
       ElMessage.success(`已创建标签「${tag.name}」`);
     } catch (error: unknown) {
-      const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
+      const message = errorMessage(error);
       ElMessage.error(message || `标签「${trimmed}」创建失败`);
     }
   }
@@ -157,7 +158,7 @@ async function uploadCover(event: Event): Promise<void> {
     const result = await uploadDirectApi(payload);
     form.cover = result.file.url;
   } catch (error: unknown) {
-    const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
+    const message = errorMessage(error);
     ElMessage.error(message || '封面上传失败');
   } finally {
     uploadingCover.value = false;
@@ -184,7 +185,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
     ElMessage.success(form.status === 'draft' ? '已保存为草稿' : '文章已发布');
     await router.push(`/admin/articles/${saved.id}/edit`);
   } catch (error: unknown) {
-    const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
+    const message = errorMessage(error);
     ElMessage.error(message || '保存失败');
   } finally {
     saving.value = false;

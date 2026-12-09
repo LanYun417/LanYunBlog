@@ -1,3 +1,4 @@
+import { errorMessage } from '~/utils/error';
 import { checkInstantApi, listChunksApi, mergeChunksApi, uploadChunkApi } from '~/api';
 /**
  * 分片上传 + 秒传。
@@ -140,7 +141,7 @@ export function useChunkUpload() {
       });
       return merged.file;
     } catch (error: unknown) {
-      const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
+      const message = errorMessage(error);
       patch(id, {
         phase: 'error',
         error: message || '上传失败，请重试',

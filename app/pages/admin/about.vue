@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorMessage } from '~/utils/error';
 import { updateAuthorApi, uploadDirectApi, useSettingsApi } from '~/api';
 import type { AuthorSettings } from '#shared/types/blog';
 
@@ -63,7 +64,7 @@ async function save(): Promise<void> {
     ElMessage.success('已保存，前台立即生效');
     void refresh();
   } catch (error: unknown) {
-    const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
+    const message = errorMessage(error);
     ElMessage.error(message || '保存失败');
   } finally {
     saving.value = false;

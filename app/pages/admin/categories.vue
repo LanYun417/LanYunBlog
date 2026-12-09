@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorMessage } from '~/utils/error';
 import { createCategoryApi, deleteCategoryApi, updateCategoryApi, useAdminCategoriesApi } from '~/api';
 import type { Category, CategoryNode } from '#shared/types/blog';
 
@@ -56,7 +57,7 @@ async function submit(): Promise<void> {
     dialogVisible.value = false;
     void refresh();
   } catch (error: unknown) {
-    const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
+    const message = errorMessage(error);
     ElMessage.error(message || '保存失败');
   } finally {
     saving.value = false;
@@ -75,7 +76,7 @@ async function remove(category: Category): Promise<void> {
     ElMessage.success(result.detachedArticles ? `已删除，${result.detachedArticles} 篇文章变为未分类` : '已删除');
     void refresh();
   } catch (error: unknown) {
-    const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
+    const message = errorMessage(error);
     ElMessage.error(message || '删除失败');
   }
 }
