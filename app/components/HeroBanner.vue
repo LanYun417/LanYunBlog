@@ -104,35 +104,31 @@ function scrollToContent(): void {
         :src="author?.avatar"
         :alt="author?.nickname"
         :text="author?.nickname?.slice(0, 1)"
-        class="hero-avatar hero-fade hero-fade-0 size-24 h-24 w-24 border-4 border-white/80 text-3xl shadow-[0_10px_36px_rgba(13,38,76,0.35)] transition-transform duration-500 hover:scale-110"
+        class="hero-avatar hero-fade hero-fade-0 size-24 h-24 w-24 border-4 border-white/80 text-3xl shadow-2xl transition-transform duration-500 hover:scale-110"
       />
 
-      <h1
-        class="hero-name hero-fade hero-fade-1 mt-6 text-[34px] font-bold tracking-tight text-white drop-shadow-[0_2px_18px_rgba(13,38,76,0.35)] sm:text-[46px]"
-      >
+      <h1 class="hero-name hero-fade hero-fade-1 mt-6 text-4xl font-bold text-white text-shadow-lg">
         {{ author?.nickname || '站长' }}
       </h1>
       <span class="hero-divider hero-fade hero-fade-1 mt-4 h-1 w-24 rounded-full bg-white/60" />
 
-      <p
-        class="hero-bio hero-fade hero-fade-2 mt-6 max-w-xl text-[15px] font-light text-white/90 drop-shadow-sm sm:text-[17px]"
-      >
+      <p class="hero-bio hero-fade hero-fade-2 mt-6 max-w-xl text-lg font-light text-white/90 text-shadow-md">
         {{ author?.bio || '记录，是另一种存在方式' }}
       </p>
 
-      <div class="hero-fade hero-fade-3 mt-8 flex items-center gap-8 sm:gap-12">
+      <div class="hero-fade hero-fade-3 mt-8 flex items-center space-x-8">
         <template v-for="(item, index) in metrics" :key="item.key">
           <span v-if="index > 0" class="hero-stat h-8 w-px bg-white/30" aria-hidden="true" />
-          <div class="hero-stat flex min-w-14 flex-col items-center transition-transform duration-300 hover:scale-110">
-            <span class="text-[28px] font-bold tabular-nums text-white drop-shadow-md sm:text-[32px]">
+          <div class="hero-stat flex flex-col items-center transition-transform duration-300 hover:scale-110">
+            <span class="text-2xl font-bold tabular-nums text-white text-shadow-md">
               {{ item.value }}
             </span>
-            <span class="mt-1 text-[13px] text-white/80 sm:text-sm">{{ item.label }}</span>
+            <span class="mt-1 text-sm text-white/80">{{ item.label }}</span>
           </div>
         </template>
       </div>
 
-      <div v-if="socials.length" class="hero-fade hero-fade-4 mt-8 flex items-center justify-center gap-3">
+      <div v-if="socials.length" class="hero-fade hero-fade-4 mt-8 flex items-center justify-center space-x-4">
         <UTooltip v-for="item in socials" :key="item.url" :text="item.name">
           <!-- 原生 a + flex 居中：UButton 的 gap-2/p-2 + 两个空 slot 会把图标推离圆心 -->
           <a
