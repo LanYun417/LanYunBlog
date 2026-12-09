@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { loginApi, sessionApi } from '~/api';
 definePageMeta({ layout: false });
 
 const route = useRoute();
@@ -8,7 +9,7 @@ const error = ref('');
 
 onMounted(async () => {
   try {
-    const { admin } = await $fetch<{ admin: boolean }>('/api/auth/session');
+    const { admin } = await sessionApi();
     if (admin) await navigateTo('/admin');
   } catch {
     // 忽略：未登录是正常状态
@@ -24,7 +25,7 @@ async function submit(): Promise<void> {
   loading.value = true;
   error.value = '';
   try {
-    await $fetch('/api/auth/login', { method: 'POST', body: { password: password.value } });
+    await loginApi(password.value);
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/admin';
     await navigateTo(redirect.startsWith('/admin') ? redirect : '/admin');
   } catch (err: unknown) {

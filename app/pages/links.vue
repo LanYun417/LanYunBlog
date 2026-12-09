@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { Link } from '#shared/types/blog';
+import { usePublicLinksApi } from '~/api';
 
-const { data: links, refresh } = await useFetch<Link[]>('/api/public/links');
+const { data: links, refresh } = await usePublicLinksApi();
 
 const applyOpen = ref(false);
 const abs = useSeoUrl();

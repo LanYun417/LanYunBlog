@@ -83,7 +83,7 @@ export function isAdmin(event: H3Event): boolean {
 /** 所有写接口的第一道闸：未登录直接 401，不进入业务逻辑 */
 export function requireAdmin(event: H3Event): void {
   if (!isAdmin(event)) {
-    throw createError({ statusCode: 401, statusMessage: '登录已失效，请重新登录' });
+    throw apiError('登录已失效，请重新登录', 401);
   }
 }
 

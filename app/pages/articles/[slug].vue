@@ -1,16 +1,12 @@
 <script setup lang="ts">
-import type { Article, ArticleSummary } from '#shared/types/blog';
-
-interface DetailResponse {
-  article: Article;
-  prev: ArticleSummary | null;
-  next: ArticleSummary | null;
-}
+import { useArticleDetailApi } from '~/api';
 
 const route = useRoute();
+
 const slug = computed(() => String(route.params.slug));
 
-const { data, error } = await useFetch<DetailResponse>(() => `/api/public/articles/${slug.value}`);
+const { data, error } = await useArticleDetailApi(() => slug.value);
+
 const { data: siteData } = await useSiteContext();
 
 if (error.value) {
@@ -20,22 +16,34 @@ if (error.value) {
 const article = computed(() => data.value?.article);
 
 /**
+
  * 从正文 HTML 里抽出 h2/h3 生成目录，同时补上锚点 id。
+
  * 解析与渲染放在同一个 computed 中，保证 SSR 与客户端结果一致。
+
  */
+
 const parsed = computed(() => {
   const html = article.value?.content ?? '';
+
   const headings: Array<{ id: string; text: string; level: number }> = [];
+
   let index = 0;
 
   const output = html.replace(
     /<(h2|h3)([^>]*)>([\s\S]*?)<\/\1>/gi,
+
     (match, tag: string, attrs: string, inner: string) => {
       const text = inner.replace(/<[^>]+>/g, '').trim();
+
       if (!text) return match;
+
       const id = `h-${index++}`;
+
       headings.push({ id, text, level: tag.toLowerCase() === 'h2' ? 2 : 3 });
+
       const cleaned = attrs.replace(/\sid="[^"]*"/g, '');
+
       return `<${tag}${cleaned} id="${id}">${inner}</${tag}>`;
     },
   );
@@ -44,27 +52,43 @@ const parsed = computed(() => {
 });
 
 const siteName = computed(() => siteData.value?.site?.name || siteData.value?.site?.title || '蓝云博客');
+
 const abs = useSeoUrl();
 
 usePageSeo({
   title: () => article.value?.title || '文章',
+
   description: () => article.value?.summary || '',
+
   path: () => `/articles/${article.value?.slug ?? slug.value}`,
+
   image: () => article.value?.cover || siteData.value?.site?.banner || '/background.webp',
+
   type: 'article',
+
   siteName,
+
   publishedTime: () => article.value?.publishedAt,
+
   modifiedTime: () => article.value?.updatedAt,
+
   tags: () => tagNames(article.value?.tags),
+
   jsonLd: () => {
     const current = article.value;
+
     if (!current) return undefined;
+
     return [
       articleJsonLd(abs, current, siteName.value),
+
       breadcrumbJsonLd(abs, [
         { name: '首页', path: '/' },
+
         { name: '文章', path: '/articles' },
+
         ...(current.categoryName ? [{ name: current.categoryName, path: `/categories/${current.categorySlug}` }] : []),
+
         { name: current.title, path: `/articles/${current.slug}` },
       ]),
     ];
@@ -76,108 +100,156 @@ function jumpTo(id: string): void {
 }
 
 /**
+
  * 目录跟随滚动高亮：用 IntersectionObserver 而不是 scroll 事件，
+
  * 只观察标题元素，长文也不会产生高频计算。
+
  */
+
 const activeHeading = ref('');
+
 let headingObserver: IntersectionObserver | null = null;
 
 function observeHeadings(): void {
   if (!import.meta.client) return;
+
   headingObserver?.disconnect();
 
   headingObserver = new IntersectionObserver(
     (entries) => {
       const visible = entries
+
         .filter((entry) => entry.isIntersecting)
+
         .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+
       if (visible.length) activeHeading.value = visible[0].target.id;
     },
+
     { rootMargin: '-96px 0px -65% 0px' },
   );
 
   for (const heading of parsed.value.headings) {
     const element = document.getElementById(heading.id);
+
     if (element) headingObserver.observe(element);
   }
 }
 
 /** 代码块一键复制：正文渲染后给每个 pre 注入复制按钮（v-html 更新会重建 DOM，需每次重挂） */
+
 function enhanceCodeBlocks(): void {
   const root = document.getElementById('article-content');
+
   if (!root) return;
+
   root.querySelectorAll('pre').forEach((pre) => {
     if (pre.querySelector('.code-copy-btn')) return;
+
     const button = document.createElement('button');
+
     button.type = 'button';
+
     button.className = 'code-copy-btn';
+
     button.textContent = '复制';
+
     button.setAttribute('aria-label', '复制代码');
+
     button.addEventListener('click', () => {
       const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+
       const done = (): void => {
         button.textContent = '已复制';
+
         window.setTimeout(() => {
           button.textContent = '复制';
         }, 1500);
       };
+
       if (navigator.clipboard?.writeText) {
         navigator.clipboard
+
           .writeText(code)
+
           .then(done)
+
           .catch(() => fallbackCopy(code, done));
       } else {
         fallbackCopy(code, done);
       }
     });
+
     pre.appendChild(button);
   });
 }
 
 /** http 环境（非 localhost）没有 clipboard API，退回隐藏 textarea + execCommand */
+
 function fallbackCopy(text: string, done: () => void): void {
   const textarea = document.createElement('textarea');
+
   textarea.value = text;
+
   textarea.style.position = 'fixed';
+
   textarea.style.opacity = '0';
+
   document.body.appendChild(textarea);
+
   textarea.select();
+
   try {
     document.execCommand('copy');
+
     done();
   } catch {
     /* 复制失败保持原样 */
   }
+
   textarea.remove();
 }
 
 onMounted(() =>
   nextTick(() => {
     observeHeadings();
+
     enhanceCodeBlocks();
   }),
 );
+
 watch(parsed, () =>
   nextTick(() => {
     observeHeadings();
+
     enhanceCodeBlocks();
   }),
 );
+
 onBeforeUnmount(() => headingObserver?.disconnect());
 
 /** 修改时间：与发布时间不一致才展示（含同一天内的修改，展示到分钟） */
+
 const updatedText = computed(() => {
   const updated = article.value?.updatedAt;
+
   if (!updated) return '';
+
   const published = article.value?.publishedAt || article.value?.createdAt;
+
   if (published && updated === published) return '';
+
   return formatDateTime(updated);
 });
 
 const metrics = computed(() => [
   { icon: 'i-lucide-calendar', text: formatDate(article.value?.publishedAt || article.value?.createdAt) },
+
   ...(updatedText.value ? [{ icon: 'i-lucide-history', text: `更新于 ${updatedText.value}` }] : []),
+
   { icon: 'i-lucide-eye', text: `${article.value?.views ?? 0} 次阅读` },
+
   { icon: 'i-lucide-user', text: article.value?.author || '站长' },
 ]);
 </script>
@@ -187,13 +259,16 @@ const metrics = computed(() => [
     <header class="relative overflow-hidden pb-12 pt-24 sm:pb-16 sm:pt-28">
       <div class="absolute inset-0">
         <img v-if="article.cover" :src="article.cover" alt="" class="h-full w-full scale-110 object-cover blur-2xl" />
+
         <img
           v-else-if="siteData?.site.banner"
           :src="siteData.site.banner"
           alt=""
           class="h-full w-full scale-110 object-cover blur-2xl"
         />
+
         <div v-else class="h-full w-full bg-linear-to-br from-blue-600 to-sky-400" />
+
         <div class="absolute inset-0 bg-linear-to-b from-slate-900/75 via-slate-900/65 to-(--ly-page-bg)" />
       </div>
 
@@ -203,10 +278,13 @@ const metrics = computed(() => [
             class="mb-5 justify-center [&_a]:text-white/70 [&_span]:text-white/90 [&_li]:text-white/50"
             :items="[
               { label: '首页', to: '/' },
+
               {
                 label: article.categoryName || '文章',
+
                 to: article.categorySlug ? `/categories/${article.categorySlug}` : '/articles',
               },
+
               { label: article.title },
             ]"
           />
@@ -257,6 +335,7 @@ const metrics = computed(() => [
                   class="mt-10 flex flex-wrap items-center gap-2 border-t border-black/5 pt-6 transition-colors duration-300 dark:border-white/10"
                 >
                   <span class="text-[13px] text-dimmed">标签：</span>
+
                   <NuxtLink v-for="tag in article.tags" :key="tag.slug" :to="`/tags/${tag.slug}`">
                     <UBadge color="primary" variant="soft">{{ tag.name }}</UBadge>
                   </NuxtLink>
@@ -270,6 +349,7 @@ const metrics = computed(() => [
                   >
                     <UIcon name="i-lucide-list-tree" class="h-3.5 w-3.5" />目录
                   </p>
+
                   <ul class="space-y-0.5 border-l border-black/10 transition-colors duration-300 dark:border-white/10">
                     <li v-for="heading in parsed.headings" :key="heading.id">
                       <button
@@ -277,6 +357,7 @@ const metrics = computed(() => [
                         class="group -ml-px flex w-full items-start gap-2 border-l-2 py-1.5 pl-3 text-left text-[13px] leading-snug transition-colors"
                         :class="[
                           heading.level === 3 ? 'pl-6 text-[12.5px]' : '',
+
                           activeHeading === heading.id
                             ? 'border-primary font-medium text-primary'
                             : 'border-transparent text-muted hover:border-primary/40 hover:text-primary',
@@ -287,6 +368,7 @@ const metrics = computed(() => [
                           class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-current transition-opacity duration-200"
                           :class="activeHeading === heading.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-60'"
                         />
+
                         <span class="min-w-0">{{ heading.text }}</span>
                       </button>
                     </li>
@@ -307,11 +389,13 @@ const metrics = computed(() => [
                     class="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-1"
                   />上一篇
                 </p>
+
                 <p class="mt-1.5 line-clamp-1 text-[14px] font-medium text-highlighted group-hover:text-primary">
                   {{ data.prev.title }}
                 </p>
               </UCard>
             </NuxtLink>
+
             <NuxtLink v-if="data?.next" :to="`/articles/${data.next.slug}`" class="group sm:col-start-2">
               <UCard
                 class="h-full text-right transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/30 group-hover:shadow-md"
@@ -322,6 +406,7 @@ const metrics = computed(() => [
                     class="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
                   />
                 </p>
+
                 <p class="mt-1.5 line-clamp-1 text-[14px] font-medium text-highlighted group-hover:text-primary">
                   {{ data.next.title }}
                 </p>

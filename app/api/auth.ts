@@ -1,0 +1,22 @@
+/** 认证：登录 / 登出 / 会话 / 验证码 */
+import { get, post } from './request';
+
+export interface SessionResult {
+  admin: boolean;
+}
+
+export function loginApi(password: string): Promise<{ ok: boolean }> {
+  return post('/auth/login', { password });
+}
+
+export function logoutApi(): Promise<{ ok: boolean }> {
+  return post('/auth/logout');
+}
+
+export function sessionApi(): Promise<SessionResult> {
+  return get('/auth/session');
+}
+
+export function captchaApi(): Promise<{ svg: string; token: string }> {
+  return get('/public/captcha');
+}

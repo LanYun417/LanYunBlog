@@ -1,13 +1,13 @@
 export default defineEventHandler((event) => {
   const slug = getRouterParam(event, 'slug');
-  if (!slug) throw createError({ statusCode: 400, statusMessage: '缺少文章标识' });
+  if (!slug) throw apiError('缺少文章标识', 400);
 
   const article = getArticleBySlug(slug);
-  if (!article) notFound('文章不存在或已被删除');
+  if (!article) throw apiError('文章不存在或已被删除', 404);
 
   incrementViews(article.id);
-  return {
+  return ok({
     article: { ...article, views: article.views + 1 },
     ...getAdjacentArticles(article),
-  };
+  });
 });

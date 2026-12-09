@@ -68,10 +68,24 @@ export function paginationFrom(event: H3Event): { page: number; pageSize: number
 /** 富文本与脚本类字段限制长度，避免误贴超大内容拖垮 SQLite 与页面 */
 export function assertLength(value: string, max: number, label: string): void {
   if (value.length > max) {
-    throw createError({ statusCode: 413, statusMessage: `${label} 超过 ${max} 字符限制` });
+    throw apiError(`${label} 超过 ${max} 字符限制`, 413);
   }
 }
 
+/**
+ * 统一格式的错误抛出（{ code, message, data: null }）。
+ * HTTP 状态码与业务码一致，响应体由 createError 的 data 字段承载。
+ */
 export function notFound(message = '资源不存在'): never {
-  throw createError({ statusCode: 404, statusMessage: message });
+  throw apiError(message, 404);
+}
+
+/** 未登录 / 会话失效 */
+export function unauthorized(message = '登录已失效，请重新登录'): never {
+  throw apiError(message, 401);
+}
+
+/** 权限不足 */
+export function forbidden(message = '没有操作权限'): never {
+  throw apiError(message, 403);
 }

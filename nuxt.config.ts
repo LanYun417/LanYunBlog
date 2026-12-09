@@ -148,6 +148,9 @@ export default defineNuxtConfig({
    */
   nitro: {
     compressPublicAssets: true,
+    // 统一错误响应体（{ code, message, data: null }）：
+    // 成功响应由各接口 return ok(...) 产出，错误响应统一在这里收口
+    errorHandler: ['~~/server/error'],
   },
 
   // 按需注册 ECharts 图表与组件，避免把整个 echarts 打进产物

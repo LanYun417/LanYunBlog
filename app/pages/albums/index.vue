@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { Photo } from '#shared/types/blog';
+import { usePublicPhotosApi } from '~/api';
 
 /** 单相册：一个页面展示全部照片，不再有相册层级 */
-const { data: photos } = await useFetch<Photo[]>('/api/public/photos');
+const { data: photos } = await usePublicPhotosApi();
 
 const abs = useSeoUrl();
 

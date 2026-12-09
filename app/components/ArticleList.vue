@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { CategoryNode, PagedResult, ArticleSummary, SiteStats, Tag } from '#shared/types/blog';
+import { usePublicArticlesApi } from '~/api';
+import type { CategoryNode, SiteStats, Tag } from '#shared/types/blog';
 
 const props = withDefaults(
   defineProps<{
@@ -25,7 +26,7 @@ const page = ref(Number(route.query.page) || 1);
 const keyword = ref(String(route.query.q ?? ''));
 const activeQ = ref(String(route.query.q ?? ''));
 
-const { data, pending, refresh } = await useFetch<PagedResult<ArticleSummary>>('/api/public/articles', {
+const { data, pending, refresh } = await usePublicArticlesApi({
   query: {
     page,
     pageSize: props.pageSize,
@@ -111,7 +112,7 @@ function clearSearch(): void {
       icon="i-lucide-file-text"
       title="没有找到文章"
       :description="activeQ ? '换个关键词试试，或者看看全部文章。' : '这个分类下还没有内容。'"
-      class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-[var(--ly-card-bg)]"
+      class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-(--ly-card-bg)"
     >
       <template #actions>
         <UButton v-if="activeQ" to="/articles" label="查看全部文章" variant="soft" />

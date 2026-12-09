@@ -1,4 +1,12 @@
 <script setup lang="ts">
+import {
+  createArticleApi,
+  createTagApi,
+  getArticleApi,
+  updateArticleApi,
+  useAdminCategoriesApi,
+  useAdminTagsApi,
+} from '~/api';
 import type { Article, Category, Tag } from '#shared/types/blog';
 
 const props = defineProps<{ id?: number }>();
@@ -9,8 +17,8 @@ const loading = ref(false);
 const coverInput = ref<HTMLInputElement>();
 const uploadingCover = ref(false);
 
-const { data: categoryData } = await useFetch<{ tree: Category[]; flat: Category[] }>('/api/admin/categories');
-const { data: tags, refresh: refreshTags } = await useFetch<Tag[]>('/api/admin/tags');
+const { data: categoryData } = await useAdminCategoriesApi();
+const { data: tags, refresh: refreshTags } = await useAdminTagsApi();
 
 const form = reactive({
   title: '',
@@ -58,7 +66,7 @@ async function onTagsChange(): Promise<void> {
     const trimmed = name.trim();
     if (!trimmed) continue;
     try {
-      const tag = await $fetch<Tag>('/api/admin/tags', { method: 'POST', body: { name: trimmed } });
+      const tag = await createTagApi<Tag>({ name: trimmed });
       if (!form.tags.includes(tag.id)) form.tags.push(tag.id);
       ElMessage.success(`已创建标签「${tag.name}」`);
     } catch (error: unknown) {
@@ -83,7 +91,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onSaveShortcut, true
 if (articleId.value) {
   loading.value = true;
   try {
-    const article = await $fetch<Article>(`/api/admin/articles/${articleId.value}`);
+    const article = await getArticleApi<Article>(articleId.value);
     Object.assign(form, {
       title: article.title,
       slug: article.slug,
@@ -146,7 +154,7 @@ async function uploadCover(event: Event): Promise<void> {
     const payload = new FormData();
     payload.append('file', file);
     payload.append('purpose', 'cover');
-    const result = await $fetch<{ file: { url: string } }>('/api/admin/upload', { method: 'POST', body: payload });
+    const result = await uploadDirectApi(payload);
     form.cover = result.file.url;
   } catch (error: unknown) {
     const message = (error as { data?: { statusMessage?: string } })?.data?.statusMessage;
@@ -170,8 +178,8 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
   try {
     const payload = { ...form, slug: form.slug || slugify(form.title) };
     const saved = articleId.value
-      ? await $fetch<Article>(`/api/admin/articles/${articleId.value}`, { method: 'PUT', body: payload })
-      : await $fetch<Article>('/api/admin/articles', { method: 'POST', body: payload });
+      ? await updateArticleApi<Article>(articleId.value, payload)
+      : await createArticleApi<Article>(payload);
 
     ElMessage.success(form.status === 'draft' ? '已保存为草稿' : '文章已发布');
     await router.push(`/admin/articles/${saved.id}/edit`);

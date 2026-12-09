@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { createLinkApi, deleteLinkApi, updateLinkApi, useAdminLinksApi } from '~/api';
 import type { Link } from '#shared/types/blog';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '友链管理' });
 
-const { data, refresh } = await useFetch<Link[]>('/api/admin/links');
+const { data, refresh } = await useAdminLinksApi();
 
 const dialogVisible = ref(false);
 const saving = ref(false);
@@ -34,7 +35,7 @@ async function uploadAvatar(event: Event): Promise<void> {
     const payload = new FormData();
     payload.append('file', file);
     payload.append('purpose', 'link');
-    const result = await $fetch<{ file: { url: string } }>('/api/admin/upload', { method: 'POST', body: payload });
+    const result = await uploadDirectApi(payload);
     form.avatar = result.file.url;
   } catch {
     ElMessage.error('上传失败');
@@ -53,9 +54,9 @@ async function submit(): Promise<void> {
   saving.value = true;
   try {
     if (editingId.value) {
-      await $fetch(`/api/admin/links/${editingId.value}`, { method: 'PUT', body: form });
+      await updateLinkApi(editingId.value, form);
     } else {
-      await $fetch('/api/admin/links', { method: 'POST', body: form });
+      await createLinkApi(form);
     }
     ElMessage.success('已保存');
     dialogVisible.value = false;
@@ -70,7 +71,7 @@ async function submit(): Promise<void> {
 
 async function toggleVisible(link: Link): Promise<void> {
   try {
-    await $fetch(`/api/admin/links/${link.id}`, { method: 'PUT', body: { ...link, visible: !link.visible } });
+    await updateLinkApi(link.id, { ...link, visible: !link.visible });
     void refresh();
   } catch {
     ElMessage.error('更新失败');
@@ -85,7 +86,7 @@ async function remove(link: Link): Promise<void> {
   }
 
   try {
-    await $fetch(`/api/admin/links/${link.id}`, { method: 'DELETE' });
+    await deleteLinkApi(link.id);
     ElMessage.success('已删除');
     void refresh();
   } catch {

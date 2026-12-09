@@ -1,4 +1,4 @@
 export default defineEventHandler((event) => {
   requireAdmin(event);
-  return listTags();
+  return ok(listTags());
 });

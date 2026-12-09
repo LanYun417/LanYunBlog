@@ -1,11 +1,12 @@
-import type { SiteContext } from '#shared/types/blog';
+import { useSiteApi } from '~/api';
 
 /**
  * 站点公共数据（站点信息、作者、统计、分类、标签、归档）。
  * 使用固定 key，布局与页面同时调用只会发起一次请求，SSR 期间结果随 payload 注水。
  */
 export function useSiteContext() {
-  return useAsyncData<SiteContext>('site-context', () => $fetch('/api/public/site'));
+  // 直接复用 useSiteApi：同 key 必须同 handler，否则 Nuxt 提示 different handler
+  return useSiteApi();
 }
 
 /** 日期 + 时间（到分钟）：用于「更新于」这类需要区分同一天内修改的场景 */

@@ -34,5 +34,5 @@ export default defineEventHandler((event) => {
     )
     .all();
 
-  return { counts, recent, hot, trend };
+  return ok({ counts, recent, hot, trend });
 });

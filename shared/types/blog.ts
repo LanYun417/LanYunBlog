@@ -49,6 +49,13 @@ export interface Article extends ArticleSummary {
   content: string;
 }
 
+/** 文章详情响应：正文 + 上一篇/下一篇 */
+export interface ArticleDetailResponse {
+  article: Article;
+  prev: ArticleSummary | null;
+  next: ArticleSummary | null;
+}
+
 export interface Link {
   id: number;
   name: string;

@@ -1,4 +1,4 @@
 export default defineEventHandler((event) => {
   requireAdmin(event);
-  return { tree: getCategoryTree(), flat: listCategories() };
+  return ok({ tree: getCategoryTree(), flat: listCategories() });
 });

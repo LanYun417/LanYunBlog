@@ -1,27 +1,10 @@
 <script setup lang="ts">
+import { useDashboardApi } from '~/api';
 import { CHART_COLORS, GRID_STYLE, axisStyle, readChartTheme, tooltipStyle } from '~/utils/chart';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '首页' });
 
-interface DashboardData {
-  counts: {
-    articles: number;
-    published: number;
-    drafts: number;
-    categories: number;
-    tags: number;
-    links: number;
-    albums: number;
-    photos: number;
-    files: number;
-    views: number;
-  };
-  recent: Array<{ id: number; title: string; slug: string; status: string; views: number; time: string }>;
-  hot: Array<{ id: number; title: string; slug: string; views: number }>;
-  trend: Array<{ month: string; count: number }>;
-}
-
-const { data } = await useFetch<DashboardData>('/api/admin/stats');
+const { data } = await useDashboardApi();
 
 const { isDark } = useTheme();
 const chartTheme = computed(() => readChartTheme(isDark.value));
@@ -106,10 +89,8 @@ const trendOption = computed(() => ({
             <p class="text-[12.5px] text-(--el-text-color-secondary)">{{ card.label }}</p>
             <p class="mt-2 text-[26px] font-semibold leading-none text-(--el-text-color-primary)">{{ card.value }}</p>
           </div>
-          <span
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--el-color-primary-light-9)]"
-          >
-            <UIcon :name="card.icon" class="h-4 w-4 text-[var(--el-color-primary)]" />
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--el-color-primary-light-9)">
+            <UIcon :name="card.icon" class="h-4 w-4 text-(--el-color-primary)" />
           </span>
         </div>
         <p class="mt-3 text-[12px] text-(--el-text-color-placeholder)">{{ card.hint }}</p>
@@ -139,7 +120,7 @@ const trendOption = computed(() => ({
       <div class="admin-card px-5 py-4">
         <div class="mb-3 flex items-center justify-between">
           <h2 class="text-[14px] font-medium text-(--el-text-color-primary)">阅读排行</h2>
-          <ElButton text size="small" class="!text-[var(--el-color-primary)]" @click="navigateTo('/admin/articles')">
+          <ElButton text size="small" class="text-(--el-color-primary)!" @click="navigateTo('/admin/articles')">
             全部文章
           </ElButton>
         </div>
@@ -149,13 +130,13 @@ const trendOption = computed(() => ({
               class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-medium"
               :class="
                 index < 3
-                  ? 'bg-[var(--el-color-primary-light-9)] text-[var(--el-color-primary)]'
+                  ? 'bg-(--el-color-primary-light-9) text-(--el-color-primary)'
                   : 'bg-(--el-fill-color-light) text-(--el-text-color-placeholder)'
               "
               >{{ index + 1 }}</span
             >
             <button
-              class="min-w-0 flex-1 text-left text-[13px] leading-snug text-(--el-text-color-regular) line-clamp-2 hover:text-[var(--el-color-primary)] sm:truncate"
+              class="min-w-0 flex-1 text-left text-[13px] leading-snug text-(--el-text-color-regular) line-clamp-2 hover:text-(--el-color-primary) sm:truncate"
               @click="navigateTo('/articles/' + item.slug)"
             >
               {{ item.title }}
@@ -172,7 +153,7 @@ const trendOption = computed(() => ({
     <div class="admin-card">
       <div class="flex items-center justify-between border-b border-(--el-border-color-lighter) px-5 py-3.5">
         <h2 class="text-[14px] font-medium text-(--el-text-color-primary)">最近更新</h2>
-        <ElButton text size="small" class="!text-[var(--el-color-primary)]" @click="navigateTo('/admin/articles')">
+        <ElButton text size="small" class="text-(--el-color-primary)!" @click="navigateTo('/admin/articles')">
           管理文章
         </ElButton>
       </div>
@@ -193,7 +174,7 @@ const trendOption = computed(() => ({
               <ElButton
                 text
                 size="small"
-                class="!text-[var(--el-color-primary)]"
+                class="text-(--el-color-primary)!"
                 @click="navigateTo('/admin/articles/' + row.id + '/edit')"
                 >编辑</ElButton
               >

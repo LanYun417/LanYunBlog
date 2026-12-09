@@ -1,9 +1,9 @@
 export default defineEventHandler((event) => {
   requireAdmin(event);
   const id = Number(getRouterParam(event, 'id'));
-  if (!Number.isFinite(id)) throw createError({ statusCode: 400, statusMessage: '友链标识无效' });
+  if (!Number.isFinite(id)) throw apiError('友链标识无效', 400);
 
   const result = useDb().prepare('DELETE FROM links WHERE id = ?').run(id);
-  if (result.changes === 0) notFound('友链不存在');
-  return { ok: true };
+  if (result.changes === 0) throw apiError('友链不存在', 404);
+  return ok({ ok: true });
 });

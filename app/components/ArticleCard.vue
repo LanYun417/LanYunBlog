@@ -29,7 +29,7 @@ const updatedAfterPublish = computed(() => {
 <template>
   <NuxtLink :to="`/articles/${article.slug}`" class="group block">
     <article
-      class="grid gap-5 rounded-2xl border border-black/[0.06] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-[0_12px_36px_rgba(16,24,40,0.08)] dark:border-white/10 dark:bg-[var(--ly-card-bg)] md:grid-cols-[1fr_240px] sm:p-6"
+      class="grid gap-5 rounded-2xl border border-black/6 bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-[0_12px_36px_rgba(16,24,40,0.08)] dark:border-white/10 dark:bg-(--ly-card-bg) md:grid-cols-[1fr_240px] sm:p-6"
     >
       <div class="flex min-w-0 flex-col">
         <div class="flex flex-wrap items-center gap-2">
@@ -74,7 +74,7 @@ const updatedAfterPublish = computed(() => {
       </div>
 
       <div
-        class="relative order-first h-44 overflow-hidden rounded-xl bg-elevated md:order-last md:h-full md:min-h-[150px]"
+        class="relative order-first h-44 overflow-hidden rounded-xl bg-elevated md:order-last md:h-full md:min-h-37.5"
         :style="coverStyle"
       >
         <img

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { deletePhotoApi, updatePhotoApi, uploadDirectApi, useAdminPhotosApi } from '~/api';
 import type { Photo } from '#shared/types/blog';
 
 /** 单相册模式：本页直接管理全部照片（上传/编辑/删除），不再有相册层级 */
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '照片管理' });
 
-const { data, refresh } = await useFetch<Photo[]>('/api/admin/photos');
+const { data, refresh } = await useAdminPhotosApi();
 
 const fileInput = ref<HTMLInputElement>();
 const uploading = ref(false);
@@ -31,11 +32,8 @@ async function uploadFiles(event: Event): Promise<void> {
       const payload = new FormData();
       payload.append('file', file);
       payload.append('purpose', 'album');
-      const uploaded = await $fetch<{ file: { url: string } }>('/api/admin/upload', { method: 'POST', body: payload });
-      await $fetch('/api/admin/photos', {
-        method: 'POST',
-        body: { url: uploaded.file.url, name: file.name.replace(/\.[^.]+$/, '') },
-      });
+      const uploaded = await uploadDirectApi(payload);
+      await createPhotoApi({ url: uploaded.file.url, name: file.name.replace(/\.[^.]+$/, '') });
       progress.value.done += 1;
     }
     ElMessage.success(`已上传 ${files.length} 张照片`);
@@ -58,10 +56,7 @@ function openEdit(photo: Photo): void {
 async function saveEdit(): Promise<void> {
   saving.value = true;
   try {
-    await $fetch(`/api/admin/photos/${editing.id}`, {
-      method: 'PUT',
-      body: { name: editing.name, description: editing.description, sort: editing.sort },
-    });
+    await updatePhotoApi(editing.id, { name: editing.name, description: editing.description, sort: editing.sort });
     ElMessage.success('已更新');
     editVisible.value = false;
     void refresh();
@@ -80,7 +75,7 @@ async function removePhoto(photo: Photo): Promise<void> {
     return;
   }
   try {
-    await $fetch(`/api/admin/photos/${photo.id}`, { method: 'DELETE' });
+    await deletePhotoApi(photo.id);
     ElMessage.success('已删除');
     void refresh();
   } catch {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { deleteFileApi, useFilesApi } from '~/api';
 import type { StoredFile } from '#shared/types/blog';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '文件管理' });
@@ -11,10 +12,7 @@ const keyword = ref('');
 const page = ref(1);
 const pageSize = 50;
 
-const { data, refresh, pending } = await useFetch<{ files: StoredFile[]; total: number }>('/api/admin/files', {
-  query: { q: keyword, page, pageSize },
-  default: () => ({ files: [], total: 0 }),
-});
+const { data, refresh, pending } = await useFilesApi({ q: keyword, page, pageSize });
 const loading = computed(() => pending.value);
 
 const list = computed(() => data.value?.files ?? []);
@@ -68,7 +66,7 @@ async function remove(file: StoredFile): Promise<void> {
   }
 
   try {
-    await $fetch(`/api/admin/files/${file.id}`, { method: 'DELETE' });
+    await deleteFileApi(file.id);
     ElMessage.success('已删除');
     selected.value = selected.value.filter((item) => item.id !== file.id);
     void refresh();
@@ -86,7 +84,7 @@ async function removeSelected(): Promise<void> {
   }
 
   try {
-    await Promise.all(selected.value.map((file) => $fetch(`/api/admin/files/${file.id}`, { method: 'DELETE' })));
+    await Promise.all(selected.value.map((file) => deleteFileApi(file.id)));
     ElMessage.success(`已删除 ${selected.value.length} 个文件`);
     selected.value = [];
     void refresh();

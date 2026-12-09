@@ -14,7 +14,7 @@ function assertNotFlooding(event: H3Event): void {
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((time) => now - time < WINDOW_MS);
   if (recent.length >= LIMIT) {
-    throw createError({ statusCode: 429, statusMessage: '请求过于频繁，请稍后再试' });
+    throw apiError('请求过于频繁，请稍后再试', 429);
   }
   recent.push(now);
   hits.set(ip, recent);
@@ -28,5 +28,5 @@ function assertNotFlooding(event: H3Event): void {
 
 export default defineEventHandler(async (event) => {
   assertNotFlooding(event);
-  return createCaptcha();
+  return ok(createCaptcha());
 });

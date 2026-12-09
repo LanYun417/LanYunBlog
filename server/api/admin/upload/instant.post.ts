@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   const body = await readBody<{ hash?: string; name?: string }>(event);
   const hash = typeof body?.hash === 'string' ? body.hash.trim().toLowerCase() : '';
   if (!/^[a-f0-9]{8,64}$/.test(hash)) {
-    throw createError({ statusCode: 400, statusMessage: '哈希格式无效' });
+    throw apiError('哈希格式无效', 400);
   }
 
   const file = findUploadByHash(hash);
@@ -19,5 +19,5 @@ export default defineEventHandler(async (event) => {
     file.name = body.name;
   }
 
-  return { hit: Boolean(file), file: file ?? null };
+  return ok({ hit: Boolean(file), file: file ?? null });
 });

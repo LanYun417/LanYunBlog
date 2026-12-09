@@ -186,7 +186,7 @@ usePageSeo({
           <div class="flex flex-wrap items-center gap-x-5 gap-y-3.5">
             <NuxtLink v-for="tag in tags" :key="tag.id" :to="`/tags/${tag.slug}`">
               <span
-                class="inline-flex items-center gap-2 rounded-full border border-black/[0.06] px-3.5 py-1.5 text-muted transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:text-primary hover:shadow-sm dark:border-white/10"
+                class="inline-flex items-center gap-2 rounded-full border border-black/6 px-3.5 py-1.5 text-muted transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:text-primary hover:shadow-sm dark:border-white/10"
                 :class="tagSize(tag.articleCount)"
               >
                 <span class="h-2 w-2 shrink-0 rounded-full" :style="{ background: tag.color || '#2f7cf6' }" />

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { ArticleSummary, Category, PagedResult } from '#shared/types/blog';
+import { deleteArticleApi, useAdminArticlesApi, useAdminCategoriesApi } from '~/api';
+import type { ArticleSummary } from '#shared/types/blog';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '文章管理' });
 
@@ -21,8 +22,8 @@ const query = computed(() => ({
   categoryId: categoryId.value || undefined,
 }));
 
-const { data, pending, refresh } = await useFetch<PagedResult<ArticleSummary>>('/api/admin/articles', { query });
-const { data: categoryData } = await useFetch<{ tree: Category[]; flat: Category[] }>('/api/admin/categories');
+const { data, pending, refresh } = await useAdminArticlesApi(query);
+const { data: categoryData } = await useAdminCategoriesApi();
 
 const list = computed(() => data.value?.items ?? []);
 const total = computed(() => data.value?.total ?? 0);
@@ -52,7 +53,7 @@ async function remove(article: ArticleSummary): Promise<void> {
   }
 
   try {
-    await $fetch(`/api/admin/articles/${article.id}`, { method: 'DELETE' });
+    await deleteArticleApi(article.id);
     ElMessage.success('已删除');
     void refresh();
   } catch {

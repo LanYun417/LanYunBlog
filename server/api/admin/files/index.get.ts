@@ -20,5 +20,5 @@ export default defineEventHandler((event) => {
     )
     .all(...params, pageSize, (page - 1) * pageSize) as StoredFile[];
 
-  return { files: rows, total, page, pageSize };
+  return ok({ files: rows, total, page, pageSize });
 });

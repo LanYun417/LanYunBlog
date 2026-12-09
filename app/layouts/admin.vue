@@ -1,13 +1,12 @@
 <script setup lang="ts">
+import { logoutApi, useSiteApi } from '~/api';
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
 
 const route = useRoute();
 const { tabs, addTab, closeTab, closeOthers, closeSide } = useAdminTabs();
 
 /** 后台侧栏的品牌信息跟随站点设置，避免改名后两处不一致 */
-const { data: siteData } = await useFetch<{ site: { name: string; title: string; logo: string } }>('/api/public/site', {
-  key: 'admin-site-brand',
-});
+const { data: siteData } = await useSiteApi();
 const brandName = computed(() => siteData.value?.site?.title || siteData.value?.site?.name || '蓝云博客');
 
 const { width } = useWindowSize();
@@ -88,7 +87,7 @@ watch(
 );
 
 async function logout(): Promise<void> {
-  await $fetch('/api/auth/logout', { method: 'POST' });
+  await logoutApi();
   await navigateTo('/admin/login');
 }
 
@@ -232,16 +231,16 @@ function toggleSidebar(): void {
       <div class="flex min-w-0 flex-1 flex-col">
         <header class="shrink-0 bg-(--el-bg-color)">
           <div
-            class="flex h-[50px] items-center justify-between border-b border-[var(--el-border-color-light)] px-3 shadow sm:px-4"
+            class="flex h-12.5 items-center justify-between border-b border-(--el-border-color-light) px-3 shadow sm:px-4"
           >
             <div class="flex min-w-0 items-center gap-2 sm:gap-3">
-              <ElButton text class="!px-1.5" :aria-label="isMobile ? '打开菜单' : '折叠菜单'" @click="toggleSidebar">
+              <ElButton text class="px-1.5!" :aria-label="isMobile ? '打开菜单' : '折叠菜单'" @click="toggleSidebar">
                 <ElIcon>
                   <UIcon
                     :name="
                       isMobile ? 'i-lucide-menu' : collapsed ? 'i-lucide-panel-left-open' : 'i-lucide-panel-left-close'
                     "
-                    class="h-[18px] w-[18px]"
+                    class="h-4.5 w-4.5"
                   />
                 </ElIcon>
               </ElButton>
@@ -259,12 +258,12 @@ function toggleSidebar(): void {
               <ElTooltip :content="isFullscreen ? '退出全屏' : '全屏切换'" placement="bottom">
                 <ElButton
                   text
-                  class="!px-1.5 !text-[var(--el-text-color-secondary)]"
+                  class="px-1.5! text-(--el-text-color-secondary)!"
                   :aria-label="isFullscreen ? '退出全屏' : '全屏切换'"
                   @click="toggleFullscreen"
                 >
                   <ElIcon>
-                    <UIcon :name="isFullscreen ? 'i-lucide-shrink' : 'i-lucide-expand'" class="h-[18px] w-[18px]" />
+                    <UIcon :name="isFullscreen ? 'i-lucide-shrink' : 'i-lucide-expand'" class="h-4.5 w-4.5" />
                   </ElIcon>
                 </ElButton>
               </ElTooltip>
@@ -273,24 +272,24 @@ function toggleSidebar(): void {
               <ElTooltip content="访问站点" placement="bottom">
                 <ElButton
                   text
-                  class="!px-1.5 !text-[var(--el-text-color-secondary)]"
+                  class="px-1.5! text-(--el-text-color-secondary)!"
                   aria-label="访问站点"
                   @click="navigateTo('/', { open: { target: '_blank' } })"
                 >
-                  <ElIcon><UIcon name="i-lucide-external-link" class="h-[18px] w-[18px]" /></ElIcon>
+                  <ElIcon><UIcon name="i-lucide-external-link" class="h-4.5 w-4.5" /></ElIcon>
                 </ElButton>
               </ElTooltip>
 
               <ElDropdown trigger="click" @command="(command: string) => command === 'logout' && logout()">
                 <span
-                  class="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-[var(--el-fill-color-light)]"
+                  class="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-(--el-fill-color-light)"
                 >
                   <span
-                    class="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#409eff] to-[#36cfc9] text-[11px] font-semibold text-white"
+                    class="flex h-7 w-7 items-center justify-center rounded-full bg-linear-to-br from-[#409eff] to-[#36cfc9] text-[11px] font-semibold text-white"
                     >LY</span
                   >
-                  <span class="hidden text-[13px] text-[var(--el-text-color-regular)] sm:inline">管理员</span>
-                  <ElIcon class="hidden text-[var(--el-text-color-placeholder)] sm:inline-flex">
+                  <span class="hidden text-[13px] text-(--el-text-color-regular) sm:inline">管理员</span>
+                  <ElIcon class="hidden text-(--el-text-color-placeholder) sm:inline-flex">
                     <UIcon name="i-lucide-chevron-down" class="h-3.5 w-3.5" />
                   </ElIcon>
                 </span>
@@ -304,30 +303,30 @@ function toggleSidebar(): void {
           </div>
 
           <div
-            class="flex h-[35px] items-center gap-2 border-b border-[var(--el-border-color-lighter)] bg-[var(--el-bg-color)] px-2 sm:px-3"
+            class="flex h-8.75 items-center gap-2 border-b border-(--el-border-color-lighter) bg-(--el-bg-color) px-2 sm:px-3"
           >
             <ElScrollbar class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 py-1">
                 <div
                   v-for="tab in tabs"
                   :key="tab.path"
-                  class="admin-tab group flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-[3px] border px-2.5 text-[12px] shadow-[var(--el-box-shadow-lighter)] transition-colors"
+                  class="admin-tab group flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-[3px] border px-2.5 text-[12px] shadow-(--el-box-shadow-lighter) transition-colors"
                   :class="
                     route.path === tab.path
-                      ? 'border-[var(--el-color-primary)] bg-[var(--el-color-primary)] font-medium text-white hover:bg-[var(--el-color-primary-light-3)]'
-                      : 'border-[var(--el-color-info-light-8)] bg-[var(--el-color-info-light-9)] text-[var(--el-color-info)]'
+                      ? 'border-(--el-color-primary) bg-(--el-color-primary) font-medium text-white hover:bg-(--el-color-primary-light-3)'
+                      : 'border-(--el-color-info-light-8) bg-(--el-color-info-light-9) text-(--el-color-info)'
                   "
                   @click="navigateTo(tab.path)"
                   @contextmenu.prevent="openTabMenu($event, tab.path)"
                 >
-                  <span class="max-w-[120px] truncate">{{ tab.title }}</span>
+                  <span class="max-w-30 truncate">{{ tab.title }}</span>
                   <span
                     v-if="tab.path !== '/admin'"
                     class="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full transition-colors"
                     :class="
                       route.path === tab.path
-                        ? 'text-white hover:bg-[var(--el-color-primary-light-3)] hover:text-white'
-                        : 'text-[var(--el-color-info)] hover:bg-[var(--el-color-info)] hover:text-white'
+                        ? 'text-white hover:bg-(--el-color-primary-light-3) hover:text-white'
+                        : 'text-(--el-color-info) hover:bg-(--el-color-info) hover:text-white'
                     "
                     role="button"
                     aria-label="关闭标签"

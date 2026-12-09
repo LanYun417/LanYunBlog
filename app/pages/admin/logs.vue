@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { clearLogsApi, useGet, useLogStatsApi } from '~/api';
 import { CHART_COLORS, GRID_STYLE, axisStyle, readChartTheme, tooltipStyle } from '~/utils/chart';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '日志管理', group: '系统' });
@@ -131,7 +132,7 @@ const actionSummary = ref<Array<{ action: string; count: number }>>([]);
 
 const averageDuration = ref(0);
 
-const statsLoading = useFetch<LogStats>('/api/admin/logs/stats', {
+const statsLoading = useLogStatsApi<LogStats>({
   key: 'admin-log-stats',
 
   server: false,
@@ -163,7 +164,7 @@ const query = computed(() => {
   return params;
 });
 
-const { data, refresh } = useFetch<{
+const { data, refresh } = useGet<{
   items: Array<RequestItem | LoginItem | OperationItem>;
 
   total: number;
@@ -256,11 +257,7 @@ const clearDialog = ref(false);
 const clearDays = ref(30);
 
 async function clearLogs(): Promise<void> {
-  await $fetch('/api/admin/logs/clear', {
-    method: 'POST',
-
-    body: { days: clearDays.value },
-  });
+  await clearLogsApi(clearDays.value);
 
   clearDialog.value = false;
 
@@ -472,44 +469,13 @@ const pathOption = computed(() => {
 });
 
 /**
-
-
-
-
-
-
-
  * 访客归属地：中国地图实现。
-
-
-
-
-
-
 
  * 日志里的 location 形如「中国 浙江 杭州」/「中国 北京」/「内网地址」，
 
-
-
-
-
-
-
  * 这里取第二段（省份）聚合到省级；地级市边界数据来自
 
-
-
-
-
-
-
  * public/geo/china-cities.json（ip2region 原始 xdb 精确到城市）。
-
-
-
-
-
-
 
  */
 
@@ -543,71 +509,38 @@ const CITY_MAP_PREFIX = 'province-';
 
 const PROVINCE_SHORT_NAMES: Record<string, string> = {
   北京市: '北京',
-
   天津市: '天津',
-
   河北省: '河北',
-
   山西省: '山西',
-
   内蒙古自治区: '内蒙古',
-
   辽宁省: '辽宁',
-
   吉林省: '吉林',
-
   黑龙江省: '黑龙江',
-
   上海市: '上海',
-
   江苏省: '江苏',
-
   浙江省: '浙江',
-
   安徽省: '安徽',
-
   福建省: '福建',
-
   江西省: '江西',
-
   山东省: '山东',
-
   河南省: '河南',
-
   湖北省: '湖北',
-
   湖南省: '湖南',
-
   广东省: '广东',
-
   广西壮族自治区: '广西',
-
   海南省: '海南',
-
   重庆市: '重庆',
-
   四川省: '四川',
-
   贵州省: '贵州',
-
   云南省: '云南',
-
   西藏自治区: '西藏',
-
   陕西省: '陕西',
-
   甘肃省: '甘肃',
-
   青海省: '青海',
-
   宁夏回族自治区: '宁夏',
-
   新疆维吾尔自治区: '新疆',
-
   台湾省: '台湾',
-
   香港特别行政区: '香港',
-
   澳门特别行政区: '澳门',
 };
 
@@ -621,9 +554,7 @@ const SHORT_TO_FULL_NAME = new Map<string, string>(
 
 interface GeoFeature {
   name: string;
-
   province: string;
-
   raw: Record<string, unknown>;
 }
 
@@ -657,12 +588,9 @@ function loadCityFeatures(): Promise<GeoFeature[]> {
 
       .map((feature) => ({
         name: feature.properties?.name ?? '',
-
         province: feature.properties?.province ?? '',
-
         raw: feature as unknown as Record<string, unknown>,
       }))
-
       .filter((feature) => feature.name && feature.province);
   });
 
@@ -728,12 +656,9 @@ async function drillProvince(shortName: string): Promise<void> {
 
       registerMap(mapName, {
         type: 'FeatureCollection',
-
         features: picked.map((feature) => ({
           type: 'Feature',
-
           properties: { name: feature.name },
-
           geometry: feature.raw.geometry,
         })),
       } as never);
@@ -788,19 +713,12 @@ function buildTopLabel(rank?: number): Record<string, unknown> {
 
   return {
     show: true,
-
     formatter: '{dot|●}\n{b}\n{c}',
-
     color: labelColor,
-
     fontSize: 11,
-
     fontWeight: 'bold',
-
     textBorderColor: textBorder,
-
     textBorderWidth: 2,
-
     rich: {
       dot: {
         fontSize: dotSize,
@@ -821,17 +739,11 @@ function buildTopLabel(rank?: number): Record<string, unknown> {
 
 const PROVINCE_ALIASES: Record<string, string> = {
   内蒙古: '内蒙古自治区',
-
   广西: '广西壮族自治区',
-
   西藏: '西藏自治区',
-
   宁夏: '宁夏回族自治区',
-
   新疆: '新疆维吾尔自治区',
-
   香港: '香港特别行政区',
-
   澳门: '澳门特别行政区',
 };
 
@@ -1205,14 +1117,14 @@ const errorOption = computed(() => {
     <div class="admin-card min-w-0 overflow-hidden px-5 py-4">
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div class="flex min-w-0 items-center gap-2">
-          <ElButton v-if="mapLevel === 'city'" text class="!px-1.5" @click="backToNation">
+          <ElButton v-if="mapLevel === 'city'" text class="px-1.5!" @click="backToNation">
             <ElIcon><UIcon name="i-lucide-arrow-left" class="h-4 w-4" /></ElIcon>
 
             <span>全国</span>
           </ElButton>
 
           <div class="flex items-center gap-2">
-            <UIcon name="i-lucide-map-pinned" class="h-[18px] w-[18px] text-(--el-color-primary)" />
+            <UIcon name="i-lucide-map-pinned" class="h-4.5 w-4.5 text-(--el-color-primary)" />
 
             <h2 class="truncate text-[15px] font-semibold text-(--el-text-color-primary)">
               {{ mapLevel === 'city' ? activeProvince : '访客归属地分布' }}

@@ -1,4 +1,4 @@
 export default defineEventHandler((event) => {
   requireAdmin(event);
-  return { site: getSiteSettings(), author: getAuthor() };
+  return ok({ site: getSiteSettings(), author: getAuthor() });
 });

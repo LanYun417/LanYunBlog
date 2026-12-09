@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   requireAdmin(event);
   const body = await readJson<AlbumInput>(event);
   const name = toStr(body.name);
-  if (!name) throw createError({ statusCode: 400, statusMessage: '相册名称不能为空' });
+  if (!name) throw apiError('相册名称不能为空', 400);
   assertLength(name, 60, '相册名称');
   const description = toStr(body.description);
   assertLength(description, 200, '相册描述');
@@ -20,5 +20,5 @@ export default defineEventHandler(async (event) => {
     .prepare('INSERT INTO albums (name, description, cover, sort) VALUES (?, ?, ?, ?)')
     .run(name, description, cover, toInt(body.sort));
 
-  return listAlbums().find((item) => item.id === Number(result.lastInsertRowid));
+  return ok(listAlbums().find((item) => item.id === Number(result.lastInsertRowid)));
 });

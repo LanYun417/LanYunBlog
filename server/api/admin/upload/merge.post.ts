@@ -10,13 +10,13 @@ export default defineEventHandler(async (event) => {
   );
   const uploadId = typeof body?.uploadId === 'string' ? body.uploadId : '';
   const total = Number(body?.total);
-  if (!uploadId) throw createError({ statusCode: 400, statusMessage: '缺少 uploadId' });
-  if (!Number.isInteger(total) || total < 1) throw createError({ statusCode: 400, statusMessage: '分片总数无效' });
+  if (!uploadId) throw apiError('缺少 uploadId', 400);
+  if (!Number.isInteger(total) || total < 1) throw apiError('分片总数无效', 400);
 
   const file = await mergeChunks(uploadId, total, {
     name: body?.name,
     type: body?.type,
     purpose: normalizePurpose(body?.purpose),
   });
-  return { file };
+  return ok({ file });
 });

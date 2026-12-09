@@ -61,7 +61,7 @@ function scrollToContent(): void {
 
 <template>
   <section
-    class="hero-root relative flex h-[100vh] h-[100dvh] flex-col items-center justify-center overflow-hidden transition-[filter] duration-500 dark:brightness-85"
+    class="hero-root relative flex h-screen flex-col items-center justify-center overflow-hidden transition-[filter] duration-500 dark:brightness-85"
   >
     <!-- Lyblog 渐变天空 -->
     <div class="absolute inset-0 bg-[linear-gradient(to_top,#48c6ef_0%,#6f86d6_100%)]" />

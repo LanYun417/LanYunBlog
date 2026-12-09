@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePublicArticlesApi } from '~/api';
 import type { CategoryNode, SiteStats, Tag } from '#shared/types/blog';
 
 const props = defineProps<{
@@ -10,10 +11,7 @@ const props = defineProps<{
 const router = useRouter();
 const keyword = ref('');
 
-const { data: hot } = await useFetch('/api/public/articles', {
-  key: 'sidebar-hot',
-  query: { pageSize: 5 },
-});
+const { data: hot } = await usePublicArticlesApi({ pageSize: 5 });
 
 function submit(): void {
   const q = keyword.value.trim();

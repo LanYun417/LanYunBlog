@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { createCategoryApi, deleteCategoryApi, updateCategoryApi, useAdminCategoriesApi } from '~/api';
 import type { Category, CategoryNode } from '#shared/types/blog';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '分类管理' });
 
-const { data, refresh } = await useFetch<{ tree: CategoryNode[]; flat: Category[] }>('/api/admin/categories');
+const { data, refresh } = await useAdminCategoriesApi();
 
 const dialogVisible = ref(false);
 const saving = ref(false);
@@ -47,9 +48,9 @@ async function submit(): Promise<void> {
   saving.value = true;
   try {
     if (editingId.value) {
-      await $fetch(`/api/admin/categories/${editingId.value}`, { method: 'PUT', body: form });
+      await updateCategoryApi(editingId.value, form);
     } else {
-      await $fetch('/api/admin/categories', { method: 'POST', body: form });
+      await createCategoryApi(form);
     }
     ElMessage.success('已保存');
     dialogVisible.value = false;
@@ -70,9 +71,7 @@ async function remove(category: Category): Promise<void> {
   }
 
   try {
-    const result = await $fetch<{ detachedArticles: number }>(`/api/admin/categories/${category.id}`, {
-      method: 'DELETE',
-    });
+    const result = await deleteCategoryApi(category.id);
     ElMessage.success(result.detachedArticles ? `已删除，${result.detachedArticles} 篇文章变为未分类` : '已删除');
     void refresh();
   } catch (error: unknown) {

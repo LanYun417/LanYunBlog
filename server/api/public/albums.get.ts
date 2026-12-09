@@ -1,3 +1,3 @@
 export default defineEventHandler(() => {
-  return listAlbums();
+  return ok(listAlbums());
 });

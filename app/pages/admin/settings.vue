@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import type { AuthorSettings, SiteSettings } from '#shared/types/blog';
+import { updateSiteApi, uploadDirectApi, useSettingsApi } from '~/api';
+import type { SiteSettings } from '#shared/types/blog';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '站点设置' });
 
-const { data, refresh } = await useFetch<{ site: SiteSettings; author: AuthorSettings }>('/api/admin/settings');
+const { data, refresh } = await useSettingsApi();
 
 const form = reactive<SiteSettings>({
   name: '',
@@ -43,10 +44,7 @@ async function upload(type: 'logo' | 'favicon' | 'banner', event: Event): Promis
     const payload = new FormData();
     payload.append('file', file);
     payload.append('purpose', 'site');
-    const result = await $fetch<{ file: { url: string; duplicated?: boolean } }>('/api/admin/upload', {
-      method: 'POST',
-      body: payload,
-    });
+    const result = await uploadDirectApi(payload);
     form[type] = result.file.url;
     ElMessage.success(result.file.duplicated ? '文件已存在，秒传成功' : '上传成功');
   } catch {
@@ -62,7 +60,7 @@ async function upload(type: 'logo' | 'favicon' | 'banner', event: Event): Promis
 async function save(): Promise<void> {
   saving.value = true;
   try {
-    await $fetch('/api/admin/settings', { method: 'PUT', body: { site: form } });
+    await updateSiteApi(form);
     ElMessage.success('已保存，刷新前台即可看到效果');
     void refresh();
   } catch (error: unknown) {

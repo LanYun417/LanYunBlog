@@ -1,4 +1,4 @@
 export default defineEventHandler((event) => {
   requireAdmin(event);
-  return listAlbums();
+  return ok(listAlbums());
 });

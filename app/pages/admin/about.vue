@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import type { AuthorSettings, SiteSettings } from '#shared/types/blog';
+import { updateAuthorApi, uploadDirectApi, useSettingsApi } from '~/api';
+import type { AuthorSettings } from '#shared/types/blog';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '关于我' });
 
-const { data, refresh } = await useFetch<{ site: SiteSettings; author: AuthorSettings }>('/api/admin/settings');
+const { data, refresh } = await useSettingsApi();
 
 const form = reactive<AuthorSettings>({
   nickname: '',
@@ -37,7 +38,7 @@ async function uploadAvatar(event: Event): Promise<void> {
     const payload = new FormData();
     payload.append('file', file);
     payload.append('purpose', 'avatar');
-    const result = await $fetch<{ file: { url: string } }>('/api/admin/upload', { method: 'POST', body: payload });
+    const result = await uploadDirectApi(payload);
     form.avatar = result.file.url;
   } catch {
     ElMessage.error('上传失败');
@@ -58,7 +59,7 @@ function removeSocial(index: number): void {
 async function save(): Promise<void> {
   saving.value = true;
   try {
-    await $fetch('/api/admin/settings', { method: 'PUT', body: { author: form } });
+    await updateAuthorApi(form);
     ElMessage.success('已保存，前台立即生效');
     void refresh();
   } catch (error: unknown) {

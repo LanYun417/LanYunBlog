@@ -1,4 +1,4 @@
 export default defineEventHandler((event) => {
   requireAdmin(event);
-  return listLinks({ includeHidden: true });
+  return ok(listLinks({ includeHidden: true }));
 });

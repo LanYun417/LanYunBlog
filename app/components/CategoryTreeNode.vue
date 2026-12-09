@@ -60,7 +60,7 @@ const totalCount = computed(() => {
         {{ node.name }}
       </NuxtLink>
 
-      <span v-if="node.description" class="hidden max-w-[280px] truncate text-[12.5px] text-dimmed sm:inline">
+      <span v-if="node.description" class="hidden max-w-70 truncate text-[12.5px] text-dimmed sm:inline">
         {{ node.description }}
       </span>
 

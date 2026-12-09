@@ -13,9 +13,9 @@ export default defineEventHandler(async (event) => {
 
   const name = toStr(body.name);
   const url = toStr(body.url);
-  if (!name) throw createError({ statusCode: 400, statusMessage: '站点名称不能为空' });
+  if (!name) throw apiError('站点名称不能为空', 400);
   assertLength(name, 40, '站点名称');
-  if (!/^https?:\/\//i.test(url)) throw createError({ statusCode: 400, statusMessage: '链接必须以 http(s):// 开头' });
+  if (!/^https?:\/\//i.test(url)) throw apiError('链接必须以 http(s):// 开头', 400);
   assertLength(url, 300, '站点链接');
   const avatar = toStr(body.avatar);
   assertLength(avatar, 300, '头像地址');
@@ -26,5 +26,5 @@ export default defineEventHandler(async (event) => {
     .prepare('INSERT INTO links (name, url, avatar, description, sort, visible) VALUES (?, ?, ?, ?, ?, ?)')
     .run(name, url, avatar, description, toInt(body.sort), body.visible === false ? 0 : 1);
 
-  return listLinks({ includeHidden: true }).find((item) => item.id === Number(result.lastInsertRowid));
+  return ok(listLinks({ includeHidden: true }).find((item) => item.id === Number(result.lastInsertRowid)));
 });

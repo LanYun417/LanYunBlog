@@ -1,3 +1,4 @@
+import { checkInstantApi, listChunksApi, mergeChunksApi, uploadChunkApi } from '~/api';
 /**
  * 分片上传 + 秒传。
  *
@@ -81,10 +82,7 @@ export function useChunkUpload() {
         patch(id, { phase: 'hashing', message: '计算文件指纹…' });
         hash = await hashFile(file);
         patch(id, { phase: 'instant', message: '检查是否已存在…' });
-        const check = await $fetch<{ hit: boolean; file: StoredFile | null }>('/api/admin/upload/instant', {
-          method: 'POST',
-          body: { hash, name: file.name },
-        });
+        const check = await checkInstantApi(hash, file.name);
         if (check.hit && check.file) {
           patch(id, {
             phase: 'success',
@@ -100,7 +98,7 @@ export function useChunkUpload() {
       // ---- 2. 分片传输 ----
       const uploadId = `${hash || 'chunk'}-${Date.now().toString(36)}`;
       const total = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
-      const uploaded = await $fetch<{ uploaded: number[] }>('/api/admin/upload/chunks', { query: { uploadId } });
+      const uploaded = await listChunksApi(uploadId);
       const done = new Set(uploaded.uploaded);
 
       patch(id, { phase: 'uploading', message: done.size ? `继续上传（已完成 ${done.size}/${total} 片）` : '上传中' });
@@ -117,7 +115,7 @@ export function useChunkUpload() {
         body.append('uploadId', uploadId);
         body.append('index', String(index));
         body.append('total', String(total));
-        await $fetch('/api/admin/upload/chunk', { method: 'POST', body });
+        await uploadChunkApi(body);
         patch(id, {
           progress: Math.round(((index + 1) / total) * 100),
           message: `上传中 ${index + 1}/${total} 片`,
@@ -126,9 +124,12 @@ export function useChunkUpload() {
 
       // ---- 3. 合并 ----
       patch(id, { phase: 'merging', message: '合并分片…' });
-      const merged = await $fetch<{ file: StoredFile }>('/api/admin/upload/merge', {
-        method: 'POST',
-        body: { uploadId, total, name: file.name, type: file.type || 'application/octet-stream', purpose },
+      const merged = await mergeChunksApi({
+        uploadId,
+        total,
+        name: file.name,
+        type: file.type || 'application/octet-stream',
+        purpose,
       });
       patch(id, {
         phase: 'success',

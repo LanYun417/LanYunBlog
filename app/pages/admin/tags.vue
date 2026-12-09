@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { createTagApi, deleteTagApi, updateTagApi, useAdminTagsApi } from '~/api';
 import type { Tag } from '#shared/types/blog';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '标签管理' });
 
-const { data, refresh } = await useFetch<Tag[]>('/api/admin/tags');
+const { data, refresh } = await useAdminTagsApi();
 
 const dialogVisible = ref(false);
 const saving = ref(false);
@@ -35,9 +36,9 @@ async function submit(): Promise<void> {
   saving.value = true;
   try {
     if (editingId.value) {
-      await $fetch(`/api/admin/tags/${editingId.value}`, { method: 'PUT', body: form });
+      await updateTagApi(editingId.value, form);
     } else {
-      await $fetch('/api/admin/tags', { method: 'POST', body: form });
+      await createTagApi(form);
     }
     ElMessage.success('已保存');
     dialogVisible.value = false;
@@ -58,7 +59,7 @@ async function remove(tag: Tag): Promise<void> {
   }
 
   try {
-    await $fetch(`/api/admin/tags/${tag.id}`, { method: 'DELETE' });
+    await deleteTagApi(tag.id);
     ElMessage.success('已删除');
     void refresh();
   } catch {

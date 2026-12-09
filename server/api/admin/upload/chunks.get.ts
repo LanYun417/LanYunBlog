@@ -3,7 +3,7 @@ export default defineEventHandler((event) => {
   requireAdmin(event);
 
   const uploadId = toStr(getQuery(event).uploadId);
-  if (!uploadId) throw createError({ statusCode: 400, statusMessage: '缺少 uploadId' });
+  if (!uploadId) throw apiError('缺少 uploadId', 400);
 
-  return { uploaded: listChunks(uploadId) };
+  return ok({ uploaded: listChunks(uploadId) });
 });

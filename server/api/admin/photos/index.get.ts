@@ -4,8 +4,8 @@ export default defineEventHandler((event) => {
   // 单相册模式：不传 albumId 即返回全部照片
   if (Number.isFinite(albumId) && albumId > 0) {
     const result = getAlbum(albumId);
-    if (!result) notFound('相册不存在');
-    return result.photos;
+    if (!result) throw apiError('相册不存在', 404);
+    return ok(result.photos);
   }
-  return listAllPhotos();
+  return ok(listAllPhotos());
 });

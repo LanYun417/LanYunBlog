@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   const body = await readJson<CategoryInput>(event);
 
   const name = toStr(body.name);
-  if (!name) throw createError({ statusCode: 400, statusMessage: '分类名称不能为空' });
+  if (!name) throw apiError('分类名称不能为空', 400);
   assertLength(name, 60, '分类名称');
 
   const description = toStr(body.description);
@@ -25,5 +25,5 @@ export default defineEventHandler(async (event) => {
     .prepare('INSERT INTO categories (name, slug, parent_id, description, sort) VALUES (?, ?, ?, ?, ?)')
     .run(name, slug, parentId, description, toInt(body.sort));
 
-  return listCategories().find((item) => item.id === Number(result.lastInsertRowid));
+  return ok(listCategories().find((item) => item.id === Number(result.lastInsertRowid)));
 });

@@ -1,28 +1,18 @@
 import { defineEventHandler } from 'h3';
-
 import { getClientIp, lookupLocation } from '../utils/log';
-
 import { writeOperationLog } from '../utils/logWriter';
 
 /** 资源名映射：路径片段 → 中文资源名 */
 
 const RESOURCE_NAMES: Record<string, string> = {
   articles: '文章',
-
   categories: '分类',
-
   tags: '标签',
-
   links: '友链',
-
   albums: '相册',
-
   photos: '照片',
-
   files: '文件',
-
   settings: '站点设置',
-
   upload: '文件上传',
 };
 
@@ -52,17 +42,8 @@ function describeAction(method: string, path: string): { action: string; target:
 }
 
 /**
-
-
-
  * 后台写操作日志：记录所有 /api/admin 下的增删改，作为管理员操作审计。
-
-
-
  * 读取类请求由请求日志覆盖，这里只关心写操作。
-
-
-
  */
 
 export default defineEventHandler((event) => {
@@ -87,47 +68,28 @@ export default defineEventHandler((event) => {
       .then((geo) => {
         writeOperationLog({
           action,
-
           target,
-
           method,
-
           path,
-
           status,
-
           ip,
-
           location: geo.location,
-
           isp: geo.isp,
-
           ua,
-
           detail: status >= 400 ? `操作失败（HTTP ${status}）` : '操作成功',
         });
       })
-
       .catch(() => {
         writeOperationLog({
           action,
-
           target,
-
           method,
-
           path,
-
           status,
-
           ip,
-
           location: '',
-
           isp: '',
-
           ua,
-
           detail: status >= 400 ? `操作失败（HTTP ${status}）` : '操作成功',
         });
       });

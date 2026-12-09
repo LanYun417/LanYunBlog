@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { applyLinkApi, captchaApi } from '~/api';
 /** 友链申请弹窗：独立组件，经 v-model:open 驱动；验证码复用 zyf 的图形方案 */
 const open = defineModel<boolean>('open', { default: false });
 
@@ -26,7 +27,7 @@ const submitting = ref(false);
 async function loadCaptcha(): Promise<void> {
   loading.value = true;
   try {
-    captcha.value = await $fetch<CaptchaData>('/api/public/captcha', { cache: 'no-store' });
+    captcha.value = await captchaApi();
     form.captchaCode = '';
   } catch {
     toast.add({ title: '验证码加载失败', description: '请点击图片重试', color: 'error' });
@@ -44,7 +45,7 @@ async function submit(): Promise<void> {
   if (submitting.value) return;
   submitting.value = true;
   try {
-    await $fetch('/api/public/links/apply', {
+    await applyLinkApi({
       method: 'POST',
       body: { ...form, captchaId: captcha.value?.captchaId },
     });
@@ -124,7 +125,7 @@ async function submit(): Promise<void> {
               <!-- 与输入框同为 h-10；宽 120px 恰为验证码原图 120x40 的等比宽度 -->
               <button
                 type="button"
-                class="h-10 w-[120px] shrink-0 overflow-hidden rounded-md border border-(--ui-border) bg-white"
+                class="h-10 w-30 shrink-0 overflow-hidden rounded-md border border-default bg-white"
                 :aria-label="loading ? '验证码加载中' : '点击刷新验证码'"
                 @click="loadCaptcha"
               >
