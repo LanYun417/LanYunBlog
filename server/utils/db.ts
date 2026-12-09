@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
-import { existsSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 /**
@@ -107,7 +108,9 @@ CREATE TABLE IF NOT EXISTS photos (
 CREATE TABLE IF NOT EXISTS files (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
+  original_name TEXT NOT NULL DEFAULT '',
   path TEXT NOT NULL UNIQUE,
+  hash TEXT NOT NULL DEFAULT '',
   url TEXT NOT NULL,
   mime TEXT NOT NULL DEFAULT '',
   size INTEGER NOT NULL DEFAULT 0,
@@ -194,7 +197,54 @@ export function useDb(): DatabaseSync {
   holder.db = db;
   seedIfEmpty(db);
   normalizeSingleAlbum(db);
+  migrateFilesColumns(db);
+  // 兼容「列已加但哈希是猜的」中间态：补算真实 sha1（无脏数据时为空转）
+  backfillFileHashes(db);
   return db;
+}
+
+/**
+ * files 表增量迁移（幂等）：
+ * 1. 补齐 original_name / hash 两列（早期表结构只有 name/path/url/mime/size）；
+ * 2. 已有记录补算真实内容哈希（读磁盘算 sha1）。
+ *    注意：不能按文件名猜——老文件的命名是「时间戳+随机串」，只有较新的
+ *    内容寻址文件才是 sha1；猜出来的假哈希会让秒传预检永远命中不到、也无法核对。
+ */
+function migrateFilesColumns(db: DatabaseSync): void {
+  const columns = (db.prepare('PRAGMA table_info(files)').all() as Array<{ name: string }>).map((col) => col.name);
+  if (!columns.includes('original_name')) {
+    db.exec("ALTER TABLE files ADD COLUMN original_name TEXT NOT NULL DEFAULT ''");
+  }
+  if (!columns.includes('hash')) {
+    db.exec("ALTER TABLE files ADD COLUMN hash TEXT NOT NULL DEFAULT ''");
+    backfillFileHashes(db);
+  }
+  // 索引放在补列之后：老库首次启动时列可能还不存在，先建索引会直接抛错
+  db.exec('CREATE INDEX IF NOT EXISTS idx_files_hash ON files (hash)');
+}
+
+/**
+ * 给 hash 为空或不是 40 位 sha1 的记录补算真实哈希。
+ * 一次性开销：只在库里有历史脏数据时读盘，正常库这里是空转。
+ */
+function backfillFileHashes(db: DatabaseSync): void {
+  const rows = db.prepare("SELECT id, path, hash FROM files WHERE hash = '' OR LENGTH(hash) <> 40").all() as Array<{
+    id: number;
+    path: string;
+    hash: string;
+  }>;
+  if (!rows.length) return;
+
+  const update = db.prepare('UPDATE files SET hash = ? WHERE id = ?');
+  for (const row of rows) {
+    const absolute = join(useUploadDir(), row.path);
+    if (!existsSync(absolute)) continue;
+    try {
+      update.run(createHash('sha1').update(readFileSync(absolute)).digest('hex'), row.id);
+    } catch {
+      // 单个文件读取失败不影响启动；保持空哈希，列表展示为 -
+    }
+  }
 }
 
 /**

@@ -83,7 +83,11 @@ export interface Photo {
 export interface StoredFile {
   id: number;
   name: string;
+  /** 用户上传时的原始文件名（与 name 相同；为空的老记录回落显示 name） */
+  originalName: string;
   path: string;
+  /** 内容哈希（sha1），秒传去重与展示用 */
+  hash: string;
   url: string;
   mime: string;
   size: number;

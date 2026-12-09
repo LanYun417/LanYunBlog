@@ -1,9 +1,29 @@
 import { createHash } from 'node:crypto';
-import { createReadStream, existsSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  createReadStream,
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmdirSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import type { WriteStream } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import type { StoredFile } from '#shared/types/blog';
 
-const MAX_SIZE = 20 * 1024 * 1024;
+/**
+ * 上传工具：内容寻址（sha1）+ 秒传去重 + 分片上传。
+ *
+ * 安全边界（用户明确要求「不限大小和格式」之后的底线）：
+ * - 不限大小：分片上传天然无上限；直传也不再设 MAX_SIZE
+ * - 不限格式：取消扩展名白名单，但原文件名只取最后一段并做字符净化，
+ *   防止路径穿越；下载侧（routes/uploads）对可脚本化类型（svg/html/xml）
+ *   挂沙箱 CSP + attachment，避免存储型 XSS
+ */
 
 const EXTENSION_MIME: Record<string, string> = {
   png: 'image/png',
@@ -14,20 +34,65 @@ const EXTENSION_MIME: Record<string, string> = {
   avif: 'image/avif',
   svg: 'image/svg+xml',
   ico: 'image/x-icon',
+  bmp: 'image/bmp',
+  tiff: 'image/tiff',
   pdf: 'application/pdf',
   txt: 'text/plain; charset=utf-8',
   md: 'text/markdown; charset=utf-8',
+  markdown: 'text/markdown; charset=utf-8',
+  csv: 'text/csv; charset=utf-8',
+  log: 'text/plain; charset=utf-8',
   json: 'application/json; charset=utf-8',
-  zip: 'application/zip',
-  mp4: 'video/mp4',
-  mp3: 'audio/mpeg',
+  xml: 'application/xml; charset=utf-8',
+  yaml: 'text/yaml; charset=utf-8',
+  yml: 'text/yaml; charset=utf-8',
+  html: 'text/html; charset=utf-8',
+  htm: 'text/html; charset=utf-8',
+  css: 'text/css; charset=utf-8',
+  js: 'text/javascript; charset=utf-8',
+  ts: 'text/plain; charset=utf-8',
   woff2: 'font/woff2',
+  woff: 'font/woff',
+  ttf: 'font/ttf',
+  otf: 'font/otf',
+  zip: 'application/zip',
+  rar: 'application/vnd.rar',
+  '7z': 'application/x-7z-compressed',
+  gz: 'application/gzip',
+  tar: 'application/x-tar',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+  avi: 'video/x-msvideo',
+  mkv: 'video/x-matroska',
+  flv: 'video/x-flv',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  flac: 'audio/flac',
+  aac: 'audio/aac',
+  m4a: 'audio/mp4',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  exe: 'application/octet-stream',
+  apk: 'application/vnd.android.package-archive',
+  dmg: 'application/x-apple-diskimage',
+  iso: 'application/x-iso9660-image',
 };
-
-export const ALLOWED_EXTENSIONS = Object.keys(EXTENSION_MIME);
 
 export function mimeOf(path: string): string {
   return EXTENSION_MIME[extname(path).slice(1).toLowerCase()] ?? 'application/octet-stream';
+}
+
+/** 下载侧需要对「可脚本化」类型加沙嵩 + 强制下载，防存储型 XSS */
+export const SANDBOXED_EXTENSIONS = new Set(['svg', 'html', 'htm', 'xhtml', 'xml']);
+
+export function isSandboxed(relative: string): boolean {
+  return SANDBOXED_EXTENSIONS.has(extname(relative).slice(1).toLowerCase());
 }
 
 export interface UploadInput {
@@ -58,7 +123,7 @@ async function toWebP(data: Buffer): Promise<{ buffer: Buffer } | null> {
 
 /**
  * 上传用途目录：同内容哈希命名 + 用途分目录，
- * 形如 uploads/avatar/{sha1}.webp，不再带年月层（分类本身就是第一层）。
+ * 形如 uploads/file/{sha1}.webp，不再带年月层（分类本身就是第一层）。
  */
 export const UPLOAD_PURPOSES = ['avatar', 'cover', 'content', 'site', 'link', 'album', 'file'] as const;
 
@@ -73,33 +138,48 @@ export function normalizePurpose(value: unknown): UploadPurpose {
 }
 
 /**
+ * 取文件名的最后一段并做字符净化。
+ * 不限格式不代表放任路径穿越：`../../x.png`、绝对路径、控制字符一律剥掉。
+ */
+export function safeBasename(filename: string | undefined): string {
+  const raw = (filename ?? '').split(/[\\/]/).pop() ?? '';
+  // 去掉 Windows 保留字符与不可见控制字符（\u0000-\u001f），保留中文与常用符号
+  // eslint-disable-next-line no-control-regex -- 必须过滤控制字符，防止文件名注入
+  return raw.replace(/[\u0000-\u001f<>:"|?*]/g, '').trim();
+}
+
+/** 从原文件名取扩展名（小写，不含点） */
+export function extensionOf(original: string): string {
+  return extname(original).slice(1).toLowerCase();
+}
+
+/**
  * 保存上传文件：按用途分目录，文件名取内容哈希（秒传去重）。
- * 只允许白名单扩展名，且大小受 MAX_SIZE 限制，避免上传可执行脚本。
- * 位图统一转成 WebP，减少体积并统一格式。
+ * 不限大小、不限格式；扩展名仅用于决定 MIME 与是否转 WebP。
  *
  * 同内容二次上传时文件已存在：跳过写盘并按已有记录直接返回（duplicated），
  * files.path 有唯一约束，天然适合按内容寻址。
  */
-export async function saveUpload(input: UploadInput, purpose: UploadPurpose = DEFAULT_PURPOSE): Promise<StoredFile> {
+export async function saveUpload(
+  input: UploadInput,
+  purpose: UploadPurpose = DEFAULT_PURPOSE,
+  originalName?: string,
+): Promise<StoredFile> {
   if (!input.data?.length) {
     throw createError({ statusCode: 400, statusMessage: '文件内容为空' });
   }
-  if (input.data.length > MAX_SIZE) {
-    throw createError({ statusCode: 413, statusMessage: '文件超过 20MB 限制' });
-  }
 
-  const original = (input.filename ?? '').split(/[\\/]/).pop() ?? '';
-  const extension = extname(original).slice(1).toLowerCase();
-  if (!ALLOWED_EXTENSIONS.includes(extension)) {
-    throw createError({ statusCode: 415, statusMessage: `不支持的文件类型：${extension || '未知'}` });
+  const original = safeBasename(originalName ?? input.filename);
+  if (!original) {
+    throw createError({ statusCode: 400, statusMessage: '文件名无效' });
   }
+  const extension = extensionOf(original) || extensionOf(input.filename ?? '') || 'bin';
 
   // 位图尝试转 WebP；失败则保留原格式
   const converted = CONVERTIBLE.has(extension) ? await toWebP(input.data) : null;
   const payload = converted?.buffer ?? input.data;
   const storedExtension = converted ? 'webp' : extension;
   const mime = converted ? 'image/webp' : input.type || mimeOf(`x.${storedExtension}`);
-  const name = original || `${createHash('sha1').update(payload).digest('hex')}.${storedExtension}`;
 
   // 内容哈希命名：同一份文件（转换结果一致）永远落在同一路径
   const hash = createHash('sha1').update(payload).digest('hex');
@@ -110,11 +190,18 @@ export async function saveUpload(input: UploadInput, purpose: UploadPurpose = DE
   const url = `/uploads/${relative}`;
 
   const db = useDb();
-  const selectSql = 'SELECT id, name, path, url, mime, size, created_at AS createdAt FROM files WHERE path = ?';
+  const selectSql =
+    'SELECT id, name, original_name AS originalName, path, hash, url, mime, size, created_at AS createdAt FROM files WHERE path = ?';
 
   // 秒传：磁盘已有同内容文件，直接复用，不再写盘
   const reused = existsSync(absolute) ? (db.prepare(selectSql).get(relative) as StoredFile | undefined) : undefined;
   if (reused) {
+    // 老记录可能缺 original_name，补上当前原名，展示更友好
+    if (original && !reused.originalName) {
+      db.prepare('UPDATE files SET original_name = ?, name = ? WHERE id = ?').run(original, original, reused.id);
+      reused.originalName = original;
+      reused.name = original;
+    }
     return { ...reused, duplicated: true };
   }
 
@@ -123,19 +210,33 @@ export async function saveUpload(input: UploadInput, purpose: UploadPurpose = DE
 
   // 记录缺失（文件被手工清理过）时补一条，path 唯一约束不会冲突
   const result = db
-    .prepare('INSERT INTO files (name, path, url, mime, size) VALUES (?, ?, ?, ?, ?)')
-    .run(name, relative, url, mime, payload.length);
+    .prepare('INSERT INTO files (name, original_name, path, hash, url, mime, size) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(original, original, relative, hash, url, mime, payload.length);
 
   return {
     id: Number(result.lastInsertRowid),
-    name,
+    name: original,
+    originalName: original,
     path: relative,
+    hash,
     url,
     mime,
     size: payload.length,
     createdAt: new Date().toISOString(),
     duplicated: false,
   };
+}
+
+/** 按内容哈希查秒传记录：前端上传前预检，命中即「秒传」 */
+export function findUploadByHash(hash: string): StoredFile | undefined {
+  if (!hash) return undefined;
+  const db = useDb();
+  return db
+    .prepare(
+      `SELECT id, name, original_name AS originalName, path, hash, url, mime, size, created_at AS createdAt
+       FROM files WHERE hash = ? ORDER BY id ASC LIMIT 1`,
+    )
+    .get(hash) as StoredFile | undefined;
 }
 
 /** 解析上传目录内的绝对路径；越界直接拒绝 */
@@ -158,4 +259,187 @@ export function deleteUpload(relative: string): void {
 
 export function openUpload(absolute: string): ReturnType<typeof createReadStream> {
   return createReadStream(absolute);
+}
+
+/* ==================== 分片上传 ==================== */
+
+const CHUNK_TMP_DIR = 'uploads-tmp';
+const CHUNK_PART = '.part';
+const MAX_CHUNKS = 100000;
+
+/** uploadId 只允许小写字母数字与短横线，防止路径穿越 */
+const UPLOAD_ID_RE = /^[a-z0-9-]{1,128}$/;
+
+export function chunkDirFor(uploadId: string): string | null {
+  if (!UPLOAD_ID_RE.test(uploadId)) return null;
+  return join(useDataDir(), CHUNK_TMP_DIR, uploadId);
+}
+
+/** 保存单个分片；已存在则覆盖（重传同一分片） */
+export function saveChunk(uploadId: string, index: number, data: Buffer): void {
+  const dir = chunkDirFor(uploadId);
+  if (!dir) throw createError({ statusCode: 400, statusMessage: 'uploadId 无效' });
+  if (!Number.isInteger(index) || index < 0 || index >= MAX_CHUNKS) {
+    throw createError({ statusCode: 400, statusMessage: '分片序号无效' });
+  }
+  ensureDir(dir);
+  writeFileSync(join(dir, partName(index)), data);
+}
+
+/** 已收到的分片序号（断点续传查询） */
+export function listChunks(uploadId: string): number[] {
+  const dir = chunkDirFor(uploadId);
+  if (!dir || !existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((name) => name.endsWith(CHUNK_PART))
+    .map((name) => Number(name.slice(0, -CHUNK_PART.length)))
+    .filter((index) => Number.isInteger(index))
+    .sort((a, b) => a - b);
+}
+
+/**
+ * 合并分片并按内容寻址入库。
+ * 分片按序号流式拼接后落最终路径（避免整文件驻留内存），同步算 sha1；
+ * 已存在同内容文件时删掉临时文件走秒传。
+ */
+export async function mergeChunks(
+  uploadId: string,
+  total: number,
+  context: { name?: string; type?: string; purpose?: UploadPurpose },
+): Promise<StoredFile> {
+  const dir = chunkDirFor(uploadId);
+  if (!dir) throw createError({ statusCode: 400, statusMessage: 'uploadId 无效' });
+  if (!Number.isInteger(total) || total < 1 || total > MAX_CHUNKS) {
+    throw createError({ statusCode: 400, statusMessage: '分片总数无效' });
+  }
+  if (listChunks(uploadId).length < total) {
+    throw createError({ statusCode: 400, statusMessage: '分片不完整' });
+  }
+
+  const original = safeBasename(context.name);
+  const extension = extensionOf(original) || 'bin';
+  const purpose = context.purpose ?? DEFAULT_PURPOSE;
+
+  // 分片流式拼到临时整文件，同步计算 sha1 与大小
+  const mergedTmp = join(dir, `merged${CHUNK_PART}`);
+  const hash = createHash('sha1');
+  let size = 0;
+  for (let index = 0; index < total; index++) {
+    const part = join(dir, partName(index));
+    if (!existsSync(part)) throw createError({ statusCode: 400, statusMessage: `分片 ${index} 缺失` });
+    const chunk = readFileSync(part);
+    hash.update(chunk);
+    size += chunk.length;
+    if (index === 0) writeFileSync(mergedTmp, chunk);
+    else appendChunk(mergedTmp, chunk);
+  }
+
+  const digest = hash.digest('hex');
+  const storedExtension = CONVERTIBLE.has(extension) ? 'webp' : extension;
+  const finalName = `${digest}.${storedExtension}`;
+  const finalDir = join(useUploadDir(), purpose);
+  const absolute = join(finalDir, finalName);
+  const relative = `${purpose}/${finalName}`;
+  const url = `/uploads/${relative}`;
+
+  const db = useDb();
+  const selectSql =
+    'SELECT id, name, original_name AS originalName, path, hash, url, mime, size, created_at AS createdAt FROM files WHERE path = ?';
+
+  // 秒传：同内容文件已存在，丢弃临时合并结果
+  const reused = existsSync(absolute) ? (db.prepare(selectSql).get(relative) as StoredFile | undefined) : undefined;
+  if (reused) {
+    if (original && !reused.originalName) {
+      db.prepare('UPDATE files SET original_name = ?, name = ? WHERE id = ?').run(original, original, reused.id);
+      reused.originalName = original;
+      reused.name = original;
+    }
+    cleanupChunks(uploadId);
+    return { ...reused, duplicated: true };
+  }
+
+  ensureDir(finalDir);
+  renameOrCopy(mergedTmp, absolute);
+  cleanupChunks(uploadId);
+
+  const mime = storedExtension === 'webp' ? 'image/webp' : context.type || mimeOf(`x.${storedExtension}`);
+  const storedName = original || finalName;
+  const result = db
+    .prepare('INSERT INTO files (name, original_name, path, hash, url, mime, size) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(storedName, original, relative, digest, url, mime, size);
+
+  return {
+    id: Number(result.lastInsertRowid),
+    name: storedName,
+    originalName: original,
+    path: relative,
+    hash: digest,
+    url,
+    mime,
+    size,
+    createdAt: new Date().toISOString(),
+    duplicated: false,
+  };
+}
+
+/** 清理分片临时目录（合并成功后调用） */
+export function cleanupChunks(uploadId: string): void {
+  const dir = chunkDirFor(uploadId);
+  if (!dir || !existsSync(dir)) return;
+  try {
+    for (const name of readdirSync(dir)) unlinkSync(join(dir, name));
+    rmdirIfEmpty(dir);
+  } catch {
+    // 清理失败不影响主流程，临时文件最终由维护任务回收
+  }
+}
+
+/** 上传文件列表（文件管理用）：按时间倒序分页 */
+export function listUploadFiles(limit = 50, offset = 0): { files: StoredFile[]; total: number } {
+  const db = useDb();
+  const total = (db.prepare('SELECT COUNT(*) AS c FROM files').get() as { c: number }).c;
+  const files = db
+    .prepare(
+      `SELECT id, name, original_name AS originalName, path, hash, url, mime, size, created_at AS createdAt
+       FROM files ORDER BY id DESC LIMIT ? OFFSET ?`,
+    )
+    .all(limit, offset) as StoredFile[];
+  return { files, total };
+}
+
+/* ==================== 内部小工具 ==================== */
+
+function partName(index: number): string {
+  return `${String(index).padStart(8, '0')}${CHUNK_PART}`;
+}
+
+function ensureDir(dir: string): void {
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+}
+
+function rmdirIfEmpty(dir: string): void {
+  try {
+    if (existsSync(dir) && readdirSync(dir).length === 0) rmdirSync(dir);
+  } catch {
+    // 非空或占用中时忽略
+  }
+}
+
+function appendChunk(file: string, data: Buffer): void {
+  const stream: WriteStream = createWriteStream(file, { flags: 'a' });
+  stream.end(data);
+}
+
+/** 合并临时文件移动到最终路径（跨设备时退回复制） */
+function renameOrCopy(from: string, to: string): void {
+  try {
+    renameSync(from, to);
+  } catch {
+    writeFileSync(to, readFileSync(from));
+    try {
+      unlinkSync(from);
+    } catch {
+      // 忽略
+    }
+  }
 }
