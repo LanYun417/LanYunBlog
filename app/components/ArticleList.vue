@@ -27,13 +27,11 @@ const keyword = ref(String(route.query.q ?? ''));
 const activeQ = ref(String(route.query.q ?? ''));
 
 const { data, pending, refresh } = await usePublicArticlesApi({
-  query: {
-    page,
-    pageSize: props.pageSize,
-    category: props.category,
-    tag: props.tag,
-    q: activeQ,
-  },
+  page,
+  pageSize: props.pageSize,
+  category: props.category,
+  tag: props.tag,
+  q: activeQ,
 });
 
 const items = computed(() => data.value?.items ?? []);

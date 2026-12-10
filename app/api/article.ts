@@ -1,16 +1,18 @@
 /** 文章：前台列表/详情 + 后台增删改查 */
+import type { Ref } from 'vue';
 import { apiFetch } from '~/utils/api';
 import { del, post, put, useGet } from './request';
 import type { ArticleDetailResponse, ArticleSummary, PagedResult } from '#shared/types/blog';
 
 const BASE = '/api';
 
+/** 列表筛选参数：支持直接传 ref（useGet 会解包，响应式变化自动重新请求） */
 export interface ArticleQuery {
-  page?: number;
-  pageSize?: number;
-  q?: string;
-  category?: string;
-  tag?: string;
+  page?: number | Ref<number>;
+  pageSize?: number | Ref<number>;
+  q?: string | Ref<string>;
+  category?: string | Ref<string | undefined>;
+  tag?: string | Ref<string | undefined>;
 }
 
 export function usePublicArticlesApi(query: ArticleQuery) {

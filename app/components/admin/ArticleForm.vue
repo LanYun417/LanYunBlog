@@ -323,7 +323,8 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
           <div
             class="overflow-hidden rounded-lg border border-dashed border-(--el-border-color-light) bg-(--el-fill-color-lighter)"
           >
-            <img v-if="form.cover" :src="form.cover" alt="封面预览" class="h-36 w-full object-cover" />
+            <!-- img 必须 block：行内元素会带基线空隙，封面框底部多一条浅色条带 -->
+            <img v-if="form.cover" :src="form.cover" alt="封面预览" class="block h-36 w-full object-cover" />
             <div v-else class="flex h-36 items-center justify-center text-[12.5px] text-(--el-text-color-placeholder)">
               暂无封面
             </div>

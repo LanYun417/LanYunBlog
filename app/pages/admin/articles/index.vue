@@ -266,8 +266,15 @@ watch([status, categoryId], () => search());
 
 <style scoped>
 /* ElImage 内部 img 默认 height:100%，父容器高度 auto 时会压缩比例导致底部缺一条；
-   封面按自然比例显示，点击预览仍走 EP 查看器 */
+   同时 .el-image 是 inline-block、img 是行内元素，行盒基线会给图片下方留 ~4px
+   白条（封面框底部那条白带）。这里把容器与图片都改成 block，按自然比例显示，
+   点击预览仍走 EP 查看器 */
+.cover-preview {
+  display: block;
+}
+
 .cover-preview :deep(.el-image__inner) {
+  display: block;
   height: auto;
 }
 </style>
