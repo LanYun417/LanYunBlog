@@ -222,7 +222,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
       </div>
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div class="space-y-4">
         <div class="admin-card px-5 py-4">
           <ElInput
@@ -323,9 +323,10 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
           <div
             class="overflow-hidden rounded-lg border border-dashed border-(--el-border-color-light) bg-(--el-fill-color-lighter)"
           >
-            <!-- img 必须 block：行内元素会带基线空隙，封面框底部多一条浅色条带 -->
-            <img v-if="form.cover" :src="form.cover" alt="封面预览" class="block h-36 w-full object-cover" />
-            <div v-else class="flex h-36 items-center justify-center text-[12.5px] text-(--el-text-color-placeholder)">
+            <!-- img 用 block + h-auto：高度按图片自然比例计算，宽度随右栏自适应；
+                行内元素会带基线空隙，block 可消除封面框底部浅色条带 -->
+            <img v-if="form.cover" :src="form.cover" alt="封面预览" class="block h-auto w-full" />
+            <div v-else class="flex h-32 items-center justify-center text-[12.5px] text-(--el-text-color-placeholder)">
               暂无封面
             </div>
           </div>
