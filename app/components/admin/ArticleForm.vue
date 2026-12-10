@@ -222,7 +222,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
       </div>
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_500px]">
       <div class="space-y-4">
         <div class="admin-card px-5 py-4">
           <ElInput
