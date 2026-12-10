@@ -212,16 +212,6 @@ html.dark *::-webkit-scrollbar-thumb {
   transform: scale(1.04);
 }
 
-/*
- * Nuxt UI Editor 的拖拽把手容器：JS 定位（floating-ui）未生效时，
- * absolute 元素会停在 flex 静态位置（编辑器正中），先给一个安全默认值
- * （编辑区左上外）。JS 成功定位后由内联 style 覆盖。
- */
-.editor-drag-handle-fallback {
-  top: 0;
-  left: -32px;
-}
-
 /* Lyblog 上升粒子：白色小点从随机位置缓慢飘过并旋转淡出 */
 .hero-particle {
   position: absolute;

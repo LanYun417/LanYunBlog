@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { errorMessage } from '~/utils/error';
+import { mapEditorItems } from '@nuxt/ui/utils/editor';
 import TextAlign from '@tiptap/extension-text-align';
 import Highlight from '@tiptap/extension-highlight';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
-import type { Editor } from '@tiptap/vue-3';
+import type { Editor, JSONContent } from '@tiptap/vue-3';
+import type { DropdownMenuItem } from '@nuxt/ui';
 
 const props = withDefaults(
   defineProps<{
@@ -99,7 +101,7 @@ const pendingEditor = shallowRef<Editor | null>(null);
  * 覆写工具栏的图片动作：默认实现是弹窗问 URL，
  * 后台需要走本地上传，所以改为唤起文件选择，上传成功后再插入。
  */
-const handlers = {
+const editorHandlers = {
   image: {
     canExecute: () => true,
     isDisabled: () => false,
@@ -111,6 +113,59 @@ const handlers = {
     },
   },
 };
+
+/**
+ * 拖拽把手的块操作菜单，对齐 Nuxt UI 官方 Editor 示例：
+ * hover 每行出现「+ / ⋮⋮」两个按钮，grip 点击弹出
+ * 转换 / 副本 / 剪贴板 / 上移 / 下移 / 删除。
+ * 这些 kind（duplicate/moveUp/...）都是 UEditor 内置 handler，经
+ * mapEditorItems 转成下拉菜单项（自动绑定 onSelect）。
+ */
+const selectedNode = ref<{ node: JSONContent; pos: number } | null>(null);
+
+function dragHandleMenuItems(ed: Editor): DropdownMenuItem[][] {
+  const pos = selectedNode.value?.pos;
+  if (pos == null || pos < 0) return [];
+
+  const typeLabel = selectedNode.value?.node?.type === 'heading' ? '标题' : '段落';
+
+  return mapEditorItems(ed, [
+    [
+      { type: 'label', label: typeLabel },
+      {
+        label: '转换为',
+        icon: 'i-lucide-repeat-2',
+        children: [
+          { kind: 'paragraph', label: '正文', icon: 'i-lucide-type' },
+          { kind: 'heading', level: 1, label: '标题 1', icon: 'i-lucide-heading-1' },
+          { kind: 'heading', level: 2, label: '标题 2', icon: 'i-lucide-heading-2' },
+          { kind: 'heading', level: 3, label: '标题 3', icon: 'i-lucide-heading-3' },
+          { kind: 'bulletList', label: '无序列表', icon: 'i-lucide-list' },
+          { kind: 'orderedList', label: '有序列表', icon: 'i-lucide-list-ordered' },
+          { kind: 'blockquote', label: '引用', icon: 'i-lucide-text-quote' },
+          { kind: 'codeBlock', label: '代码块', icon: 'i-lucide-square-code' },
+        ],
+      },
+      { kind: 'clearFormatting', pos, label: '清除格式', icon: 'i-lucide-rotate-ccw' },
+    ],
+    [
+      { kind: 'duplicate', pos, label: '创建副本', icon: 'i-lucide-copy' },
+      {
+        label: '复制到剪贴板',
+        icon: 'i-lucide-clipboard',
+        onSelect: async () => {
+          const node = ed.state.doc.nodeAt(pos);
+          if (node) await navigator.clipboard.writeText(node.textContent);
+        },
+      },
+    ],
+    [
+      { kind: 'moveUp', pos, label: '上移', icon: 'i-lucide-arrow-up' },
+      { kind: 'moveDown', pos, label: '下移', icon: 'i-lucide-arrow-down' },
+    ],
+    [{ kind: 'delete', pos, label: '删除', icon: 'i-lucide-trash' }],
+  ]) as DropdownMenuItem[][];
+}
 
 async function onFileChange(event: Event): Promise<void> {
   const file = (event.target as HTMLInputElement).files?.[0];
@@ -155,41 +210,82 @@ const editorUi = computed(() => ({
     :class="fullscreen ? 'fixed inset-0 z-50 flex flex-col rounded-none border-0' : ''"
   >
     <UEditor
+      v-slot="{ editor, handlers }"
       v-model="content"
       :extensions="extensions"
       :placeholder="placeholder"
-      :handlers="handlers"
+      :handlers="editorHandlers"
       :ui="editorUi"
       class="min-h-0 flex-1"
     >
-      <template #default="{ editor }">
-        <div
-          class="flex flex-wrap items-center gap-1 rounded-t-xl border-b border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/70 px-2 py-1.5"
-        >
-          <UEditorToolbar :editor="editor" :items="toolbarItems" layout="fixed" />
+      <div
+        class="flex flex-wrap items-center gap-1 rounded-t-xl border-b border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/70 px-2 py-1.5"
+      >
+        <UEditorToolbar :editor="editor" :items="toolbarItems" layout="fixed" />
 
-          <div class="ml-auto flex items-center gap-2 pr-1">
-            <span v-if="uploading" class="text-[12px] text-(--el-text-color-placeholder)">图片上传中…</span>
-            <UTooltip :text="fullscreen ? '退出全屏' : '全屏编辑'">
-              <UButton
-                :icon="fullscreen ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"
-                color="neutral"
-                variant="ghost"
-                size="sm"
-                class="icon-action rounded-md"
-                :aria-label="fullscreen ? '退出全屏' : '全屏编辑'"
-                @click="fullscreen = !fullscreen"
-              />
-            </UTooltip>
-          </div>
+        <div class="ml-auto flex items-center gap-2 pr-1">
+          <span v-if="uploading" class="text-[12px] text-(--el-text-color-placeholder)">图片上传中…</span>
+          <UTooltip :text="fullscreen ? '退出全屏' : '全屏编辑'">
+            <UButton
+              :icon="fullscreen ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              class="icon-action rounded-md"
+              :aria-label="fullscreen ? '退出全屏' : '全屏编辑'"
+              @click="fullscreen = !fullscreen"
+            />
+          </UTooltip>
         </div>
+      </div>
 
-        <UEditorToolbar :editor="editor" :items="bubbleItems" layout="bubble" />
-        <!-- z-10：拖拽把手默认无层级，编辑内容会盖住它导致点不了；
-             editor-drag-handle-fallback：JS 定位前的安全默认位置（防停在编辑器正中） -->
-        <UEditorDragHandle :editor="editor" :ui="{ root: 'z-10 editor-drag-handle-fallback' }" />
-        <UEditorSuggestionMenu :editor="editor" :items="suggestionItems" />
-      </template>
+      <UEditorToolbar :editor="editor" :items="bubbleItems" layout="bubble" />
+      <!-- 自定义 slot 对齐 Nuxt UI 官方示例：+ 在块后插入新段，grip 弹出块操作菜单；
+           z-10 防止把手被编辑内容盖住 -->
+      <!-- 本地 @nuxt/ui 4.13.1 的 onNodeChange 只 emit hover（nodeChange 声明了却没 emit），
+           官方 demo 的 @node-change 在此版本拿不到值，必须用 @hover -->
+      <!-- 4.13.1 主题的 hidden sm:flex 在产物里没有 sm:flex 规则（JS 拼 class，Tailwind 扫不到），
+           display:none 会让把手彻底消失，必须用 flex! 强制覆盖 -->
+      <UEditorDragHandle
+        v-slot="{ ui, onClick }"
+        :editor="editor"
+        :ui="{ root: 'z-10 flex! gap-0.5' }"
+        @hover="selectedNode = $event"
+      >
+        <UButton
+          icon="i-lucide-plus"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          :class="ui.handle()"
+          @click="
+            (e: MouseEvent) => {
+              e.stopPropagation();
+              const selected = onClick();
+              handlers.suggestion?.execute(editor, { pos: selected?.pos }).run();
+            }
+          "
+        />
+        <UDropdownMenu
+          v-slot="{ open }"
+          :modal="false"
+          :items="dragHandleMenuItems(editor)"
+          :content="{ side: 'left' }"
+          :ui="{ content: 'w-48' }"
+          @update:open="editor.chain().setMeta('lockDragHandle', $event).run()"
+        >
+          <UButton
+            color="neutral"
+            variant="ghost"
+            active-variant="soft"
+            size="sm"
+            icon="i-lucide-grip-vertical"
+            :active="open"
+            :class="ui.handle()"
+          />
+        </UDropdownMenu>
+      </UEditorDragHandle>
+      <UEditorSuggestionMenu :editor="editor" :items="suggestionItems" />
     </UEditor>
 
     <div
