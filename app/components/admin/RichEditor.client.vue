@@ -115,6 +115,12 @@ const editorHandlers = {
 };
 
 /**
+ * 字数统计：剥掉 HTML 标签与空白后按字符计（中文写作不计空格）。
+ * 依赖 props.modelValue，输入时经 UEditor 的 update:modelValue 链式回传后自动重算。
+ */
+const charCount = computed(() => props.modelValue.replace(/<[^>]+>/g, '').replace(/\s+/g, '').length);
+
+/**
  * 拖拽把手的块操作菜单，对齐 Nuxt UI 官方 Editor 示例：
  * hover 每行出现「+ / ⋮⋮」两个按钮，grip 点击弹出
  * 转换 / 副本 / 剪贴板 / 上移 / 下移 / 删除。
@@ -192,10 +198,18 @@ async function onFileChange(event: Event): Promise<void> {
 const editorUi = computed(() => ({
   // relative 必须有：UEditorDragHandle 渲染的是 position:absolute 的容器，
   // 没有定位祖先时它的 offsetParent 会跑到页面级，把手会飞到编辑器外面（点不到/看不到）。
-  root: `${fullscreen.value ? 'flex h-full flex-col' : 'flex flex-col'} relative`,
+  // min-h-0 flex-1 从 UEditor 的 class 挪到这里：UEditor 会把 $attrs.class
+  // spread 进 editorProps.attributes.class，把 ui.base 的 padding 类整个覆盖掉，
+  // 导致 base 里的 px-* 永远不生效（把手因此一直贴边、+ 被裁）。
+  root: `${fullscreen.value ? 'flex h-full flex-col' : 'flex flex-col'} relative min-h-0 flex-1`,
   // 默认高度给大一点：420px 在宽屏下显得局促，内容上下留白失衡
   content: fullscreen.value ? 'min-h-0 flex-1 overflow-auto' : 'max-h-[640px] min-h-[480px] overflow-auto',
-  base: 'px-5 py-6 sm:px-6',
+  // 左右 padding 要给拖拽把手留空间：把手整体宽约 58px（两个 28px 按钮 + 间隔），
+  // Floating UI 把它定位在内容块左侧外 8px，因此 padding ≥ 66px 才能让「+ / ⋮⋮」
+  // 两个按钮都完整可见（内容区 overflow-auto 会把超出部分裁掉）。
+  // 固定给到 80px（两个断点都写），不再依赖断点：后台浏览窗口的 CSS 宽度可能
+  // 不足 sm(640px)，只写 sm:px-* 会退回主题默认的 sm:px-8(32px) 把「+」裁掉。
+  base: 'px-20 py-6 sm:px-20',
 }));
 </script>
 
@@ -216,7 +230,6 @@ const editorUi = computed(() => ({
       :placeholder="placeholder"
       :handlers="editorHandlers"
       :ui="editorUi"
-      class="min-h-0 flex-1"
     >
       <div
         class="flex flex-wrap items-center gap-1 rounded-t-xl border-b border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/70 px-2 py-1.5"
