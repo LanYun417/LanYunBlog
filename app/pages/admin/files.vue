@@ -108,7 +108,7 @@ function onPageChange(next: number): void {
 
 /* ==================== 上传 ==================== */
 
-const { tasks, busy, uploadAll, removeTask, clearFinished } = useChunkUpload();
+const { tasks, uploadAll, removeTask, clearFinished } = useChunkUpload();
 const dragOver = ref(false);
 const fileInput = ref<HTMLInputElement>();
 
@@ -221,7 +221,7 @@ async function retry(task: { file: File }): Promise<void> {
                   <UIcon v-else :name="fileIcon(row)" class="h-4 w-4 text-slate-400" />
                 </div>
                 <div class="min-w-0">
-                  <p class="truncate text-[13px] font-medium text-slate-700" :title="displayName(row)">
+                  <p class="truncate text-[13px] font-medium text-slate-700">
                     {{ displayName(row) }}
                   </p>
                   <a
@@ -237,9 +237,7 @@ async function retry(task: { file: File }): Promise<void> {
           </ElTableColumn>
           <ElTableColumn label="内容哈希（MD5/SHA-1）" min-width="200">
             <template #default="{ row }">
-              <span class="font-mono text-[11.5px] text-slate-400" :title="row.hash">{{
-                row.hash ? row.hash.slice(0, 16) + '…' : '-'
-              }}</span>
+              <span class="block truncate font-mono text-[11.5px] text-slate-400">{{ row.hash || '-' }}</span>
             </template>
           </ElTableColumn>
           <ElTableColumn label="类型" width="150">

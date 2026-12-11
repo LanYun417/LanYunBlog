@@ -15,6 +15,14 @@ const duration = (seconds: number): string => {
   return `${Math.floor(value / 3600)} 小时 ${Math.floor((value % 3600) / 60)} 分`;
 };
 
+/** 表格列宽有限，用短格式避免把「时长」列挤到截断 */
+const durationShort = (seconds: number): string => {
+  const value = Math.round(seconds ?? 0);
+  if (value < 60) return `${value}秒`;
+  if (value < 3600) return `${Math.floor(value / 60)}分`;
+  return `${Math.floor(value / 3600)}时${Math.floor((value % 3600) / 60)}分`;
+};
+
 const cards = computed(() => [
   {
     label: '阅读会话',
@@ -178,30 +186,29 @@ const categoryOption = computed(() => ({
           <ElTableColumn label="#" width="52">
             <template #default="{ $index }">{{ $index + 1 }}</template>
           </ElTableColumn>
-          <ElTableColumn label="标题" min-width="200" show-overflow-tooltip>
+          <ElTableColumn label="标题" min-width="180" show-overflow-tooltip>
             <template #default="{ row }">
               <NuxtLink :to="`/articles/${row.slug}`" target="_blank" class="hover:text-(--el-color-primary)">
                 {{ row.title }}
               </NuxtLink>
             </template>
           </ElTableColumn>
-          <ElTableColumn label="分类" width="100" prop="categoryName" />
-          <ElTableColumn label="读者" width="72" prop="readers" />
-          <ElTableColumn label="平均进度" width="110">
+          <ElTableColumn label="读者" width="64" prop="readers" />
+          <ElTableColumn label="平均进度" width="100">
             <template #default="{ row }">
               <div class="flex items-center gap-2">
-                <ElProgress :percentage="row.avgProgress" :show-text="false" :stroke-width="6" style="width: 58px" />
+                <ElProgress :percentage="row.avgProgress" :show-text="false" :stroke-width="6" style="width: 52px" />
                 <span class="text-[12px] text-(--el-text-color-secondary)">{{ row.avgProgress }}%</span>
               </div>
             </template>
           </ElTableColumn>
-          <ElTableColumn label="完读率" width="82">
+          <ElTableColumn label="完读率" width="76">
             <template #default="{ row }">{{ row.completionRate }}%</template>
           </ElTableColumn>
-          <ElTableColumn label="时长" width="96">
-            <template #default="{ row }">{{ duration(row.totalDuration) }}</template>
+          <ElTableColumn label="时长" width="86">
+            <template #default="{ row }">{{ durationShort(row.totalDuration) }}</template>
           </ElTableColumn>
-          <ElTableColumn label="热度" width="72" prop="score" />
+          <ElTableColumn label="热度" width="64" prop="score" />
           <template #empty>
             <ElEmpty description="还没有阅读行为数据" :image-size="64" />
           </template>

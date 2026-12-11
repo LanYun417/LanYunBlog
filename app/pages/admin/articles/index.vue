@@ -126,7 +126,7 @@ watch([status, categoryId], () => search());
             class="admin-table w-full"
             table-layout="fixed"
           >
-            <ElTableColumn label="封面" width="220">
+            <ElTableColumn label="封面" width="96">
               <template #default="{ row }">
                 <div class="mx-auto w-full overflow-hidden rounded-md bg-(--el-fill-color-light)">
                   <ElImage
@@ -141,7 +141,7 @@ watch([status, categoryId], () => search());
               </template>
             </ElTableColumn>
 
-            <ElTableColumn label="标题" min-width="240">
+            <ElTableColumn label="标题" min-width="180">
               <template #default="{ row }">
                 <div class="flex items-center gap-2">
                   <ElTag v-if="row.isTop" type="danger" size="small" effect="plain">置顶</ElTag>
@@ -151,14 +151,14 @@ watch([status, categoryId], () => search());
               </template>
             </ElTableColumn>
 
-            <ElTableColumn label="分类" width="90">
+            <ElTableColumn label="分类" width="100">
               <template #default="{ row }">
                 <ElTag v-if="row.categoryName" size="small" effect="light">{{ row.categoryName }}</ElTag>
                 <span v-else class="text-[12px] text-(--el-text-color-placeholder)">未分类</span>
               </template>
             </ElTableColumn>
 
-            <ElTableColumn label="标签" width="120">
+            <ElTableColumn label="标签" width="90">
               <template #default="{ row }">
                 <div class="flex flex-wrap gap-1">
                   <ElTag v-for="tag in row.tags.slice(0, 1)" :key="tag.slug" size="small" type="info" effect="plain">{{
@@ -172,7 +172,7 @@ watch([status, categoryId], () => search());
               </template>
             </ElTableColumn>
 
-            <ElTableColumn label="状态" width="78">
+            <ElTableColumn label="状态" width="84">
               <template #default="{ row }">
                 <ElTag :type="row.status === 'published' ? 'success' : 'info'" size="small">
                   {{ row.status === 'published' ? '已发布' : '草稿' }}
@@ -180,9 +180,9 @@ watch([status, categoryId], () => search());
               </template>
             </ElTableColumn>
 
-            <ElTableColumn prop="views" label="阅读" width="100" sortable />
+            <ElTableColumn prop="views" label="阅读" width="70" sortable />
 
-            <ElTableColumn label="发布时间" width="100">
+            <ElTableColumn label="发布时间" width="90">
               <template #default="{ row }">
                 <span class="text-[12.5px] text-(--el-text-color-regular)">{{
                   formatDate(row.publishedAt) || '——'
@@ -190,7 +190,7 @@ watch([status, categoryId], () => search());
               </template>
             </ElTableColumn>
 
-            <ElTableColumn label="修改时间" width="140">
+            <ElTableColumn label="修改时间" width="90">
               <template #default="{ row }">
                 <span
                   class="text-[12.5px]"

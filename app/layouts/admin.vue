@@ -171,6 +171,57 @@ function toggleSidebar(): void {
   }
   collapsed.value = !collapsed.value;
 }
+
+/** 表格单元格通用 tooltip：只对真正被宽度截断的单元格生效 */
+const cellTip = reactive({ visible: false, text: '', x: 0, y: 0, above: false });
+
+function overflowedCell(target: EventTarget | null): HTMLElement | null {
+  if (!(target instanceof HTMLElement)) return null;
+  const cell = target.closest<HTMLElement>('.el-table .cell');
+  if (!cell) return null;
+  const nodes = [cell, ...cell.querySelectorAll<HTMLElement>('*')];
+  return nodes.some((node) => node.clientWidth > 0 && node.scrollWidth > node.clientWidth + 1) ? cell : null;
+}
+
+function positionCellTip(x: number, y: number): void {
+  const maxWidth = Math.min(460, window.innerWidth - 24);
+  cellTip.x = Math.max(12, Math.min(x + 14, window.innerWidth - maxWidth - 12));
+  cellTip.y = y;
+  cellTip.above = y > window.innerHeight * 0.6;
+}
+
+function hideCellTip(): void {
+  cellTip.visible = false;
+}
+
+function onCellMouseOver(event: MouseEvent): void {
+  const cell = overflowedCell(event.target);
+  const text = cell?.innerText.trim() ?? '';
+  if (!cell || !text) {
+    hideCellTip();
+    return;
+  }
+  cellTip.text = text;
+  cellTip.visible = true;
+  positionCellTip(event.clientX, event.clientY);
+}
+
+function onCellMouseMove(event: MouseEvent): void {
+  if (cellTip.visible) positionCellTip(event.clientX, event.clientY);
+}
+
+function onCellMouseOut(event: MouseEvent): void {
+  if (!(event.target instanceof HTMLElement)) return;
+  const cell = event.target.closest<HTMLElement>('.el-table .cell');
+  if (!cell) return;
+  if (event.relatedTarget instanceof Node && cell.contains(event.relatedTarget)) return;
+  hideCellTip();
+}
+
+useEventListener(document, 'mouseover', onCellMouseOver);
+useEventListener(document, 'mousemove', onCellMouseMove);
+useEventListener(document, 'mouseout', onCellMouseOut);
+useEventListener(document, 'scroll', hideCellTip, true);
 </script>
 
 <template>
@@ -407,5 +458,41 @@ function toggleSidebar(): void {
         </main>
       </div>
     </div>
+
+    <Teleport to="body">
+      <div
+        v-if="cellTip.visible"
+        class="admin-cell-tip"
+        :class="{ 'is-above': cellTip.above }"
+        :style="{ left: `${cellTip.x}px`, top: `${cellTip.y}px` }"
+      >
+        {{ cellTip.text }}
+      </div>
+    </Teleport>
   </ElConfigProvider>
 </template>
+
+<style scoped>
+.admin-cell-tip {
+  position: fixed;
+  z-index: 3000;
+  max-width: min(460px, calc(100vw - 24px));
+  max-height: 220px;
+  padding: 8px 10px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #fff;
+  word-break: break-all;
+  white-space: pre-wrap;
+  pointer-events: none;
+  background: rgb(17 24 39 / 94%);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 24%);
+  transform: translateY(18px);
+}
+
+.admin-cell-tip.is-above {
+  transform: translateY(calc(-100% - 12px));
+}
+</style>
