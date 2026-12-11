@@ -37,7 +37,7 @@ function pickSite(input: Partial<SiteSettings>, base: SiteSettings): SiteSetting
     const value = input[field];
     if (typeof value === 'string') next[field] = value;
   }
-  return ok(next);
+  return next;
 }
 
 function pickAuthor(input: Partial<AuthorSettings>, base: AuthorSettings): AuthorSettings {
@@ -52,7 +52,7 @@ function pickAuthor(input: Partial<AuthorSettings>, base: AuthorSettings): Autho
       .slice(0, 12)
       .map((item) => ({ name: item.name, icon: item.icon ?? '', url: item.url }));
   }
-  return ok(next);
+  return next;
 }
 
 export default defineEventHandler(async (event) => {

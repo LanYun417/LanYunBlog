@@ -3,6 +3,8 @@ import { errorMessage } from '~/utils/error';
 import { createCategoryApi, deleteCategoryApi, updateCategoryApi, useAdminCategoriesApi } from '~/api';
 import type { Category, CategoryNode } from '#shared/types/blog';
 
+const { generating: aiGenerating, generate: aiGenerate } = useAiGenerate();
+
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '分类管理' });
 
 const { data, refresh } = await useAdminCategoriesApi();
@@ -29,6 +31,17 @@ const parentOptions = computed(() => {
     ]);
   return walk(data.value?.tree ?? []).filter((item) => item.id !== editingId.value);
 });
+
+/** AI：按分类名生成 slug */
+function aiGenerateSlug(): void {
+  if (!form.name.trim()) {
+    ElMessage.warning('请先填写分类名称');
+    return;
+  }
+  void aiGenerate({ type: 'slug', title: form.name, context: '博客分类的 URL 标识' }, (result) => {
+    form.slug = result;
+  });
+}
 
 function openCreate(parentId: number | null = null): void {
   editingId.value = null;
@@ -182,7 +195,10 @@ async function remove(category: Category): Promise<void> {
           <ElInput v-model="form.name" placeholder="例如：技术" maxlength="60" />
         </ElFormItem>
         <ElFormItem label="slug">
-          <ElInput v-model="form.slug" placeholder="留空则自动生成，如 frontend" />
+          <div class="flex items-center gap-2">
+            <ElInput v-model="form.slug" placeholder="留空则自动生成，如 frontend" class="flex-1" />
+            <ElButton :loading="aiGenerating" :disabled="aiGenerating" @click="aiGenerateSlug">AI 生成</ElButton>
+          </div>
         </ElFormItem>
         <ElFormItem label="父分类">
           <ElSelect v-model="form.parentId" placeholder="不选则为一级分类" clearable class="w-full!">

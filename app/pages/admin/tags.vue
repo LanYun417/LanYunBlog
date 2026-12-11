@@ -3,6 +3,8 @@ import { errorMessage } from '~/utils/error';
 import { createTagApi, deleteTagApi, updateTagApi, useAdminTagsApi } from '~/api';
 import type { Tag } from '#shared/types/blog';
 
+const { generating: aiGenerating, generate: aiGenerate } = useAiGenerate();
+
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '标签管理' });
 
 const { data, refresh } = await useAdminTagsApi();
@@ -15,6 +17,17 @@ const form = reactive({ name: '', slug: '', color: '#2f7cf6' });
 const presets = ['#2f7cf6', '#0ea5e9', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#64748b'];
 
 const total = computed(() => (data.value ?? []).reduce((sum, tag) => sum + tag.articleCount, 0));
+
+/** AI：按标签名生成 slug */
+function aiGenerateSlug(): void {
+  if (!form.name.trim()) {
+    ElMessage.warning('请先填写标签名称');
+    return;
+  }
+  void aiGenerate({ type: 'slug', title: form.name, context: '博客标签的 URL 标识' }, (result) => {
+    form.slug = result;
+  });
+}
 
 function openCreate(): void {
   editingId.value = null;
@@ -131,7 +144,10 @@ async function remove(tag: Tag): Promise<void> {
           <ElInput v-model="form.name" placeholder="例如：Nuxt" maxlength="40" />
         </ElFormItem>
         <ElFormItem label="slug">
-          <ElInput v-model="form.slug" placeholder="留空自动生成" />
+          <div class="flex items-center gap-2">
+            <ElInput v-model="form.slug" placeholder="留空自动生成" class="flex-1" />
+            <ElButton :loading="aiGenerating" :disabled="aiGenerating" @click="aiGenerateSlug">AI 生成</ElButton>
+          </div>
         </ElFormItem>
         <ElFormItem label="颜色">
           <div class="flex flex-wrap items-center gap-2">

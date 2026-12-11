@@ -10,6 +10,8 @@ import {
 } from '~/api';
 import type { Article, Category, Tag } from '#shared/types/blog';
 
+const { generating: aiGenerating, generate: aiGenerate } = useAiGenerate();
+
 const props = defineProps<{ id?: number }>();
 
 const router = useRouter();
@@ -142,6 +144,38 @@ function extractSummary(): void {
   form.summary = text.slice(0, 120);
 }
 
+/** AI：按标题生成 slug */
+function aiGenerateSlug(): void {
+  if (!form.title.trim()) {
+    ElMessage.warning('请先填写文章标题');
+    return;
+  }
+  void aiGenerate({ type: 'slug', title: form.title, context: '文章 URL 标识' }, (result) => {
+    form.slug = result;
+  });
+}
+
+/** AI：按标题与正文生成摘要 */
+function aiGenerateSummary(): void {
+  if (!form.title.trim()) {
+    ElMessage.warning('请先填写文章标题');
+    return;
+  }
+  void aiGenerate(
+    {
+      type: 'summary',
+      title: form.title,
+      content: form.content
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    },
+    (result) => {
+      form.summary = result;
+    },
+  );
+}
+
 function pickCover(): void {
   coverInput.value?.click();
 }
@@ -237,6 +271,7 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
             <span class="text-[12.5px] text-(--el-text-color-placeholder)">slug</span>
             <ElInput v-model="form.slug" placeholder="留空则自动生成，例如 build-blog-with-nuxt" class="flex-1" />
             <ElButton @click="generateSlug">由标题生成</ElButton>
+            <ElButton :loading="aiGenerating" :disabled="aiGenerating" @click="aiGenerateSlug">AI 生成</ElButton>
           </div>
         </div>
 
@@ -338,7 +373,17 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
         <div class="admin-card px-4 py-4">
           <div class="mb-2 flex items-center justify-between">
             <h2 class="text-[13.5px] font-medium text-(--el-text-color-primary)">摘要</h2>
-            <ElButton text class="text-blue-600!" @click="extractSummary">从正文提取</ElButton>
+            <div class="flex items-center gap-2">
+              <ElButton text class="text-blue-600!" @click="extractSummary">从正文提取</ElButton>
+              <ElButton
+                text
+                class="text-blue-600!"
+                :loading="aiGenerating"
+                :disabled="aiGenerating"
+                @click="aiGenerateSummary"
+                >AI 生成</ElButton
+              >
+            </div>
           </div>
           <ElInput
             v-model="form.summary"

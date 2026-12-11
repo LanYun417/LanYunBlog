@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { errorMessage } from '~/utils/error';
-import { updateSiteApi, uploadDirectApi, useSettingsApi } from '~/api';
+import { getAiSettingsApi, updateAiSettingsApi, updateSiteApi, uploadDirectApi, useSettingsApi } from '~/api';
 import type { SiteSettings } from '#shared/types/blog';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '站点设置' });
@@ -55,6 +55,50 @@ async function upload(type: 'logo' | 'favicon' | 'banner', event: Event): Promis
     if (type === 'logo' && logoInput.value) logoInput.value.value = '';
     if (type === 'favicon' && faviconInput.value) faviconInput.value.value = '';
     if (type === 'banner' && bannerInput.value) bannerInput.value.value = '';
+  }
+}
+
+/** AI 助手配置（API Key 保存后只显示是否已配置，不回显明文） */
+const aiForm = reactive({
+  apiKey: '',
+  model: 'Qwen/Qwen2.5-7B-Instruct',
+  baseUrl: 'https://api.siliconflow.cn/v1/chat/completions',
+});
+const aiHasKey = ref(false);
+const aiSaving = ref(false);
+
+onMounted(async () => {
+  try {
+    const config = await getAiSettingsApi();
+    aiForm.model = config.model;
+    aiForm.baseUrl = config.baseUrl;
+    aiHasKey.value = config.hasApiKey;
+  } catch {
+    // 配置读取失败不阻塞设置页其余功能
+  }
+});
+
+async function saveAi(): Promise<void> {
+  aiSaving.value = true;
+  try {
+    const config = await updateAiSettingsApi(aiForm);
+    aiHasKey.value = config.hasApiKey;
+    aiForm.apiKey = '';
+    ElMessage.success('AI 配置已保存');
+  } catch (error: unknown) {
+    ElMessage.error(errorMessage(error) || '保存失败');
+  } finally {
+    aiSaving.value = false;
+  }
+}
+
+async function clearAiKey(): Promise<void> {
+  try {
+    const config = await updateAiSettingsApi({ apiKey: '' });
+    aiHasKey.value = config.hasApiKey;
+    ElMessage.success('已清除 API Key');
+  } catch (error: unknown) {
+    ElMessage.error(errorMessage(error) || '操作失败');
   }
 }
 
@@ -216,6 +260,54 @@ async function save(): Promise<void> {
             <li>关键词与描述：所有页面的 SEO 默认值</li>
             <li>全局样式与脚本：前台每个页面都会注入</li>
           </ul>
+        </div>
+
+        <!-- AI 助手配置 -->
+        <div class="admin-card px-5 py-5">
+          <div class="mb-4 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[13.5px] font-medium text-(--el-text-color-primary)">AI 助手</p>
+              <p class="mt-1 text-[12px] text-(--el-text-color-placeholder)">
+                用于分类/标签/文章的 slug 与文章摘要生成，Key 仅保存在服务端
+              </p>
+            </div>
+            <span
+              class="shrink-0 rounded-full px-2 py-0.5 text-[11px]"
+              :class="
+                aiHasKey
+                  ? 'bg-(--el-color-success-light-9) text-(--el-color-success)'
+                  : 'bg-(--el-fill-color-light) text-(--el-text-color-placeholder)'
+              "
+              >{{ aiHasKey ? '已配置' : '未配置' }}</span
+            >
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">API Key</label>
+              <ElInput
+                v-model="aiForm.apiKey"
+                type="password"
+                show-password
+                size="small"
+                :placeholder="aiHasKey ? '已配置，留空则不修改；输入新值覆盖' : '粘贴 API Key'"
+              />
+            </div>
+            <div>
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">模型名称</label>
+              <ElInput v-model="aiForm.model" size="small" placeholder="例如 Qwen/Qwen2.5-7B-Instruct" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">接口地址</label>
+              <ElInput v-model="aiForm.baseUrl" size="small" placeholder="OpenAI 兼容 chat/completions 地址" />
+              <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">
+                默认硅基流动；兼容 OpenAI 格式的其他服务也可使用
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <ElButton type="primary" size="small" :loading="aiSaving" @click="saveAi">保存 AI 配置</ElButton>
+              <ElButton v-if="aiHasKey" text size="small" class="text-red-500!" @click="clearAiKey">清除 Key</ElButton>
+            </div>
+          </div>
         </div>
       </div>
     </div>
