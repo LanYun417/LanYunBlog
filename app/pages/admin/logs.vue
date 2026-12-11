@@ -2,7 +2,7 @@
 import { clearLogsApi, useGet, useLogStatsApi } from '~/api';
 import { CHART_COLORS, GRID_STYLE, axisStyle, readChartTheme, tooltipStyle } from '~/utils/chart';
 
-definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '日志管理', group: '系统' });
+definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '日志管理', group: '数据与日志' });
 
 type LogTab = 'request' | 'login' | 'operation';
 

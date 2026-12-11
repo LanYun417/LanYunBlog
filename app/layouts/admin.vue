@@ -24,10 +24,15 @@ watch(isMobile, (mobile) => {
 
 const menus = [
   {
-    title: '概览',
+    // 单页分组会渲染成独立菜单项，不显示父级，也不会出现子菜单
+    title: '首页',
+    items: [{ path: '/admin', title: '首页', icon: 'i-lucide-home' }],
+  },
+  {
+    title: '数据与日志',
     items: [
-      { path: '/admin', title: '首页', icon: 'i-lucide-home' },
       { path: '/admin/analytics', title: '热门分析', icon: 'i-lucide-trending-up' },
+      { path: '/admin/logs', title: '日志管理', icon: 'i-lucide-scroll-text' },
     ],
   },
   {
@@ -44,10 +49,6 @@ const menus = [
       { path: '/admin/albums', title: '照片管理', icon: 'i-lucide-images' },
       { path: '/admin/files', title: '文件管理', icon: 'i-lucide-folder-open' },
     ],
-  },
-  {
-    title: '系统',
-    items: [{ path: '/admin/logs', title: '日志管理', icon: 'i-lucide-scroll-text' }],
   },
   {
     title: '站点',

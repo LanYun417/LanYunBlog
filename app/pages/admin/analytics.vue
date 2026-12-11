@@ -2,7 +2,7 @@
 import { useAnalyticsApi } from '~/api';
 import { CHART_COLORS, GRID_STYLE, axisStyle, readChartTheme, tooltipStyle } from '~/utils/chart';
 
-definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '热门分析' });
+definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '热门分析', group: '数据与日志' });
 
 const { data, refresh } = await useAnalyticsApi();
 const { isDark } = useTheme();
