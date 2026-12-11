@@ -1,39 +1,149 @@
-# lyblog
+<p align="center">
+  <img src="./public/logo.svg" alt="lyblog logo" width="56" height="56" />
+</p>
 
-一个自包含的个人博客系统：客户端 + 管理后台 + SQLite + 本地文件存储。
-不需要外部数据库、不需要对象存储，整个站点就是一个进程加一个数据目录。
+<h1 align="center">lyblog · 蓝云博客</h1>
+
+<p align="center">
+  一个基于 <b>Nuxt 4 + SQLite</b> 的全栈个人博客：前台展示、内容管理、文件存储、阅读分析与运维日志都在同一个进程里。
+</p>
+
+<p align="center">
+  <img alt="Nuxt" src="https://img.shields.io/badge/Nuxt-4.7.1-00DC82" />
+  <img alt="Vue" src="https://img.shields.io/badge/Vue-3.5-42b883" />
+  <img alt="Node" src="https://img.shields.io/badge/Node-%3E%3D24-339933" />
+  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-node%3Asqlite-003B57" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-6.0-3178C6" />
+  <img alt="License" src="https://img.shields.io/badge/License-MIT-409EFF" />
+</p>
+
+---
+
+## 项目简介
+
+lyblog 是一个**自包含**的个人博客系统：不需要外部数据库，不需要对象存储，不需要单独部署后端。一个 Node 进程、一个 `data/` 目录，就是全部运行环境。
+
+它适合这样的场景：
+
+- 想拥有一个完全属于自己的写作空间，而不是被平台规则推着走；
+- 希望前台足够好看、后台足够顺手，但不想维护一套复杂的内容平台；
+- 数据量以千、万计，SQLite 足够快，备份就是复制一个目录；
+- 想看清楚「哪些文章真的被读完」，而不只是看到一个虚高的浏览量。
+
+前台使用 **Nuxt UI 4 + Tailwind CSS**，后台使用 **Element Plus**；两端共享同一套 Nuxt 工程、同一套类型和同一份构建产物。
+
+## 效果预览
+
+> 截图来自本仓库自带的演示数据，运行 `node scripts/seed-demo.mjs` 即可复现。
+> 图片较多，可点击查看原图。
+
+| 首页 · Hero                                                                         | 首页 · 全部文章                                                                                     |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [![首页](./docs/screenshots/01-home-hero.png)](./docs/screenshots/01-home-hero.png) | [![首页文章列表](./docs/screenshots/02-home-articles.png)](./docs/screenshots/02-home-articles.png) |
+
+| 文章详情                                                                                          | 分类与标签                                                                                  |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| [![文章详情](./docs/screenshots/03-article-detail.png)](./docs/screenshots/03-article-detail.png) | [![分类与标签](./docs/screenshots/04-categories.png)](./docs/screenshots/04-categories.png) |
+
+| 相册                                                                          | 关于                                                                        |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [![相册](./docs/screenshots/05-albums.png)](./docs/screenshots/05-albums.png) | [![关于](./docs/screenshots/06-about.png)](./docs/screenshots/06-about.png) |
+
+| 后台首页                                                                                            | 热门分析                                                                                            |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [![后台首页](./docs/screenshots/07-admin-dashboard.png)](./docs/screenshots/07-admin-dashboard.png) | [![热门分析](./docs/screenshots/08-admin-analytics.png)](./docs/screenshots/08-admin-analytics.png) |
+
+| 文章管理                                                                                          | 日志管理                                                                                  |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [![文章管理](./docs/screenshots/09-admin-articles.png)](./docs/screenshots/09-admin-articles.png) | [![日志管理](./docs/screenshots/10-admin-logs.png)](./docs/screenshots/10-admin-logs.png) |
+
+## 功能特性
+
+### 前台
+
+- **首页**：全屏 Hero（头像、昵称、个签、统计、社交入口）+ 作者卡 + 搜索 + 热门文章 + 全部文章两列卡片；
+- **文章列表**：首页即全部文章，支持关键词搜索与分页，默认每页 20 条；
+- **文章详情**：封面头图、正文排版、自动目录、上一篇 / 下一篇、阅读进度环；
+- **分类与标签**：单表多级分类、标签聚合与文章筛选；
+- **相册**：瀑布流照片墙，支持灯箱预览与左右切换；
+- **友链 / 关于**：友链卡片、作者信息、技术栈、联系方式；
+- **联系方式复制**：邮箱、微信点击复制，GitHub / 微博 / X 外链跳转；
+- **SEO**：按页面生成标题、描述、OG、JSON-LD、`sitemap.xml`、`rss.xml`、`robots.txt`；
+- **暗色模式**：跟随系统或手动切换，前后台各自适配。
+
+### 后台
+
+- **密码访问**：单一管理员密码 + HMAC 签名 Cookie，没有用户表与角色表；
+- **仪表盘**：文章 / 访问 / 分类 / 媒体统计、产出趋势、阅读排行、最近更新；
+- **热门分析**：独立页面，展示阅读会话、独立 IP、平均进度、完读率、时长、进度分布、7 日趋势、TOP 10 与分类占比；
+- **文章管理**：Nuxt UI Editor 富文本（全屏、斜杠命令、拖拽手柄、本地图片上传）、封面 / 摘要 / 分类 / 多标签 / 置顶 / 草稿与发布；
+- **分类管理**：单表多级分类，树形表格 + 子级快捷添加；
+- **标签管理**：颜色标记、文章数统计；
+- **友链管理**：显示开关、排序、头像上传；
+- **相册管理**：多图上传、设为封面、改名与排序；
+- **文件管理**：分片上传、内容哈希去重、复制链接、类型白名单；
+- **日志管理**：请求 / 登录 / 操作三类日志、状态码与操作类型分布、IP 归属地地图、热门路径；
+- **站点设置**：站点名 / 标题 / Logo / favicon / 关键词 / 描述 / 页脚 / 备案 / 上线日期 / 全局 CSS 与 JS；
+- **表格 tooltip**：所有后台表格中因宽度被截断的内容，鼠标移入即可查看完整文本。
+
+### 阅读行为分析
+
+这不是简单的 `views + 1`。每篇文章的阅读行为按「文章 + 访问会话」收敛为一条记录：
+
+- 记录**最大阅读进度**（0–100%）与**累计活跃时长**；
+- 只统计标签页可见时的时长，切到后台不计时；
+- 滚动进度节流，每 5 秒上报一次；
+- 页面隐藏 / 离开时用 `pagehide + sendBeacon` 补报，不依赖不可靠的 `beforeunload` 异步请求；
+- 服务端 `UPSERT`，重复上报天然幂等，不会把表撑爆；
+- 后台按「读者数 + 平均进度 + 阅读时长」计算综合热度，而不是只看浏览量。
 
 ## 技术栈
 
-| 层        | 选型                                                               |
-| --------- | ------------------------------------------------------------------ |
-| 框架      | Nuxt 4（Vue 3.5 / Nitro / Vite 8）                                 |
-| 客户端 UI | Nuxt UI 4（蓝白主题，`app/app.config.ts` 统一调色）                |
-| 后台 UI   | Element Plus（复刻 saf-web 的侧栏 + 面包屑 + 标签页 + 表格页结构） |
-| 数据库    | SQLite，使用 Node 24 内置 `node:sqlite`，无需原生编译              |
-| 富文本    | Nuxt UI Editor（Tiptap 3 内核，含工具栏 / 斜杠命令 / 拖拽手柄）    |
-| 存储      | 本地磁盘 `data/uploads`，按年月分目录                              |
-| 鉴权      | 单一访问密码 + HMAC 签名 Cookie（无用户表）                        |
+| 分层    | 选型                                                         |
+| ------- | ------------------------------------------------------------ |
+| 框架    | Nuxt `4.7`（Vue `3.5` / Nitro / Vite `8`）                   |
+| 前台 UI | Nuxt UI `4`、Tailwind CSS `4`、Lucide 图标                   |
+| 后台 UI | Element Plus `2.14`、ECharts `6`                             |
+| 数据库  | SQLite，使用 Node 内置 `node:sqlite`，无需原生编译           |
+| 富文本  | Nuxt UI Editor（Tiptap 3 内核）                              |
+| 文件    | 本地磁盘 `data/uploads`，按年月分目录；`sharp` 处理图片      |
+| 鉴权    | 单一访问密码 + HMAC 签名 Cookie                              |
+| 动效    | GSAP、CSS 动画                                               |
+| 工程化  | TypeScript、ESLint、Prettier、Husky、lint-staged、commitlint |
 
 ## 快速开始
 
+### 环境要求
+
+- **Node.js** `>= 24`（使用内置 `node:sqlite`）
+- **pnpm** `12+`
+
+### 安装与启动
+
 ```bash
-# 1. 安装依赖（Node >= 24，pnpm）
+# 1. 安装依赖
 pnpm install
 
-# 2. 准备环境变量（首次）
+# 2. 准备环境变量
 cp .env.example .env
-#    修改 NUXT_ADMIN_PASSWORD 与 NUXT_SESSION_SECRET
+#    至少修改 NUXT_ADMIN_PASSWORD 与 NUXT_SESSION_SECRET
 
-# 3. 启动
+# 3. 启动开发服务器
 pnpm dev
 ```
 
-- 客户端：<http://localhost:3000>
+- 前台：<http://localhost:3000>
 - 后台：<http://localhost:3000/admin/login>
 
-首次启动会自动创建 `data/lyblog.db` 并写入演示数据（4 篇文章、5 个分类、4 个标签、2 个相册等）。
-默认密码是 `admin123`，**上线前必须通过环境变量改掉**。
+首次启动会自动创建 `data/lyblog.db` 并写入基础演示数据。默认后台密码是 `admin123`，**上线前必须通过环境变量改掉**。
+
+### 可选：补充演示数据
+
+```bash
+node scripts/seed-demo.mjs
+```
+
+脚本会补齐 12 篇演示文章、3 个分类、7 个标签、2 个相册与 100+ 条阅读行为，可重复执行，不会删除你已有的文章。
 
 ## 环境变量
 
@@ -44,50 +154,63 @@ pnpm dev
 | `NUXT_DATA_DIR`        | 数据库与上传目录              | `./data`                           |
 | `NUXT_PUBLIC_SITE_URL` | 对外访问地址（SEO / sitemap） | `http://localhost:3000`            |
 
+## 常用脚本
+
+```bash
+pnpm dev            # 开发
+pnpm build          # 生产构建
+pnpm preview        # 预览构建产物
+pnpm lint           # ESLint
+pnpm format         # Prettier
+node scripts/seed-demo.mjs   # 补充演示数据
+```
+
 ## 目录结构
 
+```text
+lyblog/
+├─ app/                          # Nuxt 4 应用源码（srcDir）
+│  ├─ pages/                     # 前台页面 + /admin 后台页面
+│  ├─ components/                # 通用组件与后台组件
+│  ├─ composables/               # 站点数据、阅读行为采集、后台标签页等
+│  ├─ layouts/                   # default / admin 两套布局
+│  ├─ api/                       # 前端请求封装
+│  ├─ utils/                     # 图表主题、运行时间格式化等
+│  └─ assets/css/main.css        # 主题令牌、正文排版、Element Plus 边界修正
+├─ server/
+│  ├─ api/auth/                  # 登录 / 登出 / 会话
+│  ├─ api/public/                # 公开只读接口 + 阅读行为上报
+│  ├─ api/admin/                 # 后台增删改查、上传、设置、分析
+│  ├─ routes/uploads/            # 上传文件读取（带路径越界校验）
+│  ├─ routes/sitemap.xml         # SEO 资源
+│  └─ utils/                     # SQLite、鉴权、上传、内容查询、行为聚合
+├─ shared/types/                 # 前后端共用类型
+├─ scripts/seed-demo.mjs         # 演示数据脚本
+├─ docs/screenshots/             # README 效果图
+├─ data/                         # 运行期数据（已 gitignore）
+└─ nuxt.config.ts
 ```
-app/
-├── components/          客户端组件（SiteHeader、ArticleCard、SidebarPanel…）
-├── components/admin/    后台组件（富文本编辑器、文章表单）
-├── composables/         站点数据、后台标签页等组合式逻辑
-├── layouts/default.vue  客户端布局（导航 + 页脚 + 全局样式/脚本注入）
-├── layouts/admin.vue    后台布局（Element Plus）
-├── pages/               客户端页面与 /admin 后台页面
-├── middleware/          admin-auth（后台路由守卫）
-└── assets/css/main.css  主题令牌、正文排版、Element Plus 边界修正
-server/
-├── api/auth/            登录、登出、会话
-├── api/public/          公开只读接口
-├── api/admin/           后台增删改查、上传、设置
-├── routes/uploads/      上传文件读取（带路径越界校验）
-└── utils/               SQLite、鉴权、上传、内容查询、校验工具
-shared/types/            前后端共用类型
-docs/standards.md        开发规范
-data/                    运行期数据（已 gitignore）
+
+### 数据表
+
+`categories`、`articles`、`tags`、`article_tags`、`links`、`albums`、`photos`、`files`、`settings`、`request_logs`、`login_logs`、`operation_logs`、`article_behaviors`。
+
+其中 `article_behaviors` 是阅读分析的核心：
+
+```sql
+CREATE TABLE article_behaviors (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  article_id INTEGER NOT NULL,
+  session_id TEXT NOT NULL,
+  ip TEXT NOT NULL DEFAULT '',
+  ua TEXT NOT NULL DEFAULT '',
+  progress INTEGER NOT NULL DEFAULT 0,
+  duration INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (article_id, session_id)
+);
 ```
-
-## 功能
-
-**客户端**
-
-- 首页全屏 hero（头像 / 昵称 / 个签 / 统计 / 社交图标）+ 文章列表 + 侧栏
-- 文章列表、搜索、分页；分类页（支持多级）、标签页
-- 文章详情：封面遮罩头图、正文排版、自动目录、上一篇/下一篇
-- 友链、相册（含灯箱）、关于页
-- 站点级 SEO（标题/描述/关键词/OG）、自定义 favicon 与 Logo
-
-**后台**（密码访问，无用户模块）
-
-- 仪表盘：文章/访问统计、产出趋势、阅读排行、最近更新
-- 文章管理：Nuxt UI Editor 富文本（全屏、斜杠命令、拖拽手柄、本地图片上传）、封面/摘要/分类/多标签/置顶/草稿与发布
-- 分类管理：单表多级分类（`parent_id`），树形表格 + 子级快捷添加
-- 标签管理：颜色标记
-- 友链管理：显示开关、排序、头像上传
-- 相册管理：多图上传、设为封面、改名与排序
-- 文件管理：上传、复制链接、删除（类型白名单 + 20MB 上限）
-- 关于我：昵称、头像、个签、联系方式、社交图标
-- 站点设置：站点名/标题/Logo/favicon/关键词/描述/页脚/备案/上线日期/全局 CSS 与 JS
 
 ## 数据与备份
 
@@ -102,25 +225,25 @@ cp -r data backup-$(date +%F)
 
 ```bash
 pnpm build
+
 NUXT_ADMIN_PASSWORD='strong-password' \
 NUXT_SESSION_SECRET='random-long-string' \
 NUXT_PUBLIC_SITE_URL='https://your-domain.com' \
 PORT=3000 node .output/server/index.mjs
 ```
 
-- `data/` 需挂载为持久卷。
-- 反向代理需放行 `/uploads/**` 与 `/api/**`。
+- `data/` 需挂载为持久卷；
+- 反向代理需放行 `/uploads/**` 与 `/api/**`；
+- 建议在反向代理层开启 HTTPS 与 gzip / brotli。
 
-## 设计说明与取舍
+## 设计取舍
 
-- **密码而不是用户系统**：一个人写博客，权限模型只需要“知道密码就能进”。服务端每个写接口都做签名校验，前端守卫只负责体验。
-- **SQLite 而不是 Postgres**：数据量以千计，单文件便于迁移与备份；用 Node 内置驱动，避免 Windows 上的原生模块编译。
-- **客户端 Nuxt UI / 后台 Element Plus**：前台需要统一视觉与 Tailwind 4 令牌；后台需要成熟表格、表单、弹层，两套各取所长，边界写在开发规范里。
+- **密码而不是用户系统**：一个人写博客，权限模型只需要「知道密码就能进」。服务端每个写接口都做签名校验，前端守卫只负责体验。
+- **SQLite 而不是 Postgres**：数据量以千、万计，单文件便于迁移与备份；用 Node 内置驱动，避免 Windows 上的原生模块编译。
+- **客户端 Nuxt UI / 后台 Element Plus**：前台需要统一视觉与 Tailwind 令牌；后台需要成熟表格、表单、弹层，两套各取所长。
+- **阅读行为按会话收敛**：比「每 5 秒插一条」更省空间，也让完读率、平均时长这些指标不会被刷新和重复上报污染。
 - **正文存 HTML**：编辑器产出 HTML，前台直接渲染。写入方只有管理员，不做额外富文本清洗；如需开放投稿应补充 sanitize。
 
-## 已知限制
+## License
 
-- 无多用户、无评论、无 RSS（可按需追加）。
-- 搜索为 `LIKE` 匹配标题与摘要，适合中小规模内容。
-- 尚未接入 vue-tsc 类型检查（ESLint 与提交钩子已接入）。
-- TypeScript 锁定 6.0.3（typescript-eslint 尚不支持 TS 7）。
+[MIT](./LICENSE) © 2026 LanYun
