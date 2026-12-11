@@ -94,6 +94,7 @@ function move(step: number): void {
 
       <UModal
         v-model:open="lightboxOpen"
+        dismissible
         :ui="{ content: 'bg-transparent ring-0 shadow-none', overlay: 'bg-black/80' }"
       >
         <template #content>
