@@ -95,12 +95,18 @@ function clearSearch(): void {
       关键词「{{ activeQ }}」的结果：{{ total }} 篇
     </div>
 
-    <div v-if="pending && !items.length" class="space-y-4">
-      <USkeleton v-for="index in 3" :key="index" class="h-40 w-full rounded-2xl" />
+    <div v-if="pending && !items.length" class="grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+      <USkeleton v-for="index in 4" :key="index" class="h-80 w-full rounded-2xl" />
     </div>
 
-    <div v-else-if="items.length" class="space-y-4">
-      <div v-for="(article, index) in items" :key="article.id" data-reveal :data-reveal-delay="(index % 6) * 0.05">
+    <div v-else-if="items.length" class="grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+      <div
+        v-for="(article, index) in items"
+        :key="article.id"
+        data-reveal
+        :data-reveal-delay="(index % 6) * 0.05"
+        class="h-full"
+      >
         <ArticleCard :article="article" />
       </div>
     </div>
@@ -113,7 +119,7 @@ function clearSearch(): void {
       class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-(--ly-card-bg)"
     >
       <template #actions>
-        <UButton v-if="activeQ" to="/articles" label="查看全部文章" variant="soft" />
+        <UButton v-if="activeQ" to="/" label="查看全部文章" variant="soft" />
       </template>
     </UEmpty>
 

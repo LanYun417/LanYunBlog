@@ -96,6 +96,10 @@ interface LogStats {
   locations: Array<{ location: string; count: number }>;
 
   statuses: Array<{ status: number; count: number }>;
+
+  actionSummary: Array<{ action: string; count: number }>;
+
+  averageDuration: number;
 }
 
 const { isDark } = useTheme();
@@ -125,8 +129,6 @@ const requestItems = ref<RequestItem[]>([]);
 const loginItems = ref<LoginItem[]>([]);
 
 const operationItems = ref<OperationItem[]>([]);
-
-const statusSummary = ref<Array<{ status: number; count: number }>>([]);
 
 const actionSummary = ref<Array<{ action: string; count: number }>>([]);
 
@@ -191,15 +193,17 @@ watchEffect(() => {
 
   total.value = payload.total;
 
-  statusSummary.value = payload.statusSummary ?? [];
-
-  actionSummary.value = payload.actionSummary ?? [];
-
-  averageDuration.value = payload.averageDuration ?? 0;
-
   if (activeTab.value === 'request') requestItems.value = payload.items as RequestItem[];
   else if (activeTab.value === 'login') loginItems.value = payload.items as LoginItem[];
   else operationItems.value = payload.items as OperationItem[];
+});
+
+/** 概览图表只依赖 stats，不跟随 tab 的列表接口，避免切 tab 后图表变空 */
+watchEffect(() => {
+  const stats = statsLoading.data.value;
+  if (!stats) return;
+  actionSummary.value = stats.actionSummary ?? [];
+  averageDuration.value = stats.averageDuration ?? 0;
 });
 
 watch(activeTab, () => {
@@ -1037,65 +1041,76 @@ const locationOption = computed(() => {
 
 const mapViewKey = computed<string>(() => (mapLevel.value === 'city' ? `city-${activeProvince.value}` : 'nation'));
 
-/** 操作类型分布 */
-
-const actionOption = computed(() => {
-  const rows = actionSummary.value;
+/** 横向条形分布：比无标签环形图更易读，长操作名也不会挤在一起 */
+function distributionOption(
+  rows: Array<{ name: string; value: number }>,
+  colorFor: (name: string) => string,
+  emptyText: string,
+) {
+  const theme = chartTheme.value;
+  const data = rows.slice(0, 10).reverse();
 
   return {
-    color: CHART_COLORS,
+    grid: { left: 8, right: 52, top: 8, bottom: 8, containLabel: true },
 
-    tooltip: { trigger: 'item', ...tooltipStyle(chartTheme.value) },
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, ...tooltipStyle(theme) },
+
+    xAxis: { type: 'value', show: false },
+
+    yAxis: {
+      type: 'category',
+      data: data.map((item) => item.name),
+      ...axisStyle(theme, false),
+      axisLabel: { color: theme.textSecondary, fontSize: 11, width: 92, overflow: 'truncate' },
+    },
 
     series: [
       {
-        name: '操作类型',
-
-        type: 'pie',
-
-        radius: '62%',
-
-        center: ['50%', '50%'],
-
-        itemStyle: { borderRadius: 4, borderColor: chartTheme.value.bg, borderWidth: 2 },
-
-        label: { show: false },
-
-        data: rows.map((row) => ({ name: row.action, value: row.count })),
+        type: 'bar',
+        barWidth: 14,
+        showBackground: true,
+        backgroundStyle: { color: theme.splitLine, borderRadius: [0, 6, 6, 0] },
+        data: data.map((item) => ({
+          value: item.value,
+          itemStyle: { color: colorFor(item.name), borderRadius: [0, 6, 6, 0] },
+        })),
+        label: { show: true, position: 'right', color: theme.textSecondary, fontSize: 11 },
+        emphasis: { itemStyle: { opacity: 0.85 } },
       },
     ],
+
+    graphic: data.length
+      ? []
+      : [
+          {
+            type: 'text',
+            left: 'center',
+            top: 'middle',
+            style: { text: emptyText, fill: theme.textSecondary, fontSize: 12 },
+          },
+        ],
   };
-});
+}
 
-/** 状态码分布：只展示 4xx / 5xx，正常请求太多反而淹没重点 */
+/** 操作类型分布：数据来自 stats，切任何 tab 都不会变空 */
+const actionOption = computed(() =>
+  distributionOption(
+    actionSummary.value.map((row) => ({ name: row.action, value: row.count })),
+    () => '#409eff',
+    '暂无操作日志',
+  ),
+);
 
-const errorOption = computed(() => {
-  const rows = (statsLoading.data.value?.statuses ?? []).filter((row) => row.status >= 400);
-
-  return {
-    color: ['#f59e0b', '#f5222d'],
-
-    tooltip: { trigger: 'item', ...tooltipStyle(chartTheme.value) },
-
-    series: [
-      {
-        name: '异常状态码',
-
-        type: 'pie',
-
-        radius: '62%',
-
-        center: ['50%', '50%'],
-
-        itemStyle: { borderRadius: 4, borderColor: chartTheme.value.bg, borderWidth: 2 },
-
-        label: { show: false },
-
-        data: rows.map((row) => ({ name: String(row.status), value: row.count })),
-      },
-    ],
-  };
-});
+/** 状态码分布：4xx 橙、5xx 红，正常请求太多反而淹没重点 */
+const errorOption = computed(() =>
+  distributionOption(
+    (statsLoading.data.value?.statuses ?? [])
+      .filter((row) => row.status >= 400)
+      .map((row) => ({ name: String(row.status), value: row.count })),
+    (name) => (Number(name) >= 500 ? '#f5222d' : '#f59e0b'),
+    '暂无异常请求',
+  ),
+);
 </script>
 
 <template>

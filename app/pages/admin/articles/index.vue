@@ -208,7 +208,7 @@ watch([status, categoryId], () => search());
 
             <ElTableColumn label="操作" width="200" :fixed="width >= 1024 ? 'right' : false">
               <template #default="{ row }">
-                <div class="flex items-center gap-1">
+                <div class="op-actions flex items-center gap-0.5">
                   <ElButton
                     text
                     size="small"
@@ -216,7 +216,7 @@ watch([status, categoryId], () => search());
                     class="text-(--el-color-primary)!"
                     @click="router.push(`/admin/articles/${row.id}/edit`)"
                   >
-                    <ElIcon class="mr-0.5"><UIcon name="i-lucide-pencil" class="h-3.5 w-3.5" /></ElIcon>
+                    <ElIcon><UIcon name="i-lucide-pencil" class="h-3.5 w-3.5" /></ElIcon>
                     编辑
                   </ElButton>
                   <ElButton
@@ -226,11 +226,11 @@ watch([status, categoryId], () => search());
                     class="text-(--el-text-color-secondary)!"
                     @click="navigateTo(`/articles/${row.slug}`, { open: { target: '_blank' } })"
                   >
-                    <ElIcon class="mr-0.5"><UIcon name="i-lucide-external-link" class="h-3.5 w-3.5" /></ElIcon>
+                    <ElIcon><UIcon name="i-lucide-external-link" class="h-3.5 w-3.5" /></ElIcon>
                     查看
                   </ElButton>
                   <ElButton text size="small" title="删除" class="text-(--el-color-danger)!" @click="remove(row)">
-                    <ElIcon class="mr-0.5"><UIcon name="i-lucide-trash-2" class="h-3.5 w-3.5" /></ElIcon>
+                    <ElIcon><UIcon name="i-lucide-trash-2" class="h-3.5 w-3.5" /></ElIcon>
                     删除
                   </ElButton>
                 </div>
@@ -270,5 +270,10 @@ watch([status, categoryId], () => search());
 .cover-preview :deep(.el-image__inner) {
   display: block;
   height: auto;
+}
+
+/* 操作列 200px 要塞下三个图标+文字按钮：收紧按钮内边距，避免最后一个按钮的文字被表格右边界裁掉 */
+.op-actions :deep(.el-button.el-button--small.is-text) {
+  padding-inline: 4px;
 }
 </style>

@@ -15,6 +15,9 @@ if (error.value) {
 
 const article = computed(() => data.value?.article);
 
+/** 阅读进度与活跃时长上报，会话内幂等，不影响正文渲染 */
+useReadingBehavior(() => article.value?.slug ?? slug.value);
+
 /**
 
  * 从正文 HTML 里抽出 h2/h3 生成目录，同时补上锚点 id。
@@ -85,7 +88,7 @@ usePageSeo({
       breadcrumbJsonLd(abs, [
         { name: '首页', path: '/' },
 
-        { name: '文章', path: '/articles' },
+        { name: '文章', path: '/' },
 
         ...(current.categoryName ? [{ name: current.categoryName, path: `/categories/${current.categorySlug}` }] : []),
 
@@ -282,7 +285,7 @@ const metrics = computed(() => [
               {
                 label: article.categoryName || '文章',
 
-                to: article.categorySlug ? `/categories/${article.categorySlug}` : '/articles',
+                to: article.categorySlug ? `/categories/${article.categorySlug}` : '/',
               },
 
               { label: article.title },

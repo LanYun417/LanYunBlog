@@ -2,7 +2,6 @@
 const { data } = await useSiteContext();
 
 const site = computed(() => data.value?.site);
-const author = computed(() => data.value?.author);
 
 /**
  * 站点级注入：后台可配置全局样式与脚本。
@@ -31,7 +30,7 @@ useHead(head);
     <main class="flex-1">
       <slot />
     </main>
-    <SiteFooter :site="site" :author="author" :stats="data?.stats" />
+    <SiteFooter :site="site" :stats="data?.stats" />
     <ScrollButtons />
   </div>
 </template>

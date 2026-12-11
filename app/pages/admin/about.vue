@@ -12,6 +12,7 @@ const form = reactive<AuthorSettings>({
   avatar: '',
   bio: '',
   email: '',
+  wechat: '',
   github: '',
   twitter: '',
   weibo: '',
@@ -128,6 +129,9 @@ async function save(): Promise<void> {
           <ElForm label-width="80px">
             <ElFormItem label="邮箱">
               <ElInput v-model="form.email" placeholder="hi@example.com" maxlength="120" />
+            </ElFormItem>
+            <ElFormItem label="微信">
+              <ElInput v-model="form.wechat" placeholder="微信号，前台点击可复制" maxlength="60" />
             </ElFormItem>
             <ElFormItem label="GitHub">
               <ElInput v-model="form.github" placeholder="https://github.com/用户名" maxlength="300" />

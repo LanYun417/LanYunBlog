@@ -130,6 +130,7 @@ export interface AuthorSettings {
   avatar: string;
   bio: string;
   email: string;
+  wechat: string;
   github: string;
   twitter: string;
   weibo: string;

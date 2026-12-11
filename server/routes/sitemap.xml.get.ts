@@ -39,7 +39,6 @@ export default defineEventHandler((event) => {
 
   const entries: SitemapEntry[] = [
     { loc: '/', changefreq: 'daily', priority: 1.0 },
-    { loc: '/articles', changefreq: 'daily', priority: 0.9 },
     { loc: '/categories', changefreq: 'weekly', priority: 0.6 },
     { loc: '/tags', changefreq: 'weekly', priority: 0.6 },
     { loc: '/albums', changefreq: 'weekly', priority: 0.6 },

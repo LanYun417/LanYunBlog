@@ -35,6 +35,7 @@ const DEFAULT_AUTHOR: AuthorSettings = {
   avatar: '',
   bio: '',
   email: '',
+  wechat: '',
   github: '',
   twitter: '',
   weibo: '',

@@ -131,6 +131,8 @@ export default defineNuxtConfig({
      * /tags 做 301 保留外部旧链接与已收录 URL；/tags/xxx 详情页不受影响。
      */
     '/tags': { redirect: { to: '/categories', statusCode: 301 } },
+    // 独立的 /articles 列表页已合并进首页，旧链接保留 301 跳转
+    '/articles': { redirect: { to: '/', statusCode: 301 } },
     '/admin/**': {
       ssr: false,
       robots: 'noindex, nofollow',

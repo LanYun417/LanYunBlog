@@ -136,7 +136,7 @@ export function websiteJsonLd(abs: (path?: string) => string, site: SiteSettings
       inLanguage: 'zh-CN',
       potentialAction: {
         '@type': 'SearchAction',
-        target: { '@type': 'EntryPoint', urlTemplate: `${abs('/articles')}?q={search_term_string}` },
+        target: { '@type': 'EntryPoint', urlTemplate: `${abs('/')}?q={search_term_string}` },
         'query-input': 'required name=search_term_string',
       },
     },

@@ -6,35 +6,51 @@ const stats = computed(() => data.value?.stats);
 
 const socials = computed(() => author.value?.socials?.filter((item) => item.url) ?? []);
 
-/** 联系方式：邮箱与常见社交账号统一成一张清单 */
-const contacts = computed(() =>
+interface Contact {
+  label: string;
+  value: string;
+  href?: string;
+  icon: string;
+  copy?: boolean;
+}
+
+/** 联系方式：邮箱与微信点击复制，社交账号跳转外链 */
+const contacts = computed<Contact[]>(() =>
   [
-    {
-      label: '邮箱',
-      value: author.value?.email,
-      href: author.value?.email ? `mailto:${author.value.email}` : '',
-      icon: 'i-lucide-mail',
-    },
-    {
-      label: 'GitHub',
-      value: author.value?.github,
-      href: author.value?.github,
-      icon: 'i-lucide-github',
-    },
+    { label: '邮箱', value: author.value?.email ?? '', icon: 'i-lucide-mail', copy: true },
+    { label: '微信', value: author.value?.wechat ?? '', icon: 'i-lucide-message-square', copy: true },
+    { label: 'GitHub', value: author.value?.github ?? '', href: author.value?.github ?? '', icon: 'i-lucide-github' },
     {
       label: '微博',
-      value: author.value?.weibo,
-      href: author.value?.weibo,
+      value: author.value?.weibo ?? '',
+      href: author.value?.weibo ?? '',
       icon: 'i-lucide-message-circle',
     },
-    {
-      label: 'X',
-      value: author.value?.twitter,
-      href: author.value?.twitter,
-      icon: 'i-lucide-at-sign',
-    },
+    { label: 'X', value: author.value?.twitter ?? '', href: author.value?.twitter ?? '', icon: 'i-lucide-at-sign' },
   ].filter((item) => item.value),
 );
+
+const copied = ref('');
+
+async function copyContact(item: Contact): Promise<void> {
+  if (!item.copy || !item.value) return;
+  try {
+    await navigator.clipboard.writeText(item.value);
+  } catch {
+    const input = document.createElement('textarea');
+    input.value = item.value;
+    input.style.position = 'fixed';
+    input.style.opacity = '0';
+    document.body.appendChild(input);
+    input.select();
+    document.execCommand('copy');
+    input.remove();
+  }
+  copied.value = item.label;
+  window.setTimeout(() => {
+    if (copied.value === item.label) copied.value = '';
+  }, 1600);
+}
 
 /** 技术栈：与本站实际使用的技术保持一致 */
 const techStack = [
@@ -203,11 +219,14 @@ usePageSeo({
 
           <ul class="mt-4 space-y-2.5">
             <li v-for="item in contacts" :key="item.label">
-              <a
-                :href="item.href"
-                target="_blank"
-                rel="noopener"
-                class="group flex items-center gap-3 rounded-xl border border-black/5 px-3.5 py-3 transition-all duration-200 hover:border-primary/30 hover:bg-primary/5 dark:border-white/10 dark:hover:bg-white/5"
+              <component
+                :is="item.copy ? 'button' : 'a'"
+                :href="item.copy ? undefined : item.href"
+                :type="item.copy ? 'button' : undefined"
+                :target="item.copy ? undefined : '_blank'"
+                :rel="item.copy ? undefined : 'noopener'"
+                class="group flex w-full items-center gap-3 rounded-xl border border-black/5 px-3.5 py-3 text-left transition-all duration-200 hover:border-primary/30 hover:bg-primary/5 dark:border-white/10 dark:hover:bg-white/5"
+                @click="item.copy ? copyContact(item) : undefined"
               >
                 <span
                   class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-elevated text-muted transition-colors duration-200 group-hover:bg-primary group-hover:text-white"
@@ -215,14 +234,20 @@ usePageSeo({
                   <UIcon :name="item.icon" class="h-4 w-4" />
                 </span>
                 <span class="min-w-0 flex-1">
-                  <span class="block text-[12px] text-dimmed">{{ item.label }}</span>
+                  <span class="block text-[12px] text-dimmed">
+                    {{ item.label }}
+                    <span v-if="copied === item.label" class="ml-2 text-primary">已复制</span>
+                  </span>
                   <span class="block truncate text-[13.5px] text-highlighted">{{ item.value }}</span>
                 </span>
                 <UIcon
-                  name="i-lucide-arrow-up-right"
-                  class="h-4 w-4 shrink-0 text-dimmed transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                  :name="
+                    copied === item.label ? 'i-lucide-check' : item.copy ? 'i-lucide-copy' : 'i-lucide-arrow-up-right'
+                  "
+                  class="h-4 w-4 shrink-0 text-dimmed transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-primary"
+                  :class="item.copy ? '' : 'group-hover:-translate-y-0.5'"
                 />
-              </a>
+              </component>
             </li>
             <li v-if="!contacts.length" class="py-6 text-center text-[13px] text-dimmed">还没有填写联系方式</li>
           </ul>

@@ -29,25 +29,16 @@ usePageSeo({
             :categories="data?.categories"
             :tags="data?.tags"
             :stats="data?.stats"
+            :author="data?.author"
           />
 
           <section>
-            <div class="mb-4 flex items-center justify-between">
-              <div>
-                <h2 class="text-[20px] font-semibold tracking-tight text-highlighted">最新文章</h2>
-                <p class="mt-1 text-[13px] text-muted">保持记录，保持输出</p>
-              </div>
-              <UButton
-                to="/articles"
-                variant="ghost"
-                color="primary"
-                trailing-icon="i-lucide-arrow-right"
-                label="全部文章"
-                size="sm"
-              />
+            <div class="mb-4">
+              <h2 class="text-[20px] font-semibold tracking-tight text-highlighted">全部文章</h2>
+              <p class="mt-1 text-[13px] text-muted">按发布时间倒序排列</p>
             </div>
 
-            <ArticleList :show-header="false" :pagination="false" :page-size="6" />
+            <ArticleList :show-header="false" :page-size="20" />
           </section>
         </div>
       </UContainer>

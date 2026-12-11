@@ -25,7 +25,10 @@ watch(isMobile, (mobile) => {
 const menus = [
   {
     title: '概览',
-    items: [{ path: '/admin', title: '首页', icon: 'i-lucide-home' }],
+    items: [
+      { path: '/admin', title: '首页', icon: 'i-lucide-home' },
+      { path: '/admin/analytics', title: '热门分析', icon: 'i-lucide-trending-up' },
+    ],
   },
   {
     title: '内容',

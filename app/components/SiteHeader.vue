@@ -13,7 +13,7 @@ const { y } = useWindowScroll();
 /** 导航：图标 + 文字，不使用下划线 */
 const navs = [
   { label: '首页', to: '/', icon: 'i-lucide-home' },
-  { label: '文章', to: '/articles', icon: 'i-lucide-file-text' },
+  { label: '文章', to: '/#content', icon: 'i-lucide-file-text' },
   { label: '分类', to: '/categories', icon: 'i-lucide-folder-tree' },
   { label: '友链', to: '/links', icon: 'i-lucide-link' },
   { label: '相册', to: '/albums', icon: 'i-lucide-images' },
@@ -119,7 +119,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
       hidden ? '-translate-y-full' : 'translate-y-0',
     ]"
   >
-    <UContainer class="grid h-16 grid-cols-[1fr_auto_1fr] items-center">
+    <UContainer class="grid h-16 grid-cols-[1fr_auto] items-center lg:grid-cols-[1fr_auto_1fr]">
       <NuxtLink to="/" class="flex shrink-0 items-center justify-self-start gap-2.5" aria-label="返回首页">
         <img v-if="site?.logo" :src="site.logo" alt="" class="h-8 w-8 rounded-lg object-cover" />
         <span

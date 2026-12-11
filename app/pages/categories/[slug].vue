@@ -54,6 +54,7 @@ usePageSeo({
           :categories="data?.categories"
           :tags="data?.tags"
           :stats="data?.stats"
+          :author="data?.author"
         />
         <ArticleList
           :category="slug"

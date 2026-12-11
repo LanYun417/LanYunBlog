@@ -175,6 +175,22 @@ CREATE INDEX IF NOT EXISTS idx_photos_album ON photos (album_id, sort);
 CREATE INDEX IF NOT EXISTS idx_article_tags_tag ON article_tags (tag_id);
 CREATE INDEX IF NOT EXISTS idx_links_visible_sort ON links (visible, sort);
 CREATE INDEX IF NOT EXISTS idx_articles_top_time ON articles (is_top DESC, published_at DESC);
+
+/* 阅读行为：同一篇文章 + 同一访问会话只留一行，取最大进度与最长活跃时长 */
+CREATE TABLE IF NOT EXISTS article_behaviors (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+  session_id TEXT NOT NULL,
+  ip TEXT NOT NULL DEFAULT '',
+  ua TEXT NOT NULL DEFAULT '',
+  progress INTEGER NOT NULL DEFAULT 0,
+  duration INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  UNIQUE (article_id, session_id)
+);
+CREATE INDEX IF NOT EXISTS idx_behaviors_article ON article_behaviors (article_id);
+CREATE INDEX IF NOT EXISTS idx_behaviors_time ON article_behaviors (created_at DESC);
 `;
 
 export function useDb(): DatabaseSync {
@@ -469,6 +485,7 @@ db.exec('PRAGMA journal_mode = WAL;');</code></pre>
     avatar: '/avatar.svg',
     bio: '无数普通人中的一个',
     email: 'hi@example.com',
+    wechat: '',
     github: 'https://github.com',
     twitter: '',
     weibo: '',

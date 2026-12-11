@@ -38,6 +38,7 @@ usePageSeo({
           :categories="data?.categories"
           :tags="data?.tags"
           :stats="data?.stats"
+          :author="data?.author"
         />
         <ArticleList :tag="slug" :title="current?.name || '标签'" description="该标签下的文章" :page-size="8" />
       </div>

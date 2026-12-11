@@ -16,4 +16,5 @@ export * from './album';
 export * from './file';
 export * from './log';
 export * from './dashboard';
+export * from './analytics';
 export * from './ai';

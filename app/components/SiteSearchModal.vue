@@ -17,7 +17,7 @@ watch(open, (value) => {
 function submitSearch(): void {
   const q = keyword.value.trim();
   if (!q) return;
-  router.push({ path: '/articles', query: { q } });
+  router.push({ path: '/', query: { q } });
   keyword.value = '';
   open.value = false;
 }
