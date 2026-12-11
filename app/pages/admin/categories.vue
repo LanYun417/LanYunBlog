@@ -7,6 +7,14 @@ definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '分类管理
 
 const { data, refresh } = await useAdminCategoriesApi();
 
+/** 顶部概览统计（扁平化整棵树计算） */
+const allNodes = computed(() => {
+  const walk = (nodes: CategoryNode[]): CategoryNode[] => nodes.flatMap((n) => [n, ...walk(n.children)]);
+  return walk(data.value?.tree ?? []);
+});
+const rootCount = computed(() => data.value?.tree.length ?? 0);
+const articleCount = computed(() => allNodes.value.reduce((sum, n) => sum + n.articleCount, 0));
+
 const dialogVisible = ref(false);
 const saving = ref(false);
 const editingId = ref<number | null>(null);
@@ -84,8 +92,53 @@ async function remove(category: Category): Promise<void> {
 
 <template>
   <div>
-    <div class="admin-card">
-      <div class="mb-3 flex flex-wrap items-center justify-between gap-y-2 px-4 py-3">
+    <!-- 概览统计 -->
+    <div class="mb-4 grid gap-3 sm:grid-cols-3">
+      <div class="admin-card px-5 py-4">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-[12.5px] text-(--el-text-color-secondary)">一级分类</p>
+            <p class="mt-2 text-[26px] font-semibold leading-none text-(--el-text-color-primary)">{{ rootCount }}</p>
+          </div>
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--el-color-primary-light-9)">
+            <UIcon name="i-lucide-folder-tree" class="h-4 w-4 text-(--el-color-primary)" />
+          </span>
+        </div>
+        <p class="mt-3 text-[12px] text-(--el-text-color-placeholder)">顶层分类数量</p>
+      </div>
+      <div class="admin-card px-5 py-4">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-[12.5px] text-(--el-text-color-secondary)">全部分类</p>
+            <p class="mt-2 text-[26px] font-semibold leading-none text-(--el-text-color-primary)">
+              {{ allNodes.length }}
+            </p>
+          </div>
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--el-color-primary-light-9)">
+            <UIcon name="i-lucide-folders" class="h-4 w-4 text-(--el-color-primary)" />
+          </span>
+        </div>
+        <p class="mt-3 text-[12px] text-(--el-text-color-placeholder)">含所有子分类</p>
+      </div>
+      <div class="admin-card px-5 py-4">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-[12.5px] text-(--el-text-color-secondary)">归类文章</p>
+            <p class="mt-2 text-[26px] font-semibold leading-none text-(--el-text-color-primary)">
+              {{ articleCount }}
+            </p>
+          </div>
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--el-color-primary-light-9)">
+            <UIcon name="i-lucide-file-text" class="h-4 w-4 text-(--el-color-primary)" />
+          </span>
+        </div>
+        <p class="mt-3 text-[12px] text-(--el-text-color-placeholder)">已归入分类的文章</p>
+      </div>
+    </div>
+
+    <!-- 分类层级列表 -->
+    <div class="admin-card px-4 py-4">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div class="flex min-w-0 items-center gap-2">
           <span class="text-[15px] font-semibold text-(--el-text-color-primary)">分类管理</span>
           <span class="hidden text-[12px] text-(--el-text-color-placeholder) sm:inline"
@@ -97,44 +150,20 @@ async function remove(category: Category): Promise<void> {
           <span>新建分类</span>
         </ElButton>
       </div>
-      <div class="min-w-0 overflow-x-auto">
-        <ElTable
-          style="min-width: 760px"
-          :data="data?.tree ?? []"
-          row-key="id"
-          default-expand-all
-          :tree-props="{ children: 'children' }"
-          class="admin-table"
-        >
-          <ElTableColumn prop="name" label="分类名称" min-width="180">
-            <template #default="{ row }">
-              <div class="flex items-center gap-2">
-                <UIcon
-                  :name="row.children?.length ? 'i-lucide-folder' : 'i-lucide-file'"
-                  class="h-4 w-4 text-slate-400"
-                />
-                <span class="font-medium text-slate-700">{{ row.name }}</span>
-              </div>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn prop="slug" label="slug" width="110" />
-          <ElTableColumn prop="description" label="描述" min-width="160" show-overflow-tooltip />
-          <ElTableColumn prop="articleCount" label="文章" width="72" />
-          <ElTableColumn prop="sort" label="排序" width="64" />
-          <ElTableColumn label="操作" width="186">
-            <template #default="{ row }">
-              <ElButton text size="small" class="text-blue-600!" @click="openCreate(row.id)">添加子级</ElButton>
-              <ElButton text size="small" class="text-blue-600!" @click="openEdit(row)">编辑</ElButton>
-              <ElButton text size="small" class="text-red-500!" @click="remove(row)">删除</ElButton>
-            </template>
-          </ElTableColumn>
-          <template #empty>
-            <ElEmpty description="还没有分类" :image-size="80" />
-          </template>
-        </ElTable>
-      </div>
 
-      <div class="border-t border-slate-100 px-4 py-2 text-[12px] text-slate-400">
+      <div v-if="data?.tree.length" class="space-y-3">
+        <AdminCategoryNodeItem
+          v-for="node in data.tree"
+          :key="node.id"
+          :node="node"
+          @create-child="openCreate"
+          @edit="openEdit"
+          @remove="remove"
+        />
+      </div>
+      <ElEmpty v-else description="还没有分类" :image-size="80" />
+
+      <div class="mt-4 border-t border-(--el-border-color-lighter) pt-3 text-[12px] text-(--el-text-color-placeholder)">
         提示：分类层级建议不超过三层，前台导航按层级自动缩进展示。
       </div>
     </div>
