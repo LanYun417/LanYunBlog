@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe4e6"/><stop offset="1" stop-color="#fda4af"/>
+    </linearGradient>
+    <radialGradient id="r" cx="0.7" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#g)"/>
+  <circle cx="650" cy="80" r="220" fill="url(#r)"/>
+  <circle cx="120" cy="390" r="180" fill="#e11d48" opacity=".12"/>
+  <circle cx="690" cy="360" r="120" fill="#e11d48" opacity=".18"/>
+  <g stroke="#e11d48" stroke-opacity=".22" fill="none">
+    <path d="M-20 320 C 160 220, 300 420, 520 300 S 760 220, 840 280" stroke-width="2"/>
+    <path d="M-20 360 C 180 260, 320 460, 540 340 S 780 260, 860 320" stroke-width="1.5"/>
+    <path d="M-20 280 C 140 180, 300 380, 520 260 S 760 180, 840 240" stroke-width="1"/>
+  </g>
+  <text x="48" y="72" fill="#e11d48" opacity=".72" font-family="Inter, Arial, sans-serif" font-size="14" letter-spacing="4">LYBLOG / NOTES</text>
+  <text x="44" y="410" fill="#e11d48" opacity=".2" font-family="Georgia, serif" font-size="120" font-weight="700">09</text>
+</svg>
