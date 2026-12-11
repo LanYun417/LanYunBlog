@@ -162,7 +162,15 @@ async function remove(link: Link): Promise<void> {
       </div>
     </div>
 
-    <ElDialog v-model="dialogVisible" :title="editingId ? '编辑友链' : '新增友链'" width="500px" destroy-on-close>
+    <AdminDialog
+      v-model="dialogVisible"
+      :title="editingId ? '编辑友链' : '新增友链'"
+      width="500px"
+      destroy-on-close
+      confirm-text="保存"
+      :confirm-loading="saving"
+      @confirm="submit"
+    >
       <ElForm label-width="76px">
         <ElFormItem label="名称" required>
           <ElInput v-model="form.name" placeholder="站点名称" maxlength="40" />
@@ -188,11 +196,6 @@ async function remove(link: Link): Promise<void> {
           <ElSwitch v-model="form.visible" />
         </ElFormItem>
       </ElForm>
-
-      <template #footer>
-        <ElButton @click="dialogVisible = false">取消</ElButton>
-        <ElButton type="primary" :loading="saving" @click="submit">保存</ElButton>
-      </template>
-    </ElDialog>
+    </AdminDialog>
   </div>
 </template>

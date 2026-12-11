@@ -46,7 +46,7 @@ function onEnter(): void {
     </button>
   </ElTooltip>
 
-  <ElDialog v-model="visible" title="搜索页面" width="520px" :show-close="true">
+  <AdminDialog v-model="visible" title="搜索页面" width="520px" :show-close="true" :show-footer="false">
     <ElInput v-model="keyword" placeholder="输入页面名称或路径搜索" clearable autofocus @keyup.enter="onEnter">
       <template #prefix>
         <UIcon name="i-lucide-search" class="h-4 w-4" />
@@ -62,7 +62,7 @@ function onEnter(): void {
 
       <ElEmpty v-if="!results.length" description="无匹配页面" :image-size="60" />
     </ElScrollbar>
-  </ElDialog>
+  </AdminDialog>
 </template>
 
 <style scoped>

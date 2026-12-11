@@ -267,12 +267,11 @@ async function retry(task: { file: File }): Promise<void> {
       <!-- 分页 -->
       <div v-if="total > pageSize" class="flex items-center justify-between px-4 py-3">
         <span class="text-[12px] text-(--el-text-color-placeholder)">共 {{ total }} 个文件</span>
-        <ElPagination
-          :current-page="page"
+        <AdminPagination
+          v-model:current-page="page"
           :page-size="pageSize"
           :total="total"
           layout="prev, pager, next"
-          background
           @current-change="onPageChange"
         />
       </div>

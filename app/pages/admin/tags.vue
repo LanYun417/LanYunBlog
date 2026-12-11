@@ -117,7 +117,15 @@ async function remove(tag: Tag): Promise<void> {
       </div>
     </div>
 
-    <ElDialog v-model="dialogVisible" :title="editingId ? '编辑标签' : '新建标签'" width="440px" destroy-on-close>
+    <AdminDialog
+      v-model="dialogVisible"
+      :title="editingId ? '编辑标签' : '新建标签'"
+      width="440px"
+      destroy-on-close
+      confirm-text="保存"
+      :confirm-loading="saving"
+      @confirm="submit"
+    >
       <ElForm label-width="70px">
         <ElFormItem label="名称" required>
           <ElInput v-model="form.name" placeholder="例如：Nuxt" maxlength="40" />
@@ -140,11 +148,6 @@ async function remove(tag: Tag): Promise<void> {
           </div>
         </ElFormItem>
       </ElForm>
-
-      <template #footer>
-        <ElButton @click="dialogVisible = false">取消</ElButton>
-        <ElButton type="primary" :loading="saving" @click="submit">保存</ElButton>
-      </template>
-    </ElDialog>
+    </AdminDialog>
   </div>
 </template>

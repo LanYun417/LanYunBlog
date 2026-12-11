@@ -128,7 +128,15 @@ async function removePhoto(photo: Photo): Promise<void> {
       <ElEmpty description="还没有照片，上传几张开始记录吧" :image-size="88" />
     </div>
 
-    <ElDialog v-model="editVisible" title="编辑照片" width="480px" destroy-on-close>
+    <AdminDialog
+      v-model="editVisible"
+      title="编辑照片"
+      width="480px"
+      destroy-on-close
+      confirm-text="保存"
+      :confirm-loading="saving"
+      @confirm="saveEdit"
+    >
       <ElForm label-width="76px">
         <ElFormItem label="名称">
           <ElInput v-model="editing.name" placeholder="例如：海边的傍晚" maxlength="60" />
@@ -140,10 +148,6 @@ async function removePhoto(photo: Photo): Promise<void> {
           <ElInputNumber v-model="editing.sort" :min="0" :max="999" controls-position="right" class="w-32!" />
         </ElFormItem>
       </ElForm>
-      <template #footer>
-        <ElButton @click="editVisible = false">取消</ElButton>
-        <ElButton type="primary" :loading="saving" @click="saveEdit">保存</ElButton>
-      </template>
-    </ElDialog>
+    </AdminDialog>
   </div>
 </template>

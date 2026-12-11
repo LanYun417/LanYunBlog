@@ -139,7 +139,15 @@ async function remove(category: Category): Promise<void> {
       </div>
     </div>
 
-    <ElDialog v-model="dialogVisible" :title="editingId ? '编辑分类' : '新建分类'" width="480px" destroy-on-close>
+    <AdminDialog
+      v-model="dialogVisible"
+      :title="editingId ? '编辑分类' : '新建分类'"
+      width="480px"
+      destroy-on-close
+      confirm-text="保存"
+      :confirm-loading="saving"
+      @confirm="submit"
+    >
       <ElForm label-width="76px" label-position="right">
         <ElFormItem label="名称" required>
           <ElInput v-model="form.name" placeholder="例如：技术" maxlength="60" />
@@ -159,11 +167,6 @@ async function remove(category: Category): Promise<void> {
           <ElInputNumber v-model="form.sort" :min="0" :max="999" controls-position="right" class="w-32!" />
         </ElFormItem>
       </ElForm>
-
-      <template #footer>
-        <ElButton @click="dialogVisible = false">取消</ElButton>
-        <ElButton type="primary" :loading="saving" @click="submit">保存</ElButton>
-      </template>
-    </ElDialog>
+    </AdminDialog>
   </div>
 </template>

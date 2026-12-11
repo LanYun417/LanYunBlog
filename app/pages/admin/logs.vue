@@ -1474,7 +1474,7 @@ const errorOption = computed(() => {
 
     <!-- 清理对话框 -->
 
-    <ElDialog v-model="clearDialog" title="清理历史日志" width="420px">
+    <AdminDialog v-model="clearDialog" title="清理历史日志" width="420px">
       <p class="text-[13px] text-(--el-text-color-regular)">将删除早于指定天数之前的所有日志记录，操作不可撤销。</p>
 
       <div class="mt-4 flex items-center gap-3">
@@ -1490,6 +1490,6 @@ const errorOption = computed(() => {
 
         <ElButton type="danger" @click="clearLogs">确认清理</ElButton>
       </template>
-    </ElDialog>
+    </AdminDialog>
   </div>
 </template>
