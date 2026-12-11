@@ -126,7 +126,7 @@ watch([status, categoryId], () => search());
             class="admin-table w-full"
             table-layout="fixed"
           >
-            <ElTableColumn label="封面" width="500">
+            <ElTableColumn label="封面" width="220">
               <template #default="{ row }">
                 <div class="mx-auto w-full overflow-hidden rounded-md bg-(--el-fill-color-light)">
                   <ElImage
