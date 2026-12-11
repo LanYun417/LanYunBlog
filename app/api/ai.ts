@@ -1,10 +1,36 @@
-/** AI 助手：配置读写与短文本生成（slug / 摘要） */
+/** AI 助手：自定义模型配置、连通性测试与短文本生成（slug / 摘要） */
 import { get, post, put } from './request';
+
+export type AiThinkingMode =
+  'none' | 'chat_template_thinking_false' | 'enable_thinking_false' | 'reasoning_effort_low' | 'custom';
 
 export interface AiSettings {
   model: string;
   baseUrl: string;
+  fullUrl: boolean;
+  modelName: string;
+  thinkingMode: AiThinkingMode;
+  thinkingParam: string;
+  thinkingValue: string;
+  temperature: number | null;
+  topP: number | null;
+  maxOutputTokens: number | null;
   hasApiKey: boolean;
+}
+
+/** 表单可提交的配置子集（Key 可选：留空表示不修改） */
+export interface AiSettingsInput {
+  apiKey?: string;
+  model?: string;
+  baseUrl?: string;
+  fullUrl?: boolean;
+  modelName?: string;
+  thinkingMode?: AiThinkingMode;
+  thinkingParam?: string;
+  thinkingValue?: string;
+  temperature?: number | null;
+  topP?: number | null;
+  maxOutputTokens?: number | null;
 }
 
 export type AiGenerateType = 'slug' | 'summary';
@@ -19,14 +45,26 @@ export interface AiGenerateInput {
   content?: string;
 }
 
+export interface AiTestResult {
+  latencyMs: number;
+  model: string;
+  endpoint: string;
+  reply: string;
+}
+
 /** 读取 AI 配置（脱敏，API Key 只返回是否已配置） */
 export function getAiSettingsApi(): Promise<AiSettings> {
   return get<AiSettings>('/admin/ai/settings');
 }
 
 /** 保存 AI 配置；apiKey 传空字符串表示清空已保存的 Key */
-export function updateAiSettingsApi(input: { apiKey?: string; model?: string; baseUrl?: string }): Promise<AiSettings> {
+export function updateAiSettingsApi(input: AiSettingsInput): Promise<AiSettings> {
   return put<AiSettings>('/admin/ai/settings', input);
+}
+
+/** 连通性测试：用表单当前值发一次真实请求（未保存也可测） */
+export function testAiConnectionApi(input: AiSettingsInput): Promise<AiTestResult> {
+  return post<AiTestResult>('/admin/ai/test', input);
 }
 
 /** 生成 slug 或摘要，返回纯文本结果 */

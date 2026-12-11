@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { errorMessage } from '~/utils/error';
-import { getAiSettingsApi, updateAiSettingsApi, updateSiteApi, uploadDirectApi, useSettingsApi } from '~/api';
+import {
+  getAiSettingsApi,
+  testAiConnectionApi,
+  updateAiSettingsApi,
+  updateSiteApi,
+  uploadDirectApi,
+  useSettingsApi,
+  type AiSettingsInput,
+  type AiThinkingMode,
+} from '~/api';
 import type { SiteSettings } from '#shared/types/blog';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '站点设置' });
@@ -63,15 +72,65 @@ const aiForm = reactive({
   apiKey: '',
   model: 'Qwen/Qwen2.5-7B-Instruct',
   baseUrl: 'https://api.siliconflow.cn/v1/chat/completions',
+  fullUrl: false,
+  modelName: '',
+  thinkingMode: 'chat_template_thinking_false' as AiThinkingMode,
+  thinkingParam: '',
+  thinkingValue: '',
+  temperature: null as number | null,
+  topP: null as number | null,
+  maxOutputTokens: null as number | null,
 });
 const aiHasKey = ref(false);
 const aiSaving = ref(false);
+const aiTesting = ref(false);
+const aiTestResult = ref('');
+
+/** 思考模式预置方案：不同网关关闭思考的参数不同 */
+const thinkingModeOptions: Array<{ value: AiThinkingMode; label: string; hint: string }> = [
+  {
+    value: 'chat_template_thinking_false',
+    label: '关闭（NVIDIA / vLLM）',
+    hint: '注入 chat_template_kwargs.thinking=false',
+  },
+  { value: 'enable_thinking_false', label: '关闭（硅基流动 Qwen3）', hint: '注入 enable_thinking=false' },
+  { value: 'reasoning_effort_low', label: '低思考（OpenAI o 系列）', hint: '注入 reasoning_effort=low' },
+  { value: 'none', label: '不调整', hint: '不注入任何思考参数，由模型默认行为决定' },
+  { value: 'custom', label: '自定义', hint: '自行填写参数路径与值，点号表示嵌套' },
+];
+const currentThinkingHint = computed(
+  () => thinkingModeOptions.find((item) => item.value === aiForm.thinkingMode)?.hint ?? '',
+);
+
+function aiPayload(): AiSettingsInput {
+  return {
+    apiKey: aiForm.apiKey || undefined,
+    model: aiForm.model,
+    baseUrl: aiForm.baseUrl,
+    fullUrl: aiForm.fullUrl,
+    modelName: aiForm.modelName,
+    thinkingMode: aiForm.thinkingMode,
+    thinkingParam: aiForm.thinkingMode === 'custom' ? aiForm.thinkingParam : '',
+    thinkingValue: aiForm.thinkingMode === 'custom' ? aiForm.thinkingValue : '',
+    temperature: aiForm.temperature,
+    topP: aiForm.topP,
+    maxOutputTokens: aiForm.maxOutputTokens,
+  };
+}
 
 onMounted(async () => {
   try {
     const config = await getAiSettingsApi();
     aiForm.model = config.model;
     aiForm.baseUrl = config.baseUrl;
+    aiForm.fullUrl = config.fullUrl;
+    aiForm.modelName = config.modelName;
+    aiForm.thinkingMode = config.thinkingMode;
+    aiForm.thinkingParam = config.thinkingParam;
+    aiForm.thinkingValue = config.thinkingValue;
+    aiForm.temperature = config.temperature;
+    aiForm.topP = config.topP;
+    aiForm.maxOutputTokens = config.maxOutputTokens;
     aiHasKey.value = config.hasApiKey;
   } catch {
     // 配置读取失败不阻塞设置页其余功能
@@ -81,7 +140,7 @@ onMounted(async () => {
 async function saveAi(): Promise<void> {
   aiSaving.value = true;
   try {
-    const config = await updateAiSettingsApi(aiForm);
+    const config = await updateAiSettingsApi(aiPayload());
     aiHasKey.value = config.hasApiKey;
     aiForm.apiKey = '';
     ElMessage.success('AI 配置已保存');
@@ -89,6 +148,21 @@ async function saveAi(): Promise<void> {
     ElMessage.error(errorMessage(error) || '保存失败');
   } finally {
     aiSaving.value = false;
+  }
+}
+
+async function testAi(): Promise<void> {
+  aiTesting.value = true;
+  aiTestResult.value = '';
+  try {
+    const result = await testAiConnectionApi(aiPayload());
+    aiTestResult.value = `连通正常 · ${result.latencyMs}ms · ${result.model} · 回复：${result.reply}`;
+    ElMessage.success('AI 连通性测试通过');
+  } catch (error: unknown) {
+    aiTestResult.value = '';
+    ElMessage.error(errorMessage(error) || '连接失败');
+  } finally {
+    aiTesting.value = false;
   }
 }
 
@@ -283,30 +357,120 @@ async function save(): Promise<void> {
           </div>
           <div class="space-y-3">
             <div>
-              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">API Key</label>
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">API 格式</label>
+              <ElInput size="small" model-value="OpenAI Chat Completions 格式" disabled />
+            </div>
+            <div>
+              <div class="mb-1 flex items-center justify-between">
+                <label class="text-[12px] text-(--el-text-color-secondary)">请求地址</label>
+                <label class="flex cursor-pointer items-center gap-1.5 text-[11px] text-(--el-text-color-secondary)">
+                  <ElSwitch v-model="aiForm.fullUrl" size="small" />
+                  完整 URL
+                </label>
+              </div>
+              <ElInput v-model="aiForm.baseUrl" size="small" placeholder="例如 https://api.openai.com/v1" />
+              <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">
+                {{ aiForm.fullUrl ? '按完整 URL 原样请求，不要以斜杠结尾' : '服务端点将自动补全 /chat/completions' }}
+              </p>
+            </div>
+            <div>
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">API 密钥</label>
               <ElInput
                 v-model="aiForm.apiKey"
                 type="password"
                 show-password
                 size="small"
-                :placeholder="aiHasKey ? '已配置，留空则不修改；输入新值覆盖' : '粘贴 API Key'"
+                :placeholder="aiHasKey ? '已配置，留空则不修改；输入新值覆盖' : '请输入 API Key'"
               />
             </div>
             <div>
-              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">模型名称</label>
-              <ElInput v-model="aiForm.model" size="small" placeholder="例如 Qwen/Qwen2.5-7B-Instruct" />
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">模型 ID</label>
+              <ElInput v-model="aiForm.model" size="small" placeholder="输入模型 ID，例如 Qwen/Qwen2.5-7B-Instruct" />
             </div>
             <div>
-              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">接口地址</label>
-              <ElInput v-model="aiForm.baseUrl" size="small" placeholder="OpenAI 兼容 chat/completions 地址" />
-              <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">
-                默认硅基流动；兼容 OpenAI 格式的其他服务也可使用
-              </p>
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">
+                模型展示名称<span class="ml-1 font-normal text-(--el-text-color-placeholder)">（可选）</span>
+              </label>
+              <ElInput v-model="aiForm.modelName" size="small" placeholder="未设置时默认显示模型 ID" />
             </div>
+
+            <ElDivider class="my-2!" />
+            <p class="text-[12px] font-medium text-(--el-text-color-secondary)">高级配置</p>
+
+            <div>
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">思考模式</label>
+              <ElSelect v-model="aiForm.thinkingMode" size="small" class="w-full!">
+                <ElOption
+                  v-for="item in thinkingModeOptions"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                />
+              </ElSelect>
+              <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">{{ currentThinkingHint }}</p>
+            </div>
+            <div v-if="aiForm.thinkingMode === 'custom'" class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">参数路径</label>
+                <ElInput v-model="aiForm.thinkingParam" size="small" placeholder="如 reasoning_effort" />
+              </div>
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">参数值</label>
+                <ElInput v-model="aiForm.thinkingValue" size="small" placeholder="如 low / false" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">Temperature</label>
+                <ElInputNumber
+                  v-model="aiForm.temperature"
+                  size="small"
+                  :min="0"
+                  :max="2"
+                  :step="0.1"
+                  :precision="1"
+                  controls-position="right"
+                  class="w-full!"
+                  placeholder="默认"
+                />
+              </div>
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">Top P</label>
+                <ElInputNumber
+                  v-model="aiForm.topP"
+                  size="small"
+                  :min="0"
+                  :max="1"
+                  :step="0.05"
+                  :precision="2"
+                  controls-position="right"
+                  class="w-full!"
+                  placeholder="默认"
+                />
+              </div>
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">输出 Token</label>
+                <ElInputNumber
+                  v-model="aiForm.maxOutputTokens"
+                  size="small"
+                  :min="16"
+                  :max="8192"
+                  :step="64"
+                  controls-position="right"
+                  class="w-full!"
+                  placeholder="512"
+                />
+              </div>
+            </div>
+            <p class="text-[11px] text-(--el-text-color-placeholder)">采样参数留空使用服务端最佳配置</p>
+
             <div class="flex flex-wrap items-center gap-2 pt-1">
               <ElButton type="primary" size="small" :loading="aiSaving" @click="saveAi">保存 AI 配置</ElButton>
+              <ElButton size="small" :loading="aiTesting" @click="testAi">测试连通性</ElButton>
               <ElButton v-if="aiHasKey" text size="small" class="text-red-500!" @click="clearAiKey">清除 Key</ElButton>
             </div>
+            <p v-if="aiTestResult" class="text-[11px] text-(--el-color-success)">{{ aiTestResult }}</p>
           </div>
         </div>
       </div>

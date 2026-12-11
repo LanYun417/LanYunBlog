@@ -719,32 +719,12 @@ html.dark .el-table.el-table {
   transform: scale(1.12);
 }
 
-/* 表格行内图标按钮：悬浮给底色，按下给缩放 */
-.admin-icon-btn {
-  height: 28px;
-  padding: 0 6px !important;
-  border-radius: 6px;
-  transition:
-    background-color 0.18s ease,
-    color 0.18s ease,
-    transform 0.18s ease;
-}
-
-.admin-icon-btn:hover {
-  background: rgb(47 124 246 / 8%);
-}
-
-.admin-icon-btn:active {
-  transform: scale(0.92);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .el-button .iconify,
   .el-button:hover .iconify,
   .admin-menu .el-menu-item .iconify,
   .admin-menu .el-menu-item:hover .iconify,
-  .admin-menu .el-menu-item.is-active .iconify,
-  .admin-icon-btn {
+  .admin-menu .el-menu-item.is-active .iconify {
     transition: none;
     transform: none;
   }

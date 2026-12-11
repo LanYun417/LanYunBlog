@@ -2,7 +2,11 @@
  * AI 文本生成（仅 slug / 摘要两种短文本任务，非流式）。
  *
  * 参考桌面 lyblog 的 AI 写作代理：走 OpenAI 兼容 chat/completions，
- * API Key 从设置页配置的 ai setting 读取，绝不回显给前端。
+ * API Key 与模型参数从设置页配置读取，绝不回显给前端。
+ *
+ * 思考型模型兼容（NVIDIA nemotron / Qwen3 / o 系列等）：按设置注入关闭思考的
+ * 参数；网关不认该参数返回 400/422 时自动降级重试；若思考仍占满输出预算
+ * （finish_reason=length 且 content 为空），slug 从思考文本兜底提取，摘要提示换模型。
  */
 type GenerateType = 'slug' | 'summary';
 
@@ -21,6 +25,7 @@ const MAX_CONTEXT = 300;
 const MAX_CONTENT = 8000;
 const MAX_RESULT_SLUG = 100;
 const MAX_RESULT_SUMMARY = 400;
+const DEFAULT_MAX_TOKENS = 512;
 
 /** 各类型的系统提示词：严格要求只输出目标文本，不要解释/引号/Markdown */
 function systemPrompt(type: GenerateType): string {
@@ -32,13 +37,14 @@ function systemPrompt(type: GenerateType): string {
   }
   return [
     '你是博客摘要生成器。根据文章标题与正文，生成一段 60~120 字的中文摘要，用于列表页与 SEO 描述。',
-    '规则：抓住文章核心信息，语言简洁自然；不要 Markdown、引号、前缀标签或解释；只输出摘要正文。',
+    '规则：必须使用与标题和正文一致的语言（中文内容一律输出中文）；抓住文章核心信息，语言简洁自然；不要 Markdown、引号、前缀标签或解释；只输出摘要正文。',
   ].join(' ');
 }
 
-function userPrompt(type: GenerateType, title: string, context: string, content: string): string {
+function userPrompt(type: GenerateType, title: string, _context: string, content: string): string {
   if (type === 'slug') {
-    return [`名称：${title}`, context ? `所属场景：${context}` : '', '请只输出 slug：'].filter(Boolean).join('\n');
+    // slug 只依据名称本身生成，拼接场景描述会把模型带偏（如生成 scenario-url-encoding）
+    return [`名称：${title}`, '请只输出 slug：'].join('\n');
   }
   const snippet = content.length > MAX_CONTENT ? content.slice(0, MAX_CONTENT) : content;
   return [`标题：${title}`, `正文：\n${snippet}`, '请只输出摘要：'].join('\n\n');
@@ -66,6 +72,93 @@ function cleanResult(type: GenerateType, raw: string): string {
   return text;
 }
 
+/** 把思考模式的参数按点路径写入请求体（值自动解析布尔/数字） */
+function applyThinkingPayload(payload: Record<string, unknown>, settings: AiSettingsConfig): void {
+  switch (settings.thinkingMode) {
+    case 'chat_template_thinking_false':
+      payload.chat_template_kwargs = { thinking: false };
+      break;
+    case 'enable_thinking_false':
+      payload.enable_thinking = false;
+      break;
+    case 'reasoning_effort_low':
+      payload.reasoning_effort = 'low';
+      break;
+    case 'custom': {
+      const path = settings.thinkingParam.trim();
+      if (!path) return;
+      let value: unknown = settings.thinkingValue.trim();
+      if (value === 'true') value = true;
+      else if (value === 'false') value = false;
+      else if (/^-?\d+(\.\d+)?$/.test(String(value))) value = Number(value);
+      const keys = path.split('.');
+      let node = payload;
+      for (let i = 0; i < keys.length - 1; i++) {
+        const key = keys[i];
+        if (typeof node[key] !== 'object' || node[key] === null) node[key] = {};
+        node = node[key] as Record<string, unknown>;
+      }
+      node[keys[keys.length - 1]] = value;
+      break;
+    }
+    default:
+      // none：不注入思考参数
+      break;
+  }
+}
+
+/** 单次调用上游 */
+async function callUpstream(
+  endpoint: string,
+  config: { apiKey: string },
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30_000);
+  try {
+    return await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${config.apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+interface AiSettingsConfig {
+  apiKey: string;
+  model: string;
+  baseUrl: string;
+  fullUrl: boolean;
+  thinkingMode: 'none' | 'chat_template_thinking_false' | 'enable_thinking_false' | 'reasoning_effort_low' | 'custom';
+  thinkingParam: string;
+  thinkingValue: string;
+  temperature: number | null;
+  topP: number | null;
+  maxOutputTokens: number | null;
+}
+
+interface UpstreamMessage {
+  content?: string | null;
+  reasoning_content?: string | null;
+}
+
+interface UpstreamChoice {
+  message?: UpstreamMessage;
+  finish_reason?: string;
+}
+
+/** 从思考文本里提取 slug 候选（取最后一个合法片段作为兜底） */
+function slugFromReasoning(reasoning: string): string {
+  const matches = reasoning.toLowerCase().match(/[a-z0-9]+(?:-[a-z0-9]+)+/g) ?? [];
+  return matches.length ? matches[matches.length - 1] : '';
+}
+
 export default defineEventHandler(async (event) => {
   requireAdmin(event);
 
@@ -86,34 +179,41 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: '请先在站点设置中配置 AI API Key' });
   }
 
-  // 30s 超时：用 AbortController + setTimeout（AbortSignal.timeout 在当前 nitro 打包下会构建失败）
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30_000);
+  const payload: Record<string, unknown> = {
+    model: config.model,
+    messages: [
+      { role: 'system', content: systemPrompt(type) },
+      { role: 'user', content: userPrompt(type, title, context, content) },
+    ],
+    stream: false,
+    max_tokens: config.maxOutputTokens ?? DEFAULT_MAX_TOKENS,
+  };
+  if (typeof config.temperature === 'number') payload.temperature = config.temperature;
+  if (typeof config.topP === 'number') payload.top_p = config.topP;
+  applyThinkingPayload(payload, config);
 
-  let upstream: Response;
-  try {
-    upstream = await fetch(config.baseUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${config.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: config.model,
-        messages: [
-          { role: 'system', content: systemPrompt(type) },
-          { role: 'user', content: userPrompt(type, title, context, content) },
-        ],
-        temperature: 0.3,
-        max_tokens: type === 'slug' ? 64 : 400,
-        stream: false,
-      }),
-      signal: controller.signal,
-    });
-  } catch (error) {
+  const endpoint = resolveEndpoint(config.baseUrl, config.fullUrl);
+  let upstream = await callUpstream(endpoint, config, payload).catch((error) => {
     throw createError({ statusCode: 502, statusMessage: `AI 服务连接失败：${errorMessageOf(error)}` });
-  } finally {
-    clearTimeout(timeout);
+  });
+
+  // 网关不认思考参数（400/422）时去掉参数降级重试一次
+  if (!upstream.ok && (upstream.status === 400 || upstream.status === 422)) {
+    const detail = (await upstream.text().catch(() => '')).slice(0, 300);
+    const retried = { ...payload };
+    delete retried.chat_template_kwargs;
+    delete retried.enable_thinking;
+    delete retried.reasoning_effort;
+    upstream = await callUpstream(endpoint, config, retried).catch((error) => {
+      throw createError({ statusCode: 502, statusMessage: `AI 服务连接失败：${errorMessageOf(error)}` });
+    });
+    if (!upstream.ok) {
+      const retryDetail = (await upstream.text().catch(() => '')).slice(0, 300);
+      throw createError({
+        statusCode: 502,
+        statusMessage: `AI 服务返回 ${upstream.status}${retryDetail ? `：${retryDetail}` : ''}`,
+      });
+    }
   }
 
   if (!upstream.ok) {
@@ -124,13 +224,38 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const json = (await upstream.json().catch(() => null)) as { choices?: { message?: { content?: string } }[] } | null;
-  const raw = json?.choices?.[0]?.message?.content;
-  if (typeof raw !== 'string' || !raw.trim()) {
-    throw createError({ statusCode: 502, statusMessage: 'AI 未返回有效内容' });
+  const json = (await upstream.json().catch(() => null)) as { choices?: UpstreamChoice[] } | null;
+  const choice = json?.choices?.[0];
+  const raw = choice?.message?.content;
+  const reasoning = choice?.message?.reasoning_content ?? '';
+
+  let text = typeof raw === 'string' ? raw : '';
+  // 思考型模型可能把输出全部放进 reasoning_content（content 为空）
+  if (!text.trim() && reasoning) {
+    if (type === 'slug') {
+      text = slugFromReasoning(reasoning);
+      if (!text)
+        throw createError({
+          statusCode: 502,
+          statusMessage: '当前模型为思考型且未输出正文，请在 AI 设置的「思考模式」中选择对应的关闭方案',
+        });
+    } else {
+      throw createError({
+        statusCode: 502,
+        statusMessage: '当前模型为思考型，未输出摘要正文，请在 AI 设置的「思考模式」中选择对应的关闭方案',
+      });
+    }
+  }
+  if (!text.trim()) {
+    const finish = choice?.finish_reason ?? '';
+    throw createError({
+      statusCode: 502,
+      statusMessage:
+        finish === 'length' ? '模型输出因长度限制被截断，可在 AI 设置中调大「最大输出 Token」' : 'AI 未返回有效内容',
+    });
   }
 
-  const result = cleanResult(type, raw);
+  const result = cleanResult(type, text);
   if (!result) throw createError({ statusCode: 502, statusMessage: 'AI 生成结果无效，请重试' });
 
   return ok({ result });

@@ -2,36 +2,96 @@
  * AI 配置（存 settings 表 key='ai'）。
  *
  * - API Key 只服务端可读；对外接口只返回 hasApiKey 布尔值，绝不回显明文。
- * - 默认走硅基流动 OpenAI 兼容端点，可在设置页改为其他兼容服务。
+ * - 兼容任意 OpenAI Chat Completions 网关（硅基流动 / NVIDIA integrate / OpenAI 等）。
+ * - 思考模式：不同网关关闭思考的参数不同（NVIDIA/vLLM 用 chat_template_kwargs.thinking，
+ *   硅基流动 Qwen3 用 enable_thinking，OpenAI o 系列用 reasoning_effort），
+ *   支持预置方案与自定义点路径；网关不认参数返回 400/422 时自动降级重试。
  */
 import { readSetting, writeSetting } from './db';
 
 export interface AiSettings {
   /** API Key（仅服务端使用） */
   apiKey: string;
-  /** 模型 ID，例如 Qwen/Qwen3-8B */
+  /** 模型 ID，例如 Qwen/Qwen2.5-7B-Instruct */
   model: string;
-  /** OpenAI 兼容 chat/completions 地址 */
+  /** 请求地址：fullUrl=false 时自动补 /chat/completions */
   baseUrl: string;
+  /** 请求地址是否已是完整 chat/completions URL */
+  fullUrl: boolean;
+  /** 模型展示名称（可选，仅用于界面说明） */
+  modelName: string;
+  /** 思考模式方案 */
+  thinkingMode: 'none' | 'chat_template_thinking_false' | 'enable_thinking_false' | 'reasoning_effort_low' | 'custom';
+  /** custom 模式的点路径参数名，如 chat_template_kwargs.thinking */
+  thinkingParam: string;
+  /** custom 模式的参数值，"true"/"false"/数字会被解析为对应类型 */
+  thinkingValue: string;
+  /** 采样温度（null = 服务端默认 0.3） */
+  temperature: number | null;
+  /** Top P（null = 不发送） */
+  topP: number | null;
+  /** 最大输出 token（null = 默认 512） */
+  maxOutputTokens: number | null;
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
   apiKey: '',
   model: 'Qwen/Qwen2.5-7B-Instruct',
   baseUrl: 'https://api.siliconflow.cn/v1/chat/completions',
+  fullUrl: false,
+  modelName: '',
+  thinkingMode: 'chat_template_thinking_false',
+  thinkingParam: '',
+  thinkingValue: '',
+  temperature: null,
+  topP: null,
+  maxOutputTokens: null,
 };
 
 const MAX_KEY_LENGTH = 512;
 const MAX_MODEL_LENGTH = 256;
 const MAX_URL_LENGTH = 300;
+const THINKING_MODES = new Set([
+  'none',
+  'chat_template_thinking_false',
+  'enable_thinking_false',
+  'reasoning_effort_low',
+  'custom',
+]);
+
+function clampTemperature(value: number): number | null {
+  return Number.isFinite(value) ? Math.min(Math.max(value, 0), 2) : null;
+}
+
+/** 计算 chat/completions 完整端点：非完整 URL 时自动补路径（已含则不重复补） */
+export function resolveEndpoint(baseUrl: string, fullUrl: boolean): string {
+  const trimmed = baseUrl.replace(/\/+$/, '');
+  if (fullUrl) return trimmed;
+  if (/\/chat\/completions$/.test(trimmed)) return trimmed;
+  return `${trimmed}/chat/completions`;
+}
 
 /** 读取完整 AI 配置（含 Key，仅服务端调用） */
 export function getAiSettings(): AiSettings {
   const saved = readSetting<Partial<AiSettings>>('ai', {});
+  const d = DEFAULT_AI_SETTINGS;
   return {
-    apiKey: typeof saved.apiKey === 'string' ? saved.apiKey : DEFAULT_AI_SETTINGS.apiKey,
-    model: typeof saved.model === 'string' && saved.model.trim() ? saved.model : DEFAULT_AI_SETTINGS.model,
-    baseUrl: typeof saved.baseUrl === 'string' && saved.baseUrl.trim() ? saved.baseUrl : DEFAULT_AI_SETTINGS.baseUrl,
+    apiKey: typeof saved.apiKey === 'string' ? saved.apiKey : d.apiKey,
+    model: typeof saved.model === 'string' && saved.model.trim() ? saved.model : d.model,
+    baseUrl: typeof saved.baseUrl === 'string' && saved.baseUrl.trim() ? saved.baseUrl : d.baseUrl,
+    fullUrl: saved.fullUrl === true,
+    modelName: typeof saved.modelName === 'string' ? saved.modelName : d.modelName,
+    thinkingMode: THINKING_MODES.has(String(saved.thinkingMode))
+      ? (saved.thinkingMode as AiSettings['thinkingMode'])
+      : d.thinkingMode,
+    thinkingParam: typeof saved.thinkingParam === 'string' ? saved.thinkingParam : d.thinkingParam,
+    thinkingValue: typeof saved.thinkingValue === 'string' ? saved.thinkingValue : d.thinkingValue,
+    temperature: typeof saved.temperature === 'number' ? clampTemperature(saved.temperature) : d.temperature,
+    topP: typeof saved.topP === 'number' ? Math.min(Math.max(saved.topP, 0), 1) : d.topP,
+    maxOutputTokens:
+      typeof saved.maxOutputTokens === 'number' && saved.maxOutputTokens > 0
+        ? Math.min(Math.round(saved.maxOutputTokens), 8192)
+        : d.maxOutputTokens,
   };
 }
 
@@ -41,8 +101,8 @@ export function publicAiSettings(): Omit<AiSettings, 'apiKey'> & { hasApiKey: bo
   return { ...rest, hasApiKey: Boolean(apiKey) };
 }
 
-/** 更新配置：只接受白名单字段并做长度校验；传空字符串表示清空 Key */
-export function updateAiSettings(input: { apiKey?: unknown; model?: unknown; baseUrl?: unknown }): void {
+/** 更新配置：只接受白名单字段并做校验；apiKey 传空字符串表示清空 Key */
+export function updateAiSettings(input: Record<string, unknown>): void {
   const current = getAiSettings();
   const next: AiSettings = { ...current };
 
@@ -53,15 +113,50 @@ export function updateAiSettings(input: { apiKey?: unknown; model?: unknown; bas
   }
   if (typeof input.model === 'string') {
     const model = input.model.trim();
-    if (model.length > MAX_MODEL_LENGTH) throw new Error('模型名称过长');
+    if (!model || model.length > MAX_MODEL_LENGTH) throw new Error('模型 ID 不能为空且不能超过 256 字符');
     next.model = model;
   }
   if (typeof input.baseUrl === 'string') {
     const baseUrl = input.baseUrl.trim();
-    if (baseUrl.length > MAX_URL_LENGTH) throw new Error('接口地址过长');
-    // 只接受 http(s)，避免被写成 file:// 之类的危险协议
-    if (baseUrl && !/^https?:\/\//i.test(baseUrl)) throw new Error('接口地址必须以 http:// 或 https:// 开头');
+    if (baseUrl.length > MAX_URL_LENGTH) throw new Error('请求地址过长');
+    if (baseUrl && !/^https?:\/\//i.test(baseUrl)) throw new Error('请求地址必须以 http:// 或 https:// 开头');
     next.baseUrl = baseUrl || DEFAULT_AI_SETTINGS.baseUrl;
+  }
+  if (typeof input.fullUrl === 'boolean') next.fullUrl = input.fullUrl;
+  if (typeof input.modelName === 'string') {
+    const name = input.modelName.trim();
+    if (name.length > 64) throw new Error('模型展示名称过长');
+    next.modelName = name;
+  }
+  if (typeof input.thinkingMode === 'string') {
+    if (!THINKING_MODES.has(input.thinkingMode)) throw new Error('无效的思考模式');
+    next.thinkingMode = input.thinkingMode as AiSettings['thinkingMode'];
+  }
+  if (typeof input.thinkingParam === 'string') {
+    const param = input.thinkingParam.trim();
+    // 点路径只允许字母数字下划线段，防止注入奇怪的结构
+    if (param && !/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/.test(param)) {
+      throw new Error('思考参数路径格式不正确');
+    }
+    next.thinkingParam = param;
+  }
+  if (typeof input.thinkingValue === 'string') {
+    if (input.thinkingValue.length > 100) throw new Error('思考参数值过长');
+    next.thinkingValue = input.thinkingValue.trim();
+  }
+  if (input.temperature === null || typeof input.temperature === 'number') {
+    next.temperature = input.temperature === null ? null : clampTemperature(input.temperature);
+  }
+  if (input.topP === null || typeof input.topP === 'number') {
+    next.topP = input.topP === null ? null : Math.min(Math.max(input.topP, 0), 1);
+  }
+  if (input.maxOutputTokens === null || typeof input.maxOutputTokens === 'number') {
+    next.maxOutputTokens =
+      input.maxOutputTokens === null
+        ? null
+        : input.maxOutputTokens > 0
+          ? Math.min(Math.round(input.maxOutputTokens), 8192)
+          : null;
   }
 
   writeSetting('ai', next);

@@ -206,38 +206,32 @@ watch([status, categoryId], () => search());
               </template>
             </ElTableColumn>
 
-            <ElTableColumn label="操作" width="116" :fixed="width >= 1024 ? 'right' : false">
+            <ElTableColumn label="操作" width="200" :fixed="width >= 1024 ? 'right' : false">
               <template #default="{ row }">
-                <div class="flex items-center gap-0.5">
+                <div class="flex items-center gap-1">
                   <ElButton
                     text
                     size="small"
                     title="编辑文章"
-                    aria-label="编辑文章"
-                    class="admin-icon-btn text-(--el-color-primary)!"
+                    class="text-(--el-color-primary)!"
                     @click="router.push(`/admin/articles/${row.id}/edit`)"
                   >
-                    <ElIcon><UIcon name="i-lucide-pencil" class="h-4 w-4" /></ElIcon>
+                    <ElIcon class="mr-0.5"><UIcon name="i-lucide-pencil" class="h-3.5 w-3.5" /></ElIcon>
+                    编辑
                   </ElButton>
                   <ElButton
                     text
                     size="small"
                     title="前台查看"
-                    aria-label="前台查看"
-                    class="admin-icon-btn text-(--el-text-color-secondary)!"
+                    class="text-(--el-text-color-secondary)!"
                     @click="navigateTo(`/articles/${row.slug}`, { open: { target: '_blank' } })"
                   >
-                    <ElIcon><UIcon name="i-lucide-external-link" class="h-4 w-4" /></ElIcon>
+                    <ElIcon class="mr-0.5"><UIcon name="i-lucide-external-link" class="h-3.5 w-3.5" /></ElIcon>
+                    查看
                   </ElButton>
-                  <ElButton
-                    text
-                    size="small"
-                    title="删除"
-                    aria-label="删除"
-                    class="admin-icon-btn text-(--el-color-danger)!"
-                    @click="remove(row)"
-                  >
-                    <ElIcon><UIcon name="i-lucide-trash-2" class="h-4 w-4" /></ElIcon>
+                  <ElButton text size="small" title="删除" class="text-(--el-color-danger)!" @click="remove(row)">
+                    <ElIcon class="mr-0.5"><UIcon name="i-lucide-trash-2" class="h-3.5 w-3.5" /></ElIcon>
+                    删除
                   </ElButton>
                 </div>
               </template>
