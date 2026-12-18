@@ -102,10 +102,17 @@ export function breadcrumbJsonLd(abs: (path?: string) => string, items: Array<{ 
 export function articleJsonLd(
   abs: (path?: string) => string,
   article:
-    Pick<Article, 'title' | 'slug' | 'summary' | 'cover' | 'publishedAt' | 'updatedAt' | 'author'> | ArticleSummary,
+    | Pick<
+        Article,
+        'title' | 'slug' | 'summary' | 'cover' | 'publishedAt' | 'updatedAt' | 'author' | 'tags' | 'content'
+      >
+    | ArticleSummary,
   siteName: string,
 ) {
   const url = abs(`/articles/${article.slug}`);
+  const tagList = tagNames(article.tags);
+  // 正文纯文字数（去掉 HTML 标签与实体），用于结构化数据 wordCount
+  const plainText = (article as Article).content?.replace(/<[^>]+>/g, '').trim() ?? '';
   return {
     '@type': 'BlogPosting',
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
@@ -116,7 +123,11 @@ export function articleJsonLd(
     datePublished: article.publishedAt || undefined,
     dateModified: (article as Article).updatedAt || article.publishedAt || undefined,
     author: { '@type': 'Person', name: article.author || siteName },
-    publisher: { '@type': 'Organization', name: siteName },
+    publisher: { '@type': 'Organization', name: siteName, logo: { '@type': 'ImageObject', url: abs('/logo.svg') } },
+    // 增强字段：分类归属、关键词、字数（利于 Google 富媒体摘要与内容理解）
+    articleSection: article.categoryName || undefined,
+    keywords: tagList.length ? tagList.join(', ') : undefined,
+    wordCount: plainText ? plainText.length : undefined,
     inLanguage: 'zh-CN',
   };
 }
@@ -153,12 +164,31 @@ export function websiteJsonLd(abs: (path?: string) => string, site: SiteSettings
 }
 
 /** 集合页（列表/分类/标签）结构化数据 */
-export function collectionPageJsonLd(name: string, description?: string) {
+export function collectionPageJsonLd(
+  name: string,
+  description?: string,
+  items?: Array<{ name: string; path: string }>,
+  abs?: (path?: string) => string,
+) {
   return {
     '@type': 'CollectionPage',
     name,
     description: description || undefined,
     inLanguage: 'zh-CN',
+    // 有实际条目时输出 ListItem（利于 Google 理解列表页内容结构）
+    mainEntity:
+      items?.length && abs
+        ? {
+            '@type': 'ItemList',
+            numberOfItems: items.length,
+            itemListElement: items.map((item, index) => ({
+              '@type': 'ListItem',
+              position: index + 1,
+              name: item.name,
+              url: abs(item.path),
+            })),
+          }
+        : undefined,
   };
 }
 

@@ -25,7 +25,15 @@ usePageSeo({
   path: () => `/categories/${slug.value}`,
   jsonLd: () => [
     taxonomyJsonLd('Category', current.value?.name || '分类', current.value?.description),
-    collectionPageJsonLd(`分类：${current.value?.name ?? ''}`, current.value?.description),
+    collectionPageJsonLd(
+      `分类：${current.value?.name ?? ''}`,
+      current.value?.description,
+      // 用子分类/同层分类作为列表条目（无需额外请求，SiteContext 已有）
+      current.value?.children?.length
+        ? current.value.children.map((child) => ({ name: child.name, path: `/categories/${child.slug}` }))
+        : [{ name: current.value?.name ?? '', path: `/categories/${slug.value}` }],
+      abs,
+    ),
     breadcrumbJsonLd(abs, [
       { name: '首页', path: '/' },
       { name: '文章分类', path: '/categories' },

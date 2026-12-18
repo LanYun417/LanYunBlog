@@ -40,7 +40,10 @@ export default defineNuxtConfig({
       link: [
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
         { rel: 'alternate', type: 'application/rss+xml', title: 'RSS 订阅', href: '/rss.xml' },
-        { rel: 'sitemap', type: 'application/xml', href: '/sitemap.xml' },
+        { rel: 'alternate', type: 'application/xml', title: '站点地图', href: '/sitemap.xml' },
+        // 性能型 SEO：提前建立到站点自身（生产为 CDN/图床域）与常见分享抓取域的连接
+        { rel: 'preconnect', href: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000' },
+        { rel: 'dns-prefetch', href: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000' },
       ],
     },
   },
@@ -80,6 +83,11 @@ export default defineNuxtConfig({
     description: '记录技术、生活与一些没想明白的事',
     defaultLocale: 'zh-CN',
     titleSeparator: '·',
+    // 全局兜底 OG/Twitter 图与卡片类型（页面级 usePageSeo 已按内容覆盖）
+    defaultOgImage: '/background.webp',
+    twitterCard: 'summary_large_image',
+    indexable: true,
+    trailingSlash: false,
   },
 
   /*

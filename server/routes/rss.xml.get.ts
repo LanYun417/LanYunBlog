@@ -41,6 +41,7 @@ export default defineEventHandler((event) => {
         `      <guid isPermaLink="true">${escapeXml(link)}</guid>`,
         `      <pubDate>${pubDate}</pubDate>`,
         ...(article.categoryName ? [`      <category>${escapeXml(article.categoryName)}</category>`] : []),
+        ...(article.author ? [`      <author>${escapeXml(article.author)}</author>`] : []),
         `      <description>${escapeXml(summary)}</description>`,
         '    </item>',
       ].join('\n');
