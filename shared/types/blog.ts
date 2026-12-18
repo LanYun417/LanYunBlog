@@ -85,6 +85,8 @@ export interface Photo {
   description: string;
   sort: number;
   createdAt: string;
+  /** 文件大小（字节），由服务端按 URL 解析文件得出，读取失败为 0 */
+  size?: number;
 }
 
 export interface StoredFile {

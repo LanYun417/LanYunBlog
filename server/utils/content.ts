@@ -1,3 +1,5 @@
+import { statSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type {
   Album,
   Article,
@@ -446,6 +448,47 @@ export function listAlbums(): Album[] {
   }));
 }
 
+export interface Photo {
+  id: number;
+  albumId: number;
+  url: string;
+  name: string;
+  description: string;
+  sort: number;
+  createdAt: string;
+  size?: number;
+}
+
+/**
+ * 按照片 URL 解析文件大小（字节）：
+ * - 上传图走 files 表记录（权威且避免重复 stat）
+ * - demo/内置图片按 URL 拼 public 目录 stat
+ * - 解析失败返回 0（不阻断列表）
+ */
+const photoSizeCache = new Map<string, { mtimeMs: number; size: number }>();
+
+function photoFileSize(url: string): number {
+  if (!url || !url.startsWith('/')) return 0;
+  try {
+    const db = useDb();
+    const file = db.prepare('SELECT size FROM files WHERE url = ?').get(url) as { size: number } | undefined;
+    if (file && typeof file.size === 'number') return file.size;
+
+    const clean = url.split(/[?#]/)[0].replace(/^\/+/, '');
+    if (!clean || clean.includes('..')) return 0;
+    const absolute = resolve(process.cwd(), 'public', clean);
+    const stat = statSync(absolute);
+    if (!stat.isFile()) return 0;
+    // 文件被更新后缓存失效
+    const cached = photoSizeCache.get(url);
+    if (cached && cached.mtimeMs === stat.mtimeMs) return cached.size;
+    photoSizeCache.set(url, { mtimeMs: stat.mtimeMs, size: stat.size });
+    return stat.size;
+  } catch {
+    return 0;
+  }
+}
+
 export function getAlbum(id: number): { album: Album; photos: Photo[] } | null {
   const album = listAlbums().find((item) => item.id === id);
   if (!album) return null;
@@ -468,6 +511,7 @@ export function getAlbum(id: number): { album: Album; photos: Photo[] } | null {
     description: row.description,
     sort: row.sort,
     createdAt: row.created_at,
+    size: photoFileSize(row.url),
   }));
 
   return { album: { ...album, photoCount: photos.length }, photos };
@@ -493,6 +537,7 @@ export function listAllPhotos(): Photo[] {
     description: row.description,
     sort: row.sort,
     createdAt: row.created_at,
+    size: photoFileSize(row.url),
   }));
 }
 

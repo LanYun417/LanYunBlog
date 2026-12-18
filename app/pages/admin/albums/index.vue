@@ -3,10 +3,19 @@ import { errorMessage } from '~/utils/error';
 import { deletePhotoApi, updatePhotoApi, uploadDirectApi, useAdminPhotosApi } from '~/api';
 import type { Photo } from '#shared/types/blog';
 
+const { data, refresh } = await useAdminPhotosApi();
+
 /** 单相册模式：本页直接管理全部照片（上传/编辑/删除），不再有相册层级 */
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '照片管理' });
 
-const { data, refresh } = await useAdminPhotosApi();
+/**  humane 文件大小 */
+function formatSize(bytes = 0): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
+const totalSize = computed(() => (data.value ?? []).reduce((sum, photo) => sum + (photo.size ?? 0), 0));
 
 const fileInput = ref<HTMLInputElement>();
 const uploading = ref(false);
@@ -90,7 +99,9 @@ async function removePhoto(photo: Photo): Promise<void> {
     <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
         <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">照片管理</h1>
-        <p class="mt-1 text-[12.5px] text-(--el-text-color-placeholder)">共 {{ data?.length ?? 0 }} 张照片</p>
+        <p class="mt-1 text-[12.5px] text-(--el-text-color-placeholder)">
+          共 {{ data?.length ?? 0 }} 张照片 · 总占用 {{ formatSize(totalSize) }}
+        </p>
       </div>
       <div class="flex items-center gap-2">
         <span v-if="uploading" class="text-[12.5px] text-(--el-text-color-secondary)">
@@ -119,6 +130,10 @@ async function removePhoto(photo: Photo): Promise<void> {
           <p class="truncate text-[13px] text-(--el-text-color-primary)">{{ photo.name || '未命名' }}</p>
           <p v-if="photo.description" class="mt-0.5 line-clamp-1 text-[11.5px] text-(--el-text-color-placeholder)">
             {{ photo.description }}
+          </p>
+          <p class="mt-1 flex items-center gap-1 text-[11px] text-(--el-text-color-placeholder)">
+            <UIcon name="i-lucide-hard-drive" class="h-3 w-3" />
+            {{ formatSize(photo.size) }}
           </p>
         </div>
       </div>
