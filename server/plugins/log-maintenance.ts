@@ -40,10 +40,16 @@ function markRun(): void {
 function runOnce(): void {
   if (lastRunDay() === today()) return;
   try {
-    const result = runLogMaintenance();
+    // 策略来自 runtimeConfig：访问日志按条数封顶、登录/操作按天数
+    const config = useRuntimeConfig();
+    const result = runLogMaintenance({
+      keepDays: Number(config.logRetainDays) || 7,
+      maxRequestRows: Number(config.logMaxRequestRows) || 10000,
+    });
     const removed = Object.values(result.purged).reduce((sum, n) => sum + n, 0);
+    const backup = result.backup ?? { date: '', files: [] };
     console.log(
-      `[log-maintenance] 备份 ${result.backup.files.length} 个文件（${result.backup.date || '无数据'}），清理 ${removed} 条日志`,
+      `[log-maintenance] 备份 ${backup.files.length} 个文件（${backup.date || '无数据'}），清理 ${removed} 条日志`,
     );
   } catch (error) {
     console.error('[log-maintenance] 执行失败：', error);

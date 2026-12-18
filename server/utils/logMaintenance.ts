@@ -42,8 +42,13 @@ function formatRow(table: LogTable, row: Record<string, unknown>): string {
 
 /** 备份目录（cwd 相对；服务以项目根为 cwd 启动；.gitignore 已忽略 /data） */
 const BACKUP_DIR = 'data/log-backup';
-/** 保留天数：只留最近 7 天 */
+/** 保留天数：登录/操作日志只留最近 7 天（按天） */
 const KEEP_DAYS = 7;
+/**
+ * 访问日志按条数封顶：量最大且可被扫描刷爆，按条数封顶比按天更稳。
+ * 默认 1 万条，运行时由 runtimeConfig.logMaxRequestRows 覆盖。
+ */
+const MAX_REQUEST_ROWS = 10_000;
 
 /** 本地时区的昨日 [开始, 结束) 边界，与表内 created_at（localtime 存储）对齐 */
 function yesterdayRange(): { start: string; end: string; date: string } {
@@ -84,11 +89,23 @@ export function backupYesterdayLogs(): { date: string; files: string[] } {
   return { date, files };
 }
 
-/** 清理 N 天前的日志（本地时区边界，与被清理数据本应已在各自「昨日」备份过） */
-export function purgeOldLogs(keepDays = KEEP_DAYS): Record<LogTable, number> {
+/**
+ * 清理过期日志（本地时区边界，与被清理数据本应已在各自「昨日」备份过）：
+ * - request_logs 按条数封顶（保留最新 maxRows 条，按 id 降序）；
+ * - login_logs / operation_logs 按天数保留（keepDays）。
+ * 访问日志量最大、可被扫描器刷爆，按条数才真正可控。
+ */
+export function purgeOldLogs(keepDays = KEEP_DAYS, maxRows = MAX_REQUEST_ROWS): Record<LogTable, number> {
   const db = useDb();
   const removed = {} as Record<LogTable, number>;
-  for (const table of TABLES) {
+
+  const rows = Math.min(Math.max(Math.round(maxRows) || MAX_REQUEST_ROWS, 100), 1_000_000);
+  const requestResult = db
+    .prepare(`DELETE FROM request_logs WHERE id NOT IN (SELECT id FROM request_logs ORDER BY id DESC LIMIT ?)`)
+    .run(rows);
+  removed.request_logs = Number(requestResult.changes ?? 0);
+
+  for (const table of ['login_logs', 'operation_logs'] as const) {
     const result = db
       .prepare(`DELETE FROM ${table} WHERE created_at < datetime('now', 'localtime', ?)`)
       .run(`-${keepDays} day`);
@@ -97,10 +114,12 @@ export function purgeOldLogs(keepDays = KEEP_DAYS): Record<LogTable, number> {
   return removed;
 }
 
-/** 每日维护入口：先备份昨日，再清理过期数据 */
-export function runLogMaintenance(): {
+/** 每日维护入口：先备份昨日，再按策略清理 */
+export function runLogMaintenance(options?: { keepDays?: number; maxRequestRows?: number }): {
   backup: { date: string; files: string[] };
   purged: Record<LogTable, number>;
 } {
-  return { backup: backupYesterdayLogs(), purged: purgeOldLogs() };
+  const { backup } = backupYesterdayLogs();
+  const purged = purgeOldLogs(options?.keepDays, options?.maxRequestRows);
+  return { backup, purged };
 }
