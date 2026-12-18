@@ -13,7 +13,6 @@ const { y } = useWindowScroll();
 /** 导航：图标 + 文字，不使用下划线 */
 const navs = [
   { label: '首页', to: '/', icon: 'i-lucide-home' },
-  { label: '文章', to: '/#content', icon: 'i-lucide-file-text' },
   { label: '分类', to: '/categories', icon: 'i-lucide-folder-tree' },
   { label: '友链', to: '/links', icon: 'i-lucide-link' },
   { label: '相册', to: '/albums', icon: 'i-lucide-images' },
