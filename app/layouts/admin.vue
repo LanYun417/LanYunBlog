@@ -284,7 +284,7 @@ useEventListener(document, 'scroll', hideCellTip, true);
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col">
-        <header class="shrink-0 bg-(--el-bg-color)">
+        <header class="relative shrink-0 bg-(--el-bg-color)" :class="isMobile ? 'z-10' : 'z-50'">
           <div
             class="flex h-12.5 items-center justify-between border-b border-(--el-border-color-light) px-3 shadow sm:px-4"
           >
