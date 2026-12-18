@@ -10,6 +10,20 @@ const props = defineProps<{
 }>();
 
 const router = useRouter();
+
+/** 跳转型社交链接（过滤 mailto，邮箱走下面的点击复制） */
+const socials = computed(
+  () => props.author?.socials?.filter((item) => item.url && !item.url.startsWith('mailto:')) ?? [],
+);
+
+/** 点击复制的联系方式：邮箱 + 微信（后台「关于我」填写） */
+const contacts = computed(() => {
+  const list: Array<{ key: string; label: string; icon: string; value: string }> = [];
+  if (props.author?.email) list.push({ key: 'email', label: '邮箱', icon: 'i-lucide-mail', value: props.author.email });
+  if (props.author?.wechat)
+    list.push({ key: 'wechat', label: '微信', icon: 'i-lucide-message-circle', value: props.author.wechat });
+  return list;
+});
 const keyword = ref('');
 
 const { data: hot } = await usePublicArticlesApi({ pageSize: 5 });
@@ -47,9 +61,9 @@ const runtime = computed(() => formatRuntime(props.stats?.runningDays ?? 0));
           <h3 class="mt-3 text-[17px] font-semibold text-highlighted">{{ author.nickname }}</h3>
           <p class="mt-1 text-[12.5px] leading-relaxed text-muted">{{ author.bio }}</p>
 
-          <div v-if="author.socials?.length" class="mt-3 flex flex-wrap justify-center gap-2">
+          <div v-if="socials.length || contacts.length" class="mt-3 flex flex-wrap justify-center gap-2">
             <a
-              v-for="social in author.socials"
+              v-for="social in socials"
               :key="social.name"
               :href="social.url"
               :title="social.name"
@@ -59,6 +73,16 @@ const runtime = computed(() => formatRuntime(props.stats?.runningDays ?? 0));
             >
               <UIcon :name="social.icon" class="h-4 w-4" />
             </a>
+            <button
+              v-for="item in contacts"
+              :key="item.key"
+              type="button"
+              :title="`点击复制${item.label}`"
+              class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/70 text-muted shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary hover:text-white dark:bg-white/10 dark:text-muted-foreground dark:hover:bg-primary"
+              @click="copyContact(item.label, item.value)"
+            >
+              <UIcon :name="item.icon" class="h-4 w-4" />
+            </button>
           </div>
         </div>
       </div>

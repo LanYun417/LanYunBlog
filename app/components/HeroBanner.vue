@@ -7,7 +7,18 @@ const props = defineProps<{
   banner?: string;
 }>();
 
-const socials = computed(() => props.author?.socials?.filter((item) => item.url) ?? []);
+const socials = computed(
+  () => props.author?.socials?.filter((item) => item.url && !item.url.startsWith('mailto:')) ?? [],
+);
+
+/** 联系方式点击复制：邮箱走专用字段，微信走 author.wechat（后台「关于我」可填） */
+const contacts = computed(() => {
+  const list: Array<{ key: string; label: string; icon: string; value: string }> = [];
+  if (props.author?.email) list.push({ key: 'email', label: '邮箱', icon: 'i-lucide-mail', value: props.author.email });
+  if (props.author?.wechat)
+    list.push({ key: 'wechat', label: '微信', icon: 'i-lucide-message-circle', value: props.author.wechat });
+  return list;
+});
 
 /** 统计指标：SSR 即输出真实值，不做客户端补间，避免动画框架把内容卡在不可见 */
 const metrics = computed(() => [
@@ -128,7 +139,10 @@ function scrollToContent(): void {
         </template>
       </div>
 
-      <div v-if="socials.length" class="hero-fade hero-fade-4 mt-8 flex items-center justify-center space-x-4">
+      <div
+        v-if="socials.length || contacts.length"
+        class="hero-fade hero-fade-4 mt-8 flex items-center justify-center space-x-4"
+      >
         <UTooltip v-for="item in socials" :key="item.url" :text="item.name">
           <!-- 原生 a + flex 居中：UButton 的 gap-2/p-2 + 两个空 slot 会把图标推离圆心 -->
           <a
@@ -141,13 +155,23 @@ function scrollToContent(): void {
             <UIcon :name="item.icon || 'i-lucide-link'" class="size-5 shrink-0" />
           </a>
         </UTooltip>
+        <UTooltip v-for="item in contacts" :key="item.key" :text="`点击复制${item.label}`">
+          <button
+            type="button"
+            class="hero-social flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-all duration-300 hover:scale-110 hover:bg-white/30"
+            :aria-label="`复制${item.label}`"
+            @click="copyContact(item.label, item.value)"
+          >
+            <UIcon :name="item.icon" class="size-5 shrink-0" />
+          </button>
+        </UTooltip>
       </div>
     </div>
 
     <UTooltip text="向下浏览">
       <button
         type="button"
-        class="hero-hint icon-action absolute bottom-8 left-1/2 z-10 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full text-white/80 hover:bg-white/10 hover:text-white"
+        class="hero-hint icon-action absolute bottom-4 left-1/2 z-10 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full text-white/80 hover:bg-white/10 hover:text-white"
         aria-label="向下浏览文章列表"
         @click="scrollToContent"
       >
