@@ -68,6 +68,9 @@ function applyThinkingPayload(payload: Record<string, unknown>, config: ReturnTy
 export default defineEventHandler(async (event) => {
   requireAdmin(event);
 
+  // 连通性测试会真实请求上游，计入同一限额，防止用测试接口绕过生成限流
+  assertRateLimit(event, 'ai-generate', 60_000, 20);
+
   const body = await readBody<TestBody>(event);
   const config = effectiveConfig(body ?? {});
 

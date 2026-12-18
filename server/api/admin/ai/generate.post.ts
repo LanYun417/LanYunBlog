@@ -162,6 +162,9 @@ function slugFromReasoning(reasoning: string): string {
 export default defineEventHandler(async (event) => {
   requireAdmin(event);
 
+  // AI 调用直接消耗 API Key 额度：已登录也按 IP 限流，防脚本刷接口烧钱
+  assertRateLimit(event, 'ai-generate', 60_000, 20);
+
   const body = await readBody<GenerateBody>(event);
   const type = body.type === 'slug' || body.type === 'summary' ? (body.type as GenerateType) : null;
   if (!type) throw createError({ statusCode: 400, statusMessage: '无效的生成类型' });

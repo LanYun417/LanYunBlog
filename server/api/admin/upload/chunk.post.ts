@@ -6,6 +6,10 @@
 export default defineEventHandler(async (event) => {
   requireAdmin(event);
 
+  // 分片上传同样计入上传限额（按 IP）：分片频率高但与直传共用同一上限，
+  // 正常大文件上传（几十片远传一次）远不会触及
+  assertRateLimit(event, 'upload', 60_000, 30);
+
   const parts = await readMultipartFormData(event);
   if (!parts?.length) throw apiError('没有收到分片数据', 400);
 

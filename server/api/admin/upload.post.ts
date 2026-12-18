@@ -1,6 +1,9 @@
 export default defineEventHandler(async (event) => {
   requireAdmin(event);
 
+  // 上传消耗 sharp 转换 + 磁盘：按 IP 限流，防脚本刷爆
+  assertRateLimit(event, 'upload', 60_000, 30);
+
   const parts = await readMultipartFormData(event);
   if (!parts?.length) throw apiError('没有收到文件', 400);
 
