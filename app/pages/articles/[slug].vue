@@ -327,7 +327,7 @@ const metrics = computed(() => [
         <div class="mx-auto max-w-350 gap-8">
           <UCard
             :ui="{ root: 'overflow-visible', body: 'p-5 sm:p-9' }"
-            class="shadow-[0_2px_24px_rgba(16,24,40,0.05)]"
+            class="article-reader-card shadow-[0_2px_24px_rgba(16,24,40,0.05)]"
             data-reveal
           >
             <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_200px]">
