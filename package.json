@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "nuxt build",
+    "postbuild": "node scripts/copy-geo-xdb.mjs",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
