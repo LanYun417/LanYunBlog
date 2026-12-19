@@ -1,5 +1,5 @@
-# Nuxt dev/build outputs
-.output
+# Nuxt dev/build outputs（含打包压缩包 .output*.rar）
+.output*
 .data
 .nuxt
 .nitro
