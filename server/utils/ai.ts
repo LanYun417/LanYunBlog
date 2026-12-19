@@ -33,6 +33,8 @@ export interface AiSettings {
   topP: number | null;
   /** 最大输出 token（null = 默认 512） */
   maxOutputTokens: number | null;
+  /** slug 最大长度（默认 60，范围 20-120） */
+  maxResultSlug: number | null;
   /** 是否多模态模型：开启后全文润色会把正文图片一起发给模型 */
   multimodal: boolean;
   /** 生图 API Key（仅服务端使用） */
@@ -61,6 +63,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   temperature: null,
   topP: null,
   maxOutputTokens: null,
+  maxResultSlug: 60,
   multimodal: false,
   imageApiKey: '',
   imageBaseUrl: 'https://api.agnes-ai.cn/v1',
@@ -115,6 +118,10 @@ export function getAiSettings(): AiSettings {
       typeof saved.maxOutputTokens === 'number' && saved.maxOutputTokens > 0
         ? Math.min(Math.round(saved.maxOutputTokens), 8192)
         : d.maxOutputTokens,
+    maxResultSlug:
+      typeof saved.maxResultSlug === 'number' && saved.maxResultSlug > 0
+        ? Math.min(120, Math.max(20, Math.round(saved.maxResultSlug)))
+        : d.maxResultSlug,
     multimodal: saved.multimodal === true,
     imageApiKey: typeof saved.imageApiKey === 'string' ? saved.imageApiKey : d.imageApiKey,
     imageBaseUrl:
@@ -190,6 +197,10 @@ export function updateAiSettings(input: Record<string, unknown>): void {
         : input.maxOutputTokens > 0
           ? Math.min(Math.round(input.maxOutputTokens), 8192)
           : null;
+  }
+  if (input.maxResultSlug === null || typeof input.maxResultSlug === 'number') {
+    next.maxResultSlug =
+      input.maxResultSlug === null ? null : Math.min(120, Math.max(20, Math.round(input.maxResultSlug)));
   }
 
   if (typeof input.multimodal === 'boolean') next.multimodal = input.multimodal;

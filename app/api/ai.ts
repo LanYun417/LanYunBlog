@@ -15,6 +15,8 @@ export interface AiSettings {
   temperature: number | null;
   topP: number | null;
   maxOutputTokens: number | null;
+  /** slug 最大长度 */
+  maxResultSlug: number | null;
   /** 多模态模型：全文润色时会把正文图片一起发给模型 */
   multimodal: boolean;
   imageBaseUrl: string;
@@ -38,6 +40,7 @@ export interface AiSettingsInput {
   temperature?: number | null;
   topP?: number | null;
   maxOutputTokens?: number | null;
+  maxResultSlug?: number | null;
   multimodal?: boolean;
   imageApiKey?: string;
   imageBaseUrl?: string;

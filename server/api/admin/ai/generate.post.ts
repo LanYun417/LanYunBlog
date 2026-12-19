@@ -26,15 +26,16 @@ const MAX_CONTENT = 8000;
 /** 全文润色：整篇文章以 HTML 传入，预算放宽到 2 万字 */
 const MAX_CONTENT_ARTICLE = 20_000;
 const MAX_RESULT_SLUG = 100;
+const DEFAULT_MAX_RESULT_SLUG = 60; // slug 默认最大长度
 const MAX_RESULT_SUMMARY = 400;
 const DEFAULT_MAX_TOKENS = 512;
 
 /** 各类型的系统提示词：严格要求只输出目标文本，不要解释/引号/Markdown */
-function systemPrompt(type: GenerateType): string {
+function systemPrompt(type: GenerateType, maxSlugLen: number): string {
   if (type === 'slug') {
     return [
       '你是博客系统的 slug 生成器。根据用户给出的名称，生成一个英文小写 URL slug。',
-      '规则：只使用小写英文字母、数字和连字符；单词间用单个连字符；不要空格、中文、引号、Markdown 或任何解释；只输出 slug 本身。',
+      `规则：只使用小写英文字母、数字和连字符；单词间用单个连字符；不要空格、中文、引号、Markdown 或任何解释；长度不超过 ${maxSlugLen} 字符；只输出 slug 本身。`,
     ].join(' ');
   }
   if (type === 'polish') {
@@ -250,10 +251,11 @@ export default defineEventHandler(async (event) => {
     ? [{ type: 'text', text: userPrompt(type, title, context, content) }, ...imageParts]
     : userPrompt(type, title, context, content);
 
+  const maxSlugLen = type === 'slug' ? (config.maxResultSlug ?? DEFAULT_MAX_RESULT_SLUG) : 0;
   const payload: Record<string, unknown> = {
     model: config.model,
     messages: [
-      { role: 'system', content: systemPrompt(type) + imageHint },
+      { role: 'system', content: systemPrompt(type, maxSlugLen) + imageHint },
       { role: 'user', content: userContent },
     ],
     stream: false,
