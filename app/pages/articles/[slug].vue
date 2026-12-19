@@ -277,6 +277,10 @@ const { play: playTypewriter, stop: stopTypewriter } = useArticleTypewriter(
 
 function prepareArticleContent(): void {
   nextTick(() => {
+    // 无论是否开启打字机，都要先移除待播隐藏类，防止关闭打字机时内容一直透明
+    const container = document.getElementById('article-content');
+    if (container) container.classList.remove('typewriter-pending');
+
     if (typewriterEnabled.value) {
       playTypewriter(parsed.value.html);
     } else {
