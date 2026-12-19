@@ -1,5 +1,8 @@
 import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { H3Event } from 'h3';
+import { getClientIp } from './log';
+import { getHeader } from 'h3';
 import type {
   Album,
   Article,
@@ -327,8 +330,32 @@ export function getArticleById(id: number): Article | null {
   return { ...mapArticle(row), content: row.content };
 }
 
-export function incrementViews(id: number): void {
+/** 简单的内存去重：同一 IP+UA 30 分钟内只计 1 次 */
+const VIEW_DEDUP_TTL = 30 * 60 * 1000;
+const viewDedupCache = new Map<string, number>();
+
+function dedupKey(event: H3Event): string {
+  const ip = getClientIp(event);
+  const ua = getHeader(event, 'user-agent') ?? '';
+  return `${ip}|${ua}`.slice(0, 200);
+}
+
+export function incrementViews(id: number, event?: H3Event): boolean {
+  if (event) {
+    const key = dedupKey(event);
+    const now = Date.now();
+    const last = viewDedupCache.get(key);
+    if (last && now - last < VIEW_DEDUP_TTL) return false;
+    viewDedupCache.set(key, now);
+    // 简单清理防内存泄漏：每 1000 次新键清理一次过期项
+    if (viewDedupCache.size > 1000) {
+      for (const [k, v] of viewDedupCache.entries()) {
+        if (now - v >= VIEW_DEDUP_TTL) viewDedupCache.delete(k);
+      }
+    }
+  }
   useDb().prepare('UPDATE articles SET views = views + 1 WHERE id = ?').run(id);
+  return true;
 }
 
 export function getAdjacentArticles(article: ArticleSummary): {

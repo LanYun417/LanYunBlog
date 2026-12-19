@@ -5,9 +5,9 @@ export default defineEventHandler((event) => {
   const article = getArticleBySlug(slug);
   if (!article) throw apiError('文章不存在或已被删除', 404);
 
-  incrementViews(article.id);
+  const counted = incrementViews(article.id, event);
   return ok({
-    article: { ...article, views: article.views + 1 },
+    article: { ...article, views: article.views + (counted ? 1 : 0) },
     ...getAdjacentArticles(article),
   });
 });
