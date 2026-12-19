@@ -210,11 +210,13 @@ async function retry(task: { file: File }): Promise<void> {
 <template>
   <div class="space-y-3">
     <!-- tab 切换：全部文件 / 图片文件 / 上传 -->
-    <ElTabs v-model="activeTab" type="card" class="admin-tabs">
-      <ElTabPane label="全部文件" name="all" />
-      <ElTabPane label="图片文件" name="image" />
-      <ElTabPane label="上传文件" name="upload" />
-    </ElTabs>
+    <div class="admin-card px-3 py-2 sm:px-4">
+      <ElTabs v-model="activeTab" class="admin-tabs">
+        <ElTabPane label="全部文件" name="all" />
+        <ElTabPane label="图片文件" name="image" />
+        <ElTabPane label="上传文件" name="upload" />
+      </ElTabs>
+    </div>
 
     <!-- 筛选 + 统计 -->
     <div v-if="activeTab !== 'upload'" class="admin-card px-3 py-2.5 sm:px-4">
