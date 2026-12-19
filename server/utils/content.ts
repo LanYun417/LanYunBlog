@@ -216,6 +216,8 @@ interface ListArticleOptions {
   categoryId?: number;
   tagSlug?: string;
   q?: string;
+  /** 按发布日期筛选（YYYY-MM），用于归档页 */
+  month?: string;
   includeDraft?: boolean;
   topOnly?: boolean;
   status?: 'draft' | 'published';
@@ -268,6 +270,11 @@ export function listArticles(options: ListArticleOptions = {}): PagedResult<Arti
   if (options.q) {
     where.push('(a.title LIKE ? OR a.summary LIKE ?)');
     params.push(`%${options.q}%`, `%${options.q}%`);
+  }
+
+  if (options.month && /^\d{4}-\d{2}$/.test(options.month)) {
+    where.push("strftime('%Y-%m', COALESCE(a.published_at, a.created_at)) = ?");
+    params.push(options.month);
   }
 
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';

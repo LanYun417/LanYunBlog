@@ -31,10 +31,13 @@ const updatedAfterPublish = computed(() => {
       class="flex h-full flex-col overflow-hidden rounded-2xl border border-black/6 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-[0_18px_45px_-14px_rgba(37,99,235,0.28)] dark:border-white/10 dark:bg-(--ly-card-bg)"
     >
       <div class="relative h-44 overflow-hidden bg-elevated" :style="coverStyle">
-        <img
+        <NuxtImg
           v-if="article.cover"
           :src="article.cover"
           :alt="article.title"
+          :width="480"
+          :height="264"
+          sizes="sm:100vw md:50vw lg:380px"
           loading="lazy"
           class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
         />

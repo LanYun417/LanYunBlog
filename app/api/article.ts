@@ -13,6 +13,7 @@ export interface ArticleQuery {
   q?: string | Ref<string>;
   category?: string | Ref<string | undefined>;
   tag?: string | Ref<string | undefined>;
+  month?: string | Ref<string | undefined>;
 }
 
 export function usePublicArticlesApi(query: ArticleQuery) {

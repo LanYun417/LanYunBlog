@@ -14,6 +14,7 @@ const { y } = useWindowScroll();
 const navs = [
   { label: '首页', to: '/', icon: 'i-lucide-home' },
   { label: '分类', to: '/categories', icon: 'i-lucide-folder-tree' },
+  { label: '归档', to: '/archives', icon: 'i-lucide-calendar-days' },
   { label: '友链', to: '/links', icon: 'i-lucide-link' },
   { label: '相册', to: '/albums', icon: 'i-lucide-images' },
   { label: '关于', to: '/about', icon: 'i-lucide-user-round' },

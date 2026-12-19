@@ -6,6 +6,7 @@ const props = withDefaults(
   defineProps<{
     category?: string;
     tag?: string;
+    month?: string;
     searchable?: boolean;
     showHeader?: boolean;
     pagination?: boolean;
@@ -31,6 +32,7 @@ const { data, pending, refresh } = await usePublicArticlesApi({
   pageSize: props.pageSize,
   category: props.category,
   tag: props.tag,
+  month: props.month,
   q: activeQ,
 });
 
