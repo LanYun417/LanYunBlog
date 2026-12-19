@@ -401,15 +401,9 @@ async function save(): Promise<void> {
                     <UIcon name="i-lucide-brain" class="h-4 w-4 text-(--el-color-primary)" />
                     <span class="text-[13.5px] font-medium text-(--el-text-color-primary)">AI 文本模型</span>
                   </div>
-                  <span
-                    class="shrink-0 rounded-full px-2 py-0.5 text-[11px]"
-                    :class="
-                      aiHasKey
-                        ? 'bg-(--el-color-success-light-9) text-(--el-color-success)'
-                        : 'bg-(--el-fill-color-light) text-(--el-text-color-placeholder)'
-                    "
-                    >{{ aiHasKey ? '已配置' : '未配置' }}</span
-                  >
+                  <ElTag size="small" effect="light" :type="aiHasKey ? 'success' : 'info'" class="shrink-0">{{
+                    aiHasKey ? '已配置' : '未配置'
+                  }}</ElTag>
                 </div>
               </template>
               <p class="mt-2 text-[12px] text-(--el-text-color-placeholder)">
@@ -585,15 +579,9 @@ async function save(): Promise<void> {
                       >AI 生图模型（文章封面）</span
                     >
                   </div>
-                  <span
-                    class="shrink-0 rounded-full px-2 py-0.5 text-[11px]"
-                    :class="
-                      aiHasImageKey
-                        ? 'bg-(--el-color-success-light-9) text-(--el-color-success)'
-                        : 'bg-(--el-fill-color-light) text-(--el-text-color-placeholder)'
-                    "
-                    >{{ aiHasImageKey ? '已配置' : '未配置' }}</span
-                  >
+                  <ElTag size="small" effect="light" :type="aiHasImageKey ? 'success' : 'info'" class="shrink-0">{{
+                    aiHasImageKey ? '已配置' : '未配置'
+                  }}</ElTag>
                 </div>
               </template>
               <p class="mt-2 text-[12px] text-(--el-text-color-placeholder)">
