@@ -28,6 +28,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   }
 
   function revealNow(element: HTMLElement): void {
+    element.dataset.revealDone = '1';
     gsap.to(element, {
       autoAlpha: 1,
       y: 0,
@@ -45,11 +46,13 @@ export default defineNuxtPlugin((nuxtApp) => {
           if (!entry.isIntersecting) continue;
           const element = entry.target as HTMLElement;
           observer?.unobserve(element);
-          element.dataset.revealDone = '1';
           revealNow(element);
         }
       },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+      // 必须用 threshold 0（任意像素进入视口即触发），不能按面积比例：
+      // 移动端长文卡片可达上万 px 高，0.08 意味着需要 8% 面积可见（>800px），
+      // 超过手机视口能显示的上限，元素永远达不到阈值 → 正文一直隐藏。
+      { rootMargin: '0px 0px -8% 0px', threshold: 0 },
     );
 
     for (const element of gsap.utils.toArray<HTMLElement>('[data-reveal]')) {
@@ -66,16 +69,28 @@ export default defineNuxtPlugin((nuxtApp) => {
     }
   }
 
-  /** 兜底清理：绑定后仍未显示且已在视口内的元素强制显示（IO 失联场景） */
+  /** 兜底清理：绑定后仍未显示且已在视口内的元素强制显示（IO 失联/长元素场景） */
   function sweepStuck(): void {
     if (reduced) return;
     for (const element of gsap.utils.toArray<HTMLElement>('[data-reveal]')) {
       if (element.dataset.revealBound !== '1' || element.dataset.revealDone === '1') continue;
       const style = window.getComputedStyle(element);
       if (inViewport(element) && (style.visibility === 'hidden' || style.opacity === '0')) {
+        observer?.unobserve(element);
         revealNow(element);
       }
     }
+  }
+
+  /** 滚动/缩放时兜底扫描（rAF 节流）：即使 IO 不回调，滚到可见区也会显示 */
+  let sweepQueued = false;
+  function queueSweep(): void {
+    if (sweepQueued) return;
+    sweepQueued = true;
+    requestAnimationFrame(() => {
+      sweepQueued = false;
+      sweepStuck();
+    });
   }
 
   function scheduleBind(): void {
@@ -84,10 +99,12 @@ export default defineNuxtPlugin((nuxtApp) => {
     requestAnimationFrame(() => {
       scheduled = false;
       bindReveals();
-      if (sweepTimer) clearTimeout(sweepTimer);
-      sweepTimer = setTimeout(sweepStuck, 3000);
+      if (!sweepTimer) sweepTimer = setTimeout(sweepStuck, 3000);
     });
   }
+
+  window.addEventListener('scroll', queueSweep, { passive: true });
+  window.addEventListener('resize', queueSweep, { passive: true });
 
   // 异步内容插入后自动补绑，避免列表项停留在隐藏状态
   const mutation = new MutationObserver(scheduleBind);
