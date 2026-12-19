@@ -26,11 +26,11 @@ function submitSearch(): void {
 <template>
   <UModal
     :open="open"
-    :ui="{ content: 'sm:max-w-lg', overlay: 'bg-black/45 backdrop-blur-sm' }"
+    :ui="{ content: 'w-[min(92vw,520px)] max-w-none', overlay: 'bg-black/45 backdrop-blur-sm' }"
     @update:open="open = $event"
   >
     <template #content>
-      <form class="p-5" @submit.prevent="submitSearch">
+      <form class="w-full p-5" @submit.prevent="submitSearch">
         <p class="mb-3 flex items-center gap-2 text-[15px] font-semibold text-highlighted">
           <UIcon name="i-lucide-search" class="h-4.5 w-4.5 text-primary" />
           搜索文章
