@@ -27,6 +27,13 @@
   --ly-body-fg: #3c4452;
   --ly-heading-fg: #16181d;
   --ly-font-reading: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', Georgia, serif;
+  /* 代码高亮 token 色（浅色） */
+  --ly-code-keyword: #8250df;
+  --ly-code-string: #0a7f43;
+  --ly-code-number: #b45309;
+  --ly-code-comment: #8b93a1;
+  --ly-code-builtin: #1f63d6;
+  --ly-code-title: #b91c1c;
 
   /*
    * Nuxt UI 语义变量显式落地（浅色）：
@@ -61,6 +68,13 @@ html.dark {
   --ly-soft-bg: #1c2029;
   --ly-body-fg: #c8d1df;
   --ly-heading-fg: #f3f6fb;
+  /* 代码高亮 token 色（深色，代码底始终为深色） */
+  --ly-code-keyword: #c792ea;
+  --ly-code-string: #7ee787;
+  --ly-code-number: #f2cc60;
+  --ly-code-comment: #7d8590;
+  --ly-code-builtin: #82aaff;
+  --ly-code-title: #ff7b72;
 
   color-scheme: dark;
 
@@ -568,6 +582,46 @@ html.dark *::-webkit-scrollbar-thumb {
   font-weight: 400;
 }
 
+/* highlight.js token 配色：代码底固定深色，因此浅/深色模式用同一组语义色即可 */
+.article-body pre code .hljs-keyword,
+.article-body pre code .hljs-selector-tag,
+.article-body pre code .hljs-literal,
+.article-body pre code .hljs-section {
+  color: var(--ly-code-keyword);
+}
+
+.article-body pre code .hljs-string,
+.article-body pre code .hljs-regexp,
+.article-body pre code .hljs-addition,
+.article-body pre code .hljs-attribute {
+  color: var(--ly-code-string);
+}
+
+.article-body pre code .hljs-number,
+.article-body pre code .hljs-meta,
+.article-body pre code .hljs-symbol {
+  color: var(--ly-code-number);
+}
+
+.article-body pre code .hljs-comment,
+.article-body pre code .hljs-quote {
+  color: var(--ly-code-comment);
+  font-style: italic;
+}
+
+.article-body pre code .hljs-built_in,
+.article-body pre code .hljs-type,
+.article-body pre code .hljs-params {
+  color: var(--ly-code-builtin);
+}
+
+.article-body pre code .hljs-title,
+.article-body pre code .hljs-title.function_,
+.article-body pre code .hljs-function .hljs-title,
+.article-body pre code .hljs-name {
+  color: var(--ly-code-title);
+}
+
 .article-body img {
   display: block;
   max-width: 100%;
@@ -576,6 +630,7 @@ html.dark *::-webkit-scrollbar-thumb {
   border: 1px solid var(--ly-card-border);
   border-radius: 14px;
   box-shadow: 0 14px 34px rgba(16, 24, 40, 0.1);
+  cursor: zoom-in;
 }
 
 html.dark .article-body img {

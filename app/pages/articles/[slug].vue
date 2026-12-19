@@ -1,5 +1,36 @@
 <script setup lang="ts">
+import hljs from 'highlight.js/lib/core';
+import bash from 'highlight.js/lib/languages/bash';
+import css from 'highlight.js/lib/languages/css';
+import go from 'highlight.js/lib/languages/go';
+import javascript from 'highlight.js/lib/languages/javascript';
+import json from 'highlight.js/lib/languages/json';
+import python from 'highlight.js/lib/languages/python';
+import rust from 'highlight.js/lib/languages/rust';
+import sql from 'highlight.js/lib/languages/sql';
+import typescript from 'highlight.js/lib/languages/typescript';
+import xml from 'highlight.js/lib/languages/xml';
+import yaml from 'highlight.js/lib/languages/yaml';
 import { useArticleDetailApi } from '~/api';
+
+/** 只注册常用语言，避免把整个 highlight.js 打进客户端包 */
+const HIGHLIGHT_LANGUAGES: Record<string, Parameters<typeof hljs.registerLanguage>[1]> = {
+  bash,
+  css,
+  go,
+  javascript,
+  js: javascript,
+  json,
+  python,
+  rust,
+  sql,
+  ts: typescript,
+  typescript,
+  xml,
+  html: xml,
+  yaml,
+};
+for (const [name, language] of Object.entries(HIGHLIGHT_LANGUAGES)) hljs.registerLanguage(name, language);
 
 const route = useRoute();
 
@@ -148,6 +179,17 @@ function enhanceCodeBlocks(): void {
 
   if (!root) return;
 
+  // 语法高亮：highlightElement 会读取 language-* class，未指定时自动识别；重复渲染不二次包裹
+  root.querySelectorAll('pre code').forEach((block) => {
+    const element = block as HTMLElement;
+    if (element.classList.contains('hljs')) return;
+    try {
+      hljs.highlightElement(element);
+    } catch {
+      /* 高亮失败不影响代码展示与复制 */
+    }
+  });
+
   root.querySelectorAll('pre').forEach((pre) => {
     if (pre.querySelector('.code-copy-btn')) return;
 
@@ -247,6 +289,37 @@ const updatedText = computed(() => {
   return formatDateTime(updated);
 });
 
+/** 正文图片灯箱：与相册一致，点击图片放大，左右键切换 */
+const lightboxOpen = ref(false);
+const lightboxIndex = ref(-1);
+const lightboxImages = ref<Array<{ src: string; alt: string }>>([]);
+const activeLightboxImage = computed(() => lightboxImages.value[lightboxIndex.value] ?? null);
+
+function onArticleImageClick(event: MouseEvent): void {
+  const target = event.target;
+  if (!(target instanceof HTMLImageElement)) return;
+  const root = document.getElementById('article-content');
+  const images = Array.from(root?.querySelectorAll('img') ?? []);
+  const index = images.indexOf(target);
+  if (index < 0) return;
+  event.preventDefault();
+  lightboxImages.value = images.map((image) => ({ src: image.currentSrc || image.src, alt: image.alt || '' }));
+  lightboxIndex.value = index;
+  lightboxOpen.value = true;
+}
+
+function moveLightbox(step: number): void {
+  const next = lightboxIndex.value + step;
+  if (next < 0 || next >= lightboxImages.value.length) return;
+  lightboxIndex.value = next;
+}
+
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+  if (!lightboxOpen.value) return;
+  if (event.key === 'ArrowLeft') moveLightbox(-1);
+  if (event.key === 'ArrowRight') moveLightbox(1);
+});
+
 const metrics = computed(() => [
   { icon: 'i-lucide-calendar', text: formatDate(article.value?.publishedAt || article.value?.createdAt) },
 
@@ -332,7 +405,7 @@ const metrics = computed(() => [
           >
             <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_200px]">
               <div class="min-w-0">
-                <div id="article-content" class="article-body" v-html="parsed.html" />
+                <div id="article-content" class="article-body" @click="onArticleImageClick" v-html="parsed.html" />
 
                 <div
                   v-if="article.tags.length"
@@ -420,5 +493,40 @@ const metrics = computed(() => [
         </div>
       </UContainer>
     </div>
+
+    <UModal v-model:open="lightboxOpen" :ui="{ content: 'bg-transparent ring-0 shadow-none', overlay: 'bg-black/85' }">
+      <template #content>
+        <div class="flex flex-col items-center gap-3 p-4" @click.self="lightboxOpen = false">
+          <img
+            v-if="activeLightboxImage"
+            :src="activeLightboxImage.src"
+            :alt="activeLightboxImage.alt"
+            class="max-h-[78vh] max-w-[92vw] rounded-xl object-contain shadow-2xl"
+          />
+          <div class="flex items-center gap-4 text-white/80">
+            <UButton
+              icon="i-lucide-chevron-left"
+              color="neutral"
+              variant="ghost"
+              class="text-white hover:bg-white/15"
+              aria-label="上一张"
+              @click="moveLightbox(-1)"
+            />
+            <div class="max-w-xl text-center">
+              <p class="truncate text-[13px]">{{ activeLightboxImage?.alt || '正文图片' }}</p>
+              <p class="mt-0.5 text-[12px] text-white/60">{{ lightboxIndex + 1 }} / {{ lightboxImages.length }}</p>
+            </div>
+            <UButton
+              icon="i-lucide-chevron-right"
+              color="neutral"
+              variant="ghost"
+              class="text-white hover:bg-white/15"
+              aria-label="下一张"
+              @click="moveLightbox(1)"
+            />
+          </div>
+        </div>
+      </template>
+    </UModal>
   </article>
 </template>
