@@ -12,7 +12,7 @@ import { readSetting, writeSetting } from './db';
 export interface AiSettings {
   /** API Key（仅服务端使用） */
   apiKey: string;
-  /** 模型 ID，例如 Qwen/Qwen2.5-7B-Instruct */
+  /** 模型 ID（在设置页按所用服务商填写） */
   model: string;
   /** 请求地址：fullUrl=false 时自动补 /chat/completions */
   baseUrl: string;
@@ -36,8 +36,10 @@ export interface AiSettings {
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
   apiKey: '',
-  model: 'Qwen/Qwen2.5-7B-Instruct',
-  baseUrl: 'https://api.siliconflow.cn/v1/chat/completions',
+  /** 不给默认模型：由用户在设置页按所用网关自行填写 */
+  model: '',
+  /** 不给默认地址：由用户在设置页填写 OpenAI 兼容接口地址 */
+  baseUrl: '',
   fullUrl: false,
   modelName: '',
   thinkingMode: 'chat_template_thinking_false',

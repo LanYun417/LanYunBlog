@@ -181,6 +181,12 @@ export default defineEventHandler(async (event) => {
   if (!config.apiKey) {
     throw createError({ statusCode: 400, statusMessage: '请先在站点设置中配置 AI API Key' });
   }
+  if (!config.model) {
+    throw createError({ statusCode: 400, statusMessage: '请先在站点设置中配置 AI 模型 ID' });
+  }
+  if (!config.baseUrl) {
+    throw createError({ statusCode: 400, statusMessage: '请先在站点设置中配置 AI 请求地址' });
+  }
 
   const payload: Record<string, unknown> = {
     model: config.model,

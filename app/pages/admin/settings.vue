@@ -70,8 +70,8 @@ async function upload(type: 'logo' | 'favicon' | 'banner', event: Event): Promis
 /** AI 助手配置（API Key 保存后只显示是否已配置，不回显明文） */
 const aiForm = reactive({
   apiKey: '',
-  model: 'Qwen/Qwen2.5-7B-Instruct',
-  baseUrl: 'https://api.siliconflow.cn/v1/chat/completions',
+  model: '',
+  baseUrl: '',
   fullUrl: false,
   modelName: '',
   thinkingMode: 'chat_template_thinking_false' as AiThinkingMode,
@@ -90,11 +90,11 @@ const aiTestResult = ref('');
 const thinkingModeOptions: Array<{ value: AiThinkingMode; label: string; hint: string }> = [
   {
     value: 'chat_template_thinking_false',
-    label: '关闭（NVIDIA / vLLM）',
+    label: '关闭思考（vLLM 系）',
     hint: '注入 chat_template_kwargs.thinking=false',
   },
-  { value: 'enable_thinking_false', label: '关闭（硅基流动 Qwen3）', hint: '注入 enable_thinking=false' },
-  { value: 'reasoning_effort_low', label: '低思考（OpenAI o 系列）', hint: '注入 reasoning_effort=low' },
+  { value: 'enable_thinking_false', label: '关闭思考（enable_thinking）', hint: '注入 enable_thinking=false' },
+  { value: 'reasoning_effort_low', label: '低思考（reasoning_effort）', hint: '注入 reasoning_effort=low' },
   { value: 'none', label: '不调整', hint: '不注入任何思考参数，由模型默认行为决定' },
   { value: 'custom', label: '自定义', hint: '自行填写参数路径与值，点号表示嵌套' },
 ];
@@ -385,7 +385,7 @@ async function save(): Promise<void> {
             </div>
             <div>
               <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">模型 ID</label>
-              <ElInput v-model="aiForm.model" size="small" placeholder="输入模型 ID，例如 Qwen/Qwen2.5-7B-Instruct" />
+              <ElInput v-model="aiForm.model" size="small" placeholder="输入模型 ID（以所用服务商文档为准）" />
             </div>
             <div>
               <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">

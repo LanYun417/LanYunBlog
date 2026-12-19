@@ -80,6 +80,9 @@ export default defineEventHandler(async (event) => {
   if (!config.model) {
     throw createError({ statusCode: 400, statusMessage: '请先填写模型 ID' });
   }
+  if (!config.baseUrl) {
+    throw createError({ statusCode: 400, statusMessage: '请先填写请求地址' });
+  }
 
   const payload: Record<string, unknown> = {
     model: config.model,
