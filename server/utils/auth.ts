@@ -76,7 +76,13 @@ export function clearAdminCookie(event: H3Event): void {
   deleteCookie(event, COOKIE_NAME, { path: '/' });
 }
 
+/** 未设置访问密码时，后台完全开放，无需 Cookie */
+export function isPasswordRequired(): boolean {
+  return Boolean(adminPassword());
+}
+
 export function isAdmin(event: H3Event): boolean {
+  if (!isPasswordRequired()) return true;
   return verifyAdminToken(getCookie(event, COOKIE_NAME));
 }
 
@@ -130,15 +136,8 @@ export function randomFileName(extension: string): string {
   return `${Date.now().toString(36)}${randomBytes(6).toString('hex')}.${extension}`;
 }
 
-/** 默认密码只警告一次，避免每次登录刷屏 */
-let warnedDefaultPassword = false;
-
+/** 访问密码：未配置（空字符串）时返回空，表示后台不需要密码 */
 export function adminPassword(): string {
   const config = useRuntimeConfig();
-  if (config.adminPassword) return config.adminPassword;
-  if (!warnedDefaultPassword) {
-    warnedDefaultPassword = true;
-    console.warn('[auth] 未配置 NUXT_ADMIN_PASSWORD，正在使用默认密码 admin123 —— 公网部署前务必在 .env 中修改');
-  }
-  return 'admin123';
+  return typeof config.adminPassword === 'string' ? config.adminPassword.trim() : '';
 }

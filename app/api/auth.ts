@@ -3,6 +3,8 @@ import { get, post } from './request';
 
 export interface SessionResult {
   admin: boolean;
+  /** 后台是否设置了访问密码；false 表示免密访问 */
+  passwordRequired?: boolean;
 }
 
 export function loginApi(password: string): Promise<{ ok: boolean }> {

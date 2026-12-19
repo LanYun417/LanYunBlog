@@ -126,7 +126,7 @@ pnpm install
 
 # 2. 准备环境变量
 cp .env.example .env
-#    至少修改 NUXT_ADMIN_PASSWORD 与 NUXT_SESSION_SECRET
+#    按需设置 NUXT_ADMIN_PASSWORD（留空即免密）与 NUXT_SESSION_SECRET
 
 # 3. 启动开发服务器
 pnpm dev
@@ -135,7 +135,7 @@ pnpm dev
 - 前台：<http://localhost:3000>
 - 后台：<http://localhost:3000/admin/login>
 
-首次启动会自动创建 `data/lyblog.db` 并写入基础演示数据。默认后台密码是 `admin123`，**上线前必须通过环境变量改掉**。
+首次启动会自动创建 `data/lyblog.db` 并写入基础演示数据。若未设置 `NUXT_ADMIN_PASSWORD`（或留空），后台视为**免密访问**，打开 `/admin` 即可进入；公网部署务必设置强密码。
 
 ### 可选：补充演示数据
 
@@ -147,12 +147,12 @@ node scripts/seed-demo.mjs
 
 ## 环境变量
 
-| 变量                   | 说明                          | 默认                               |
-| ---------------------- | ----------------------------- | ---------------------------------- |
-| `NUXT_ADMIN_PASSWORD`  | 后台访问密码                  | `admin123`（仅开发便利，务必覆盖） |
-| `NUXT_SESSION_SECRET`  | Cookie 签名密钥               | 内置开发值，务必覆盖               |
-| `NUXT_DATA_DIR`        | 数据库与上传目录              | `./data`                           |
-| `NUXT_PUBLIC_SITE_URL` | 对外访问地址（SEO / sitemap） | `http://localhost:3000`            |
+| 变量                   | 说明                          | 默认                      |
+| ---------------------- | ----------------------------- | ------------------------- |
+| `NUXT_ADMIN_PASSWORD`  | 后台访问密码，留空则免密访问  | 空（免密，仅限本地/内网） |
+| `NUXT_SESSION_SECRET`  | Cookie 签名密钥               | 内置开发值，务必覆盖      |
+| `NUXT_DATA_DIR`        | 数据库与上传目录              | `./data`                  |
+| `NUXT_PUBLIC_SITE_URL` | 对外访问地址（SEO / sitemap） | `http://localhost:3000`   |
 
 ## 常用脚本
 
