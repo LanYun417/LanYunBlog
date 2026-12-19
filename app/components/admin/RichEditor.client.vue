@@ -121,7 +121,7 @@ const editorHandlers = {
  */
 const charCount = computed(() => props.modelValue.replace(/<[^>]+>/g, '').replace(/\s+/g, '').length);
 
-/** AI 润色：把选中文本交给 AI，结果替换选中区域（保留 Markdown 语义） */
+/** AI 润色：选中文字替换选中区域；全文润色替换整篇 HTML（保留结构） */
 const { generating: polishing, generate: aiGenerate } = useAiGenerate();
 
 async function polishSelection(editor: Editor): Promise<void> {
@@ -133,9 +133,29 @@ async function polishSelection(editor: Editor): Promise<void> {
   }
   if (polishing.value) return;
 
-  await aiGenerate({ type: 'polish', title: '', content: selected }, (result) => {
-    editor.chain().focus().insertContentAt({ from, to }, result).run();
-  });
+  await aiGenerate(
+    { type: 'polish', title: '', content: selected },
+    (result) => {
+      editor.chain().focus().insertContentAt({ from, to }, result).run();
+    },
+    '润色完成',
+  );
+}
+
+async function polishArticle(editor: Editor): Promise<void> {
+  if (!editor.getText().trim()) {
+    ElMessage.warning('文章正文为空，无法润色');
+    return;
+  }
+  if (polishing.value) return;
+
+  await aiGenerate(
+    { type: 'polish-article', title: '', content: editor.getHTML() },
+    (result) => {
+      editor.chain().focus().setContent(result).run();
+    },
+    '全文润色完成',
+  );
 }
 
 /**
@@ -256,7 +276,19 @@ const editorUi = computed(() => ({
 
         <div class="ml-auto flex items-center gap-2 pr-1">
           <span v-if="uploading" class="text-[12px] text-(--el-text-color-placeholder)">图片上传中…</span>
-          <UTooltip text="AI 润色（先选中文字）">
+          <UTooltip text="全文润色（整篇文章，保留结构）">
+            <UButton
+              icon="i-lucide-file-pen-line"
+              color="primary"
+              variant="soft"
+              size="sm"
+              :loading="polishing"
+              :disabled="polishing"
+              aria-label="全文润色"
+              @click="polishArticle(editor)"
+            />
+          </UTooltip>
+          <UTooltip text="润色选中文字">
             <UButton
               icon="i-lucide-sparkles"
               color="primary"
@@ -264,7 +296,7 @@ const editorUi = computed(() => ({
               size="sm"
               :loading="polishing"
               :disabled="polishing"
-              aria-label="AI 润色"
+              aria-label="润色选中文字"
               @click="polishSelection(editor)"
             />
           </UTooltip>

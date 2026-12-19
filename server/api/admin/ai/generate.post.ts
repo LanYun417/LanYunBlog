@@ -1,5 +1,5 @@
 /**
- * AI 文本生成（slug / 摘要 / 润色三种任务，非流式）。
+ * AI 文本生成（slug / 摘要 / 选中润色 / 全文润色四种任务，非流式）。
  *
  * 参考桌面 lyblog 的 AI 写作代理：走 OpenAI 兼容 chat/completions，
  * API Key 与模型参数从设置页配置读取，绝不回显给前端。
@@ -8,7 +8,7 @@
  * 参数；网关不认该参数返回 400/422 时自动降级重试；若思考仍占满输出预算
  * （finish_reason=length 且 content 为空），slug 从思考文本兜底提取，摘要提示换模型。
  */
-type GenerateType = 'slug' | 'summary' | 'polish';
+type GenerateType = 'slug' | 'summary' | 'polish' | 'polish-article';
 
 interface GenerateBody {
   type?: unknown;
@@ -23,6 +23,8 @@ interface GenerateBody {
 const MAX_TITLE = 200;
 const MAX_CONTEXT = 300;
 const MAX_CONTENT = 8000;
+/** 全文润色：整篇文章以 HTML 传入，预算放宽到 2 万字 */
+const MAX_CONTENT_ARTICLE = 20_000;
 const MAX_RESULT_SLUG = 100;
 const MAX_RESULT_SUMMARY = 400;
 const DEFAULT_MAX_TOKENS = 512;
@@ -41,6 +43,14 @@ function systemPrompt(type: GenerateType): string {
       '规则：保持原意、语言、人称与风格；保留 Markdown 格式（标题、列表、代码块、链接）与技术术语、代码、数字不变；只输出润色后的正文，不要任何解释、引号或 Markdown 代码块包装。',
     ].join(' ');
   }
+  if (type === 'polish-article') {
+    return [
+      '你是专业的中文技术博客编辑。润色用户给出的整篇 HTML 文章，让文字更通顺、简洁、易读。',
+      '规则：输入是 HTML 片段，输出也必须是完整 HTML 片段；严格保留所有标签、层级、段落、标题、列表、引用、链接、图片与代码块结构，只改写文字内容；',
+      '技术术语、代码、数字、链接地址、图片地址保持不变；保持原意、语言、人称与写作风格；',
+      '只输出润色后的 HTML 正文，不要解释、引号、Markdown 代码块包装，也不要 <html>/<body> 外壳。',
+    ].join(' ');
+  }
   return [
     '你是博客摘要生成器。根据文章标题与正文，生成一段 60~120 字的中文摘要，用于列表页与 SEO 描述。',
     '规则：必须使用与标题和正文一致的语言（中文内容一律输出中文）；抓住文章核心信息，语言简洁自然；不要 Markdown、引号、前缀标签或解释；只输出摘要正文。',
@@ -54,6 +64,13 @@ function userPrompt(type: GenerateType, title: string, _context: string, content
   }
   if (type === 'polish') {
     return ['请润色以下文本：', '', content.slice(0, MAX_CONTENT)].join('\n');
+  }
+  if (type === 'polish-article') {
+    return [
+      '请润色以下 HTML 文章，保持结构与代码不变，只输出润色后的完整 HTML：',
+      '',
+      content.slice(0, MAX_CONTENT_ARTICLE),
+    ].join('\n');
   }
   const snippet = content.length > MAX_CONTENT ? content.slice(0, MAX_CONTENT) : content;
   return [`标题：${title}`, `正文：\n${snippet}`, '请只输出摘要：'].join('\n\n');
@@ -75,6 +92,15 @@ function cleanResult(type: GenerateType, raw: string): string {
       .replace(/^-+|-+$/g, '')
       .slice(0, MAX_RESULT_SLUG)
       .replace(/-+$/, '');
+  } else if (type === 'polish-article') {
+    // 模型偶尔会套 <html>/<body> 外壳，剥掉后只留正文片段
+    text = text
+      .replace(/^\s*<(?:!doctype html|html)[^>]*>/i, '')
+      .replace(/<\/html>\s*$/i, '')
+      .replace(/^\s*<body[^>]*>/i, '')
+      .replace(/<\/body>\s*$/i, '')
+      .trim()
+      .slice(0, MAX_CONTENT_ARTICLE);
   } else if (type === 'polish') {
     // 润色保留 Markdown 结构与换行，不做扁平化
     text = text.slice(0, MAX_CONTENT);
@@ -180,17 +206,23 @@ export default defineEventHandler(async (event) => {
 
   const body = await readBody<GenerateBody>(event);
   const type =
-    body.type === 'slug' || body.type === 'summary' || body.type === 'polish' ? (body.type as GenerateType) : null;
+    body.type === 'slug' || body.type === 'summary' || body.type === 'polish' || body.type === 'polish-article'
+      ? (body.type as GenerateType)
+      : null;
   if (!type) throw createError({ statusCode: 400, statusMessage: '无效的生成类型' });
 
   const title = typeof body.title === 'string' ? body.title.trim() : '';
-  if (type !== 'polish' && !title)
+  if ((type === 'slug' || type === 'summary') && !title)
     throw createError({ statusCode: 400, statusMessage: type === 'slug' ? '请先填写名称' : '请先填写文章标题' });
   assertLength(title, MAX_TITLE, '名称');
 
-  const content = typeof body.content === 'string' ? body.content.trim().slice(0, MAX_CONTENT) : '';
-  if (type === 'polish' && !content) {
-    throw createError({ statusCode: 400, statusMessage: '请先选中要润色的文字' });
+  const maxContent = type === 'polish-article' ? MAX_CONTENT_ARTICLE : MAX_CONTENT;
+  const content = typeof body.content === 'string' ? body.content.trim().slice(0, maxContent) : '';
+  if ((type === 'polish' || type === 'polish-article') && !content) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: type === 'polish-article' ? '文章正文为空，无法润色' : '请先选中要润色的文字',
+    });
   }
 
   const context = typeof body.context === 'string' ? body.context.trim().slice(0, MAX_CONTEXT) : '';
@@ -213,8 +245,9 @@ export default defineEventHandler(async (event) => {
       { role: 'user', content: userPrompt(type, title, context, content) },
     ],
     stream: false,
-    // 润色要输出整段改写结果，预算比 slug/摘要大
-    max_tokens: config.maxOutputTokens ?? (type === 'polish' ? 2048 : DEFAULT_MAX_TOKENS),
+    // 润色要输出改写后的正文，全文润色预算最大
+    max_tokens:
+      config.maxOutputTokens ?? (type === 'polish-article' ? 8192 : type === 'polish' ? 2048 : DEFAULT_MAX_TOKENS),
   };
   if (typeof config.temperature === 'number') payload.temperature = config.temperature;
   if (typeof config.topP === 'number') payload.top_p = config.topP;
@@ -270,7 +303,7 @@ export default defineEventHandler(async (event) => {
     } else {
       throw createError({
         statusCode: 502,
-        statusMessage: '当前模型为思考型，未输出摘要正文，请在 AI 设置的「思考模式」中选择对应的关闭方案',
+        statusMessage: '当前模型为思考型，未输出有效正文，请在 AI 设置的「思考模式」中选择对应的关闭方案',
       });
     }
   }
