@@ -80,6 +80,7 @@ const aiForm = reactive({
   temperature: null as number | null,
   topP: null as number | null,
   maxOutputTokens: null as number | null,
+  multimodal: false,
 });
 const aiHasKey = ref(false);
 const aiSaving = ref(false);
@@ -115,6 +116,7 @@ function aiPayload(): AiSettingsInput {
     temperature: aiForm.temperature,
     topP: aiForm.topP,
     maxOutputTokens: aiForm.maxOutputTokens,
+    multimodal: aiForm.multimodal,
   };
 }
 
@@ -131,6 +133,7 @@ onMounted(async () => {
     aiForm.temperature = config.temperature;
     aiForm.topP = config.topP;
     aiForm.maxOutputTokens = config.maxOutputTokens;
+    aiForm.multimodal = config.multimodal;
     aiHasKey.value = config.hasApiKey;
   } catch {
     // 配置读取失败不阻塞设置页其余功能
@@ -464,6 +467,21 @@ async function save(): Promise<void> {
               </div>
             </div>
             <p class="text-[11px] text-(--el-text-color-placeholder)">采样参数留空使用服务端最佳配置</p>
+
+            <div
+              class="rounded-lg border border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/60 px-3 py-2.5"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <label class="block text-[12.5px] font-medium text-(--el-text-color-primary)">多模态模型</label>
+                  <p class="mt-1 text-[11px] leading-relaxed text-(--el-text-color-placeholder)">
+                    开启后，"全文润色"会把正文中的图片一起发给模型（本地图片转 WebP，最多 6
+                    张），模型可结合图片理解上下文；非多模态模型请保持关闭。
+                  </p>
+                </div>
+                <ElSwitch v-model="aiForm.multimodal" size="small" />
+              </div>
+            </div>
 
             <div class="flex flex-wrap items-center gap-2 pt-1">
               <ElButton type="primary" size="small" :loading="aiSaving" @click="saveAi">保存 AI 配置</ElButton>

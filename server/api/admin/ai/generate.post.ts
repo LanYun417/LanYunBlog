@@ -238,11 +238,23 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: '请先在站点设置中配置 AI 请求地址' });
   }
 
+  // 多模态全文润色：把正文里的图片一并交给模型（本地图片转 data URL）
+  const imageParts = type === 'polish-article' ? await buildAiImageParts(content, config.multimodal) : [];
+  const imageHint = imageParts.length
+    ? ' 用户额外提供了文章中的图片，请结合图片理解上下文；仍只输出 HTML，保留所有 img 标签与 src 原样不变。'
+    : '';
+  const imageFailureHint = imageParts.length
+    ? '；若网关不支持图片或图片审核服务不可用，可关闭多模态或换用支持图片的网关'
+    : '';
+  const userContent = imageParts.length
+    ? [{ type: 'text', text: userPrompt(type, title, context, content) }, ...imageParts]
+    : userPrompt(type, title, context, content);
+
   const payload: Record<string, unknown> = {
     model: config.model,
     messages: [
-      { role: 'system', content: systemPrompt(type) },
-      { role: 'user', content: userPrompt(type, title, context, content) },
+      { role: 'system', content: systemPrompt(type) + imageHint },
+      { role: 'user', content: userContent },
     ],
     stream: false,
     // 润色要输出改写后的正文，全文润色预算最大
@@ -255,7 +267,10 @@ export default defineEventHandler(async (event) => {
 
   const endpoint = resolveEndpoint(config.baseUrl, config.fullUrl);
   let upstream = await callUpstream(endpoint, config, payload).catch((error) => {
-    throw createError({ statusCode: 502, statusMessage: `AI 服务连接失败：${errorMessageOf(error)}` });
+    throw createError({
+      statusCode: 502,
+      statusMessage: `AI 服务连接失败：${errorMessageOf(error)}${imageFailureHint}`,
+    });
   });
 
   // 网关不认思考参数（400/422）时去掉参数降级重试一次
@@ -266,13 +281,16 @@ export default defineEventHandler(async (event) => {
     delete retried.enable_thinking;
     delete retried.reasoning_effort;
     upstream = await callUpstream(endpoint, config, retried).catch((error) => {
-      throw createError({ statusCode: 502, statusMessage: `AI 服务连接失败：${errorMessageOf(error)}` });
+      throw createError({
+        statusCode: 502,
+        statusMessage: `AI 服务连接失败：${errorMessageOf(error)}${imageFailureHint}`,
+      });
     });
     if (!upstream.ok) {
       const retryDetail = (await upstream.text().catch(() => '')).slice(0, 300);
       throw createError({
         statusCode: 502,
-        statusMessage: `AI 服务返回 ${upstream.status}${retryDetail ? `：${retryDetail}` : ''}`,
+        statusMessage: `AI 服务返回 ${upstream.status}${retryDetail ? `：${retryDetail}` : ''}${imageFailureHint}`,
       });
     }
   }
@@ -281,7 +299,7 @@ export default defineEventHandler(async (event) => {
     const detail = (await upstream.text().catch(() => '')).slice(0, 300);
     throw createError({
       statusCode: 502,
-      statusMessage: `AI 服务返回 ${upstream.status}${detail ? `：${detail}` : ''}`,
+      statusMessage: `AI 服务返回 ${upstream.status}${detail ? `：${detail}` : ''}${imageFailureHint}`,
     });
   }
 

@@ -15,6 +15,8 @@ export interface AiSettings {
   temperature: number | null;
   topP: number | null;
   maxOutputTokens: number | null;
+  /** 多模态模型：全文润色时会把正文图片一起发给模型 */
+  multimodal: boolean;
   hasApiKey: boolean;
 }
 
@@ -31,6 +33,7 @@ export interface AiSettingsInput {
   temperature?: number | null;
   topP?: number | null;
   maxOutputTokens?: number | null;
+  multimodal?: boolean;
 }
 
 export type AiGenerateType = 'slug' | 'summary' | 'polish' | 'polish-article';

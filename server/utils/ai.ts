@@ -6,6 +6,7 @@
  * - 思考模式：不同网关关闭思考的参数不同（NVIDIA/vLLM 用 chat_template_kwargs.thinking，
  *   硅基流动 Qwen3 用 enable_thinking，OpenAI o 系列用 reasoning_effort），
  *   支持预置方案与自定义点路径；网关不认参数返回 400/422 时自动降级重试。
+ * - 多模态：开启后全文润色会把正文中的图片转成 data URL 一起发给模型。
  */
 import { readSetting, writeSetting } from './db';
 
@@ -32,6 +33,8 @@ export interface AiSettings {
   topP: number | null;
   /** 最大输出 token（null = 默认 512） */
   maxOutputTokens: number | null;
+  /** 是否多模态模型：开启后全文润色会把正文图片一起发给模型 */
+  multimodal: boolean;
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
@@ -48,6 +51,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   temperature: null,
   topP: null,
   maxOutputTokens: null,
+  multimodal: false,
 };
 
 const MAX_KEY_LENGTH = 512;
@@ -94,6 +98,7 @@ export function getAiSettings(): AiSettings {
       typeof saved.maxOutputTokens === 'number' && saved.maxOutputTokens > 0
         ? Math.min(Math.round(saved.maxOutputTokens), 8192)
         : d.maxOutputTokens,
+    multimodal: saved.multimodal === true,
   };
 }
 
@@ -160,6 +165,8 @@ export function updateAiSettings(input: Record<string, unknown>): void {
           ? Math.min(Math.round(input.maxOutputTokens), 8192)
           : null;
   }
+
+  if (typeof input.multimodal === 'boolean') next.multimodal = input.multimodal;
 
   writeSetting('ai', next);
 }

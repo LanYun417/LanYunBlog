@@ -10,6 +10,7 @@ interface TestBody {
   thinkingMode?: unknown;
   thinkingParam?: unknown;
   thinkingValue?: unknown;
+  multimodal?: unknown;
 }
 
 /** 用测试输入覆盖已存配置（只覆盖传了的字段） */
@@ -28,6 +29,7 @@ function effectiveConfig(input: TestBody) {
   }
   if (typeof input.thinkingParam === 'string') config.thinkingParam = input.thinkingParam.trim();
   if (typeof input.thinkingValue === 'string') config.thinkingValue = input.thinkingValue.trim();
+  if (typeof input.multimodal === 'boolean') config.multimodal = input.multimodal;
   return config;
 }
 

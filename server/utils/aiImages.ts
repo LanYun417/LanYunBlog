@@ -1,0 +1,131 @@
+/**
+ * 多模态 AI：从文章 HTML 中提取图片，转成模型能读的 image_url 部件。
+ *
+ * 本地图片（/uploads/**、/demo/** 等 public 资源）读文件并转成 WebP data URL，
+ * 避免外部模型访问不到本机地址；SVG 会被 sharp 栅格化。
+ * 远端 http(s) 图片与 data: URL 直接透传。
+ */
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { extname, resolve, sep } from 'node:path';
+import { useUploadDir } from './db';
+
+export interface AiImagePart {
+  type: 'image_url';
+  image_url: { url: string };
+}
+
+const MAX_IMAGES = 6;
+const MAX_SOURCE_BYTES = 8 * 1024 * 1024;
+const MAX_IMAGE_URL_LENGTH = 2 * 1024 * 1024;
+const MAX_TOTAL_LENGTH = 10 * 1024 * 1024;
+
+const MIME: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.bmp': 'image/bmp',
+  '.svg': 'image/svg+xml',
+  '.avif': 'image/avif',
+};
+
+function decodeEntities(value: string): string {
+  return value
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>');
+}
+
+/** 从 HTML 里取出 img 的 src，按出现顺序去重 */
+export function extractImageUrls(html: string): string[] {
+  const result: string[] = [];
+  const seen = new Set<string>();
+  const regex = /<img\b[^>]*\bsrc\s*=\s*(["'])(.*?)\1/gi;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(html)) !== null) {
+    const src = decodeEntities(match[2]?.trim() ?? '');
+    if (!src || seen.has(src)) continue;
+    seen.add(src);
+    result.push(src);
+  }
+  return result;
+}
+
+function localFile(src: string): string | null {
+  const clean = decodeURIComponent(src.split(/[?#]/)[0] ?? '');
+  if (!clean.startsWith('/')) return null;
+
+  let base: string;
+  let relative: string;
+  if (clean.startsWith('/uploads/')) {
+    base = useUploadDir();
+    relative = clean.slice('/uploads/'.length);
+  } else {
+    base = resolve(process.cwd(), 'public');
+    relative = clean.slice(1);
+  }
+  if (!relative || relative.includes('\0')) return null;
+
+  const target = resolve(base, relative);
+  if (target !== base && !target.startsWith(base + sep)) return null;
+  try {
+    return existsSync(target) && statSync(target).isFile() ? target : null;
+  } catch {
+    return null;
+  }
+}
+
+async function normalizeImage(buffer: Buffer, mime: string): Promise<{ buffer: Buffer; mime: string }> {
+  try {
+    const { default: sharp } = await import('sharp');
+    const out = await sharp(buffer, { animated: false })
+      .resize({ width: 1280, height: 1280, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 72 })
+      .toBuffer();
+    if (out.length < MAX_SOURCE_BYTES) return { buffer: out, mime: 'image/webp' };
+  } catch {
+    // 转换失败时退回原图（非图片/损坏文件会被下面过滤）
+  }
+  return { buffer, mime };
+}
+
+/** 构造 OpenAI 兼容的 image_url 部件；非多模态或没有图片时返回空数组 */
+export async function buildAiImageParts(html: string, multimodal: boolean): Promise<AiImagePart[]> {
+  if (!multimodal || !html) return [];
+
+  const parts: AiImagePart[] = [];
+  let budget = MAX_TOTAL_LENGTH;
+
+  for (const src of extractImageUrls(html).slice(0, MAX_IMAGES)) {
+    let url = '';
+
+    if (src.startsWith('data:image/')) {
+      url = src.length <= MAX_IMAGE_URL_LENGTH ? src : '';
+    } else if (/^https?:\/\//i.test(src)) {
+      url = src.length <= 2000 ? src : '';
+    } else if (src.startsWith('/')) {
+      const file = localFile(src);
+      if (!file) continue;
+      try {
+        if (statSync(file).size > MAX_SOURCE_BYTES) continue;
+        const original = readFileSync(file);
+        const mime = MIME[extname(file).toLowerCase()] ?? '';
+        if (!mime.startsWith('image/')) continue;
+        const normalized = await normalizeImage(original, mime);
+        url = `data:${normalized.mime};base64,${normalized.buffer.toString('base64')}`;
+      } catch {
+        continue;
+      }
+    }
+
+    if (!url || url.length > budget) continue;
+    parts.push({ type: 'image_url', image_url: { url } });
+    budget -= url.length;
+    if (parts.length >= MAX_IMAGES) break;
+  }
+
+  return parts;
+}
