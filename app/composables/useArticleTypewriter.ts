@@ -16,11 +16,13 @@ export function useArticleTypewriter(
 ): { play: (html: string) => void; stop: () => void } {
   let frame = 0;
   let cancelled = false;
+  let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
 
   function stop(): void {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     cancelled = true;
+    if (fallbackTimer) clearTimeout(fallbackTimer);
   }
 
   function play(html: string): void {
@@ -28,12 +30,25 @@ export function useArticleTypewriter(
     cancelled = false;
 
     const container = document.getElementById(containerId);
-    if (!container) return;
+    if (!container) {
+      // 容器未找到，直接回填 HTML 并完成
+      console.warn(`[typewriter] container #${containerId} not found, fallback to direct render`);
+      return;
+    }
 
     // SSR 输出的是完整正文，客户端接管时先解除待播隐藏，避免闪一下全文再重播
     container.classList.remove('typewriter-pending');
 
+    // 兜底：若 typewriter 因故未在 2s 内推进，直接展示全文
+    fallbackTimer = setTimeout(() => {
+      if (cancelled) return;
+      stop();
+      container.innerHTML = html;
+      onComplete();
+    }, 2000);
+
     if (!enabled.value || !html) {
+      clearTimeout(fallbackTimer);
       container.innerHTML = html;
       onComplete();
       return;
@@ -103,6 +118,7 @@ export function useArticleTypewriter(
         frame = requestAnimationFrame(tick);
       } else {
         frame = 0;
+        if (fallbackTimer) clearTimeout(fallbackTimer);
         onComplete();
       }
     };

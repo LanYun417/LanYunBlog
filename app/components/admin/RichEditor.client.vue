@@ -98,6 +98,7 @@ const fileInput = ref<HTMLInputElement>();
 const uploading = ref(false);
 const fullscreen = ref(false);
 const pendingEditor = shallowRef<Editor | null>(null);
+const parsingMarkdown = ref(false);
 
 /**
  * 覆写工具栏的图片动作：默认实现是弹窗问 URL，
@@ -176,6 +177,33 @@ async function polishArticle(editor: Editor): Promise<void> {
     },
     '全文润色完成',
   );
+}
+
+async function parseMarkdown(editor: Editor): Promise<void> {
+  const html = editor.getHTML();
+  if (!html.trim()) {
+    ElMessage.warning('编辑器为空，无需解析');
+    return;
+  }
+
+  // 简单启发式：如果已经是 HTML 且没有 Markdown 特征，提示用户
+  const looksLikeMarkdown = /^(#{1,6}\s|[-*+]\s|>\s|`{3,}|[0-9]+\.\s|\[.*\]\(.*\)|!\[.*\]\(.*\))/m.test(html);
+  if (!looksLikeMarkdown && !html.includes('<')) {
+    // 纯文本但无 Markdown 语法，可能是已解析过的内容
+    if (!confirm('内容似乎不是 Markdown 格式，确定要尝试解析吗？')) return;
+  }
+
+  parsingMarkdown.value = true;
+  try {
+    const markdown = editor.getText(); // 获取纯文本（含 Markdown 语法）
+    const parsedHtml = marked.parse(markdown, { async: false }) as string;
+    editor.chain().focus().setContent(parsedHtml).run();
+    ElMessage.success('Markdown 解析完成');
+  } catch {
+    ElMessage.error('解析失败');
+  } finally {
+    parsingMarkdown.value = false;
+  }
 }
 
 /**
@@ -319,6 +347,16 @@ const editorUi = computed(() => ({
               :disabled="polishing"
               aria-label="润色选中文字"
               @click="polishSelection(editor)"
+            />
+          </UTooltip>
+          <UTooltip text="解析 Markdown（将当前内容按 Markdown 转为富文本）">
+            <UButton
+              icon="i-lucide-file-text"
+              color="primary"
+              variant="soft"
+              size="sm"
+              :loading="parsingMarkdown"
+              @click="parseMarkdown(editor)"
             />
           </UTooltip>
           <UTooltip :text="fullscreen ? '退出全屏' : '全屏编辑'">
