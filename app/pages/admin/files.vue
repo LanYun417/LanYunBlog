@@ -9,14 +9,23 @@ const isMobile = computed(() => width.value < 768);
 
 const activeTab = ref<'all' | 'image' | 'upload'>('all');
 const keyword = ref('');
+const filterType = ref('');
+const filterPurpose = ref('');
+const filterSort = ref('newest');
 const page = ref(1);
 const pageSize = 50;
 
-const { data, refresh, pending } = await useFilesApi({ q: keyword, page, pageSize });
+const { data, refresh, pending } = await useFilesApi({
+  q: keyword,
+  type: filterType,
+  purpose: filterPurpose,
+  sort: filterSort,
+  page,
+  pageSize,
+});
 const loading = computed(() => pending.value);
 
 const list = computed(() => data.value?.files ?? []);
-const imageList = computed(() => list.value.filter((file) => isImage(file)));
 const total = computed(() => data.value?.total ?? 0);
 const totalSize = computed(() => (list.value.length ? list.value.reduce((sum, file) => sum + file.size, 0) : 0));
 
@@ -41,6 +50,43 @@ function fileIcon(file: StoredFile): string {
   if (file.mime.startsWith('video/')) return 'i-lucide-file-video';
   if (file.mime.startsWith('audio/')) return 'i-lucide-file-audio';
   return 'i-lucide-file';
+}
+
+/** 是否可在线预览：图片（走 viewer）、PDF、视频、音频、纯文本 */
+function isPreviewable(file: StoredFile): boolean {
+  const mime = file.mime.toLowerCase();
+  return (
+    mime.startsWith('image/') ||
+    mime.startsWith('video/') ||
+    mime.startsWith('audio/') ||
+    mime.includes('pdf') ||
+    mime.startsWith('text/') ||
+    mime.includes('json') ||
+    mime.includes('javascript') ||
+    mime.includes('csv')
+  );
+}
+
+/** 在线预览：图片走 ElImage viewer（点击缩略图），其余新窗口打开 */
+function previewFile(file: StoredFile): void {
+  // 图片：触发缩略图的 ElImage viewer（点缩略图也可直接打开）
+  if (isImage(file)) {
+    const image = document.querySelector<HTMLElement>(`[data-preview-id="${file.id}"]`);
+    image?.click();
+    return;
+  }
+  // PDF/视频/音频/文本：新窗口内联打开
+  window.open(file.url, '_blank', 'noopener,noreferrer');
+}
+
+/** 下载：本站文件用 download 属性强制下载（浏览器不会因 MIME 内联而打开） */
+function downloadFile(file: StoredFile): void {
+  const a = document.createElement('a');
+  a.href = file.url;
+  a.download = displayName(file);
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
 }
 
 function displayName(file: StoredFile): string {
@@ -93,6 +139,20 @@ async function removeSelected(): Promise<void> {
     void refresh();
   }
 }
+
+/** 切 tab 时同步后端类型筛选，保证分页/统计都是全库真实数据 */
+watch(activeTab, (tab) => {
+  if (tab !== 'upload') {
+    filterType.value = tab === 'image' ? 'image' : '';
+    page.value = 1;
+    void refresh();
+  }
+});
+
+/** 图片 tab 下 imageList 与后端筛选结果一致；保留 computed 兼容原用法 */
+const imageList = computed(() =>
+  filterType.value === 'image' ? list.value : list.value.filter((file) => isImage(file)),
+);
 
 function search(): void {
   page.value = 1;
@@ -172,6 +232,36 @@ async function retry(task: { file: File }): Promise<void> {
             </template>
           </ElInput>
         </ElFormItem>
+        <ElFormItem label="类型" class="mb-0!">
+          <ElSelect v-model="filterType" placeholder="全部类型" clearable class="w-32!" @change="search">
+            <ElOption label="图片" value="image" />
+            <ElOption label="视频" value="video" />
+            <ElOption label="音频" value="audio" />
+            <ElOption label="PDF" value="pdf" />
+            <ElOption label="压缩包" value="archive" />
+            <ElOption label="其他" value="other" />
+          </ElSelect>
+        </ElFormItem>
+        <ElFormItem label="用途" class="mb-0!">
+          <ElSelect v-model="filterPurpose" placeholder="全部用途" clearable class="w-32!" @change="search">
+            <ElOption label="头像" value="avatar" />
+            <ElOption label="封面" value="cover" />
+            <ElOption label="正文" value="content" />
+            <ElOption label="相册" value="album" />
+            <ElOption label="站点" value="site" />
+            <ElOption label="友链" value="link" />
+            <ElOption label="通用" value="file" />
+          </ElSelect>
+        </ElFormItem>
+        <ElFormItem label="排序" class="mb-0!">
+          <ElSelect v-model="filterSort" class="w-32!" @change="search">
+            <ElOption label="最新上传" value="newest" />
+            <ElOption label="最早上传" value="oldest" />
+            <ElOption label="文件最大" value="largest" />
+            <ElOption label="文件最小" value="smallest" />
+            <ElOption label="文件名" value="name" />
+          </ElSelect>
+        </ElFormItem>
         <ElFormItem class="mb-0!">
           <ElButton type="primary" class="w-full sm:w-auto" @click="search">查询</ElButton>
         </ElFormItem>
@@ -217,7 +307,14 @@ async function retry(task: { file: File }): Promise<void> {
                 <div
                   class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100"
                 >
-                  <img v-if="isImage(row)" :src="row.url" alt="" class="h-full w-full object-cover" />
+                  <ElImage
+                    v-if="isImage(row)"
+                    :src="row.url"
+                    :preview-src-list="[row.url]"
+                    fit="cover"
+                    :data-preview-id="row.id"
+                    class="h-full w-full cursor-zoom-in"
+                  />
                   <UIcon v-else :name="fileIcon(row)" class="h-4 w-4 text-slate-400" />
                 </div>
                 <div class="min-w-0">
@@ -251,8 +348,12 @@ async function retry(task: { file: File }): Promise<void> {
             </template>
           </ElTableColumn>
           <ElTableColumn prop="createdAt" label="上传时间" width="170" />
-          <ElTableColumn label="操作" width="170">
+          <ElTableColumn label="操作" width="240">
             <template #default="{ row }">
+              <ElButton v-if="isPreviewable(row)" text size="small" class="text-blue-600!" @click="previewFile(row)">
+                预览
+              </ElButton>
+              <ElButton text size="small" class="text-blue-600!" @click="downloadFile(row)">下载</ElButton>
               <ElButton text size="small" class="text-blue-600!" @click="copyUrl(row)">复制链接</ElButton>
               <ElButton text size="small" class="text-red-500!" @click="remove(row)">删除</ElButton>
             </template>
