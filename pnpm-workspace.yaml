@@ -6,3 +6,13 @@ allowBuilds:
 # 原因见 docs/standards.md 附录 B；工具链支持后移除本条并升级。
 overrides:
   typescript: 6.0.3
+
+# 让本地安装也带上 Linux x64 的 sharp 原生二进制，
+# 便于在 Windows 上打包后直接部署到 Linux 服务器。
+supportedArchitectures:
+  resolve:
+    - current
+    - linux-x64
+  fetch:
+    - current
+    - linux-x64
