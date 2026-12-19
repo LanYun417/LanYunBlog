@@ -115,7 +115,7 @@ async function submit(): Promise<void> {
           </ElInput>
           <button
             type="button"
-            class="h-10 w-[120px] shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 transition-colors hover:border-blue-300 disabled:opacity-60"
+            class="h-10 w-30 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 transition-colors hover:border-blue-300 disabled:opacity-60"
             :disabled="captchaLoading"
             title="点击刷新验证码"
             aria-label="刷新验证码"

@@ -241,7 +241,7 @@ const editorUi = computed(() => ({
   // 导致 base 里的 px-* 永远不生效（把手因此一直贴边、+ 被裁）。
   root: `${fullscreen.value ? 'flex h-full flex-col' : 'flex flex-col'} relative min-h-0 flex-1`,
   // 默认高度给大一点：420px 在宽屏下显得局促，内容上下留白失衡
-  content: fullscreen.value ? 'min-h-0 flex-1 overflow-auto' : 'max-h-[640px] min-h-[480px] overflow-auto',
+  content: fullscreen.value ? 'min-h-0 flex-1 overflow-auto' : 'max-h-160 min-h-120 overflow-auto',
   // 左右 padding 要给拖拽把手留空间：把手整体宽约 58px（两个 28px 按钮 + 间隔），
   // Floating UI 把它定位在内容块左侧外 8px，因此 padding ≥ 66px 才能让「+ / ⋮⋮」
   // 两个按钮都完整可见（内容区 overflow-auto 会把超出部分裁掉）。

@@ -96,23 +96,34 @@ export function requireAdmin(event: H3Event): void {
 interface Attempt {
   count: number;
   resetAt: number;
+  lockedUntil: number;
 }
 
 const attempts = new Map<string, Attempt>();
-const WINDOW = 10 * 60 * 1000;
+/** 失败计数窗口：1 小时内累计，保证封禁可以逐次叠加 */
+const WINDOW = 60 * 60 * 1000;
+/** 触发封禁的失败次数 */
 const LIMIT = 5;
+/** 每次达到上限后再失败，封禁延长 10 分钟 */
+const LOCK_STEP = 10 * 60 * 1000;
+/** 封禁累计上限：1 小时 */
+const MAX_LOCK = 60 * 60 * 1000;
 
 /** 登录限流按真实客户端 IP 计（getClientIp 默认不信可伪造的代理头） */
 function clientIp(event: H3Event): string {
   return getClientIp(event);
 }
 
-/** 登录失败限流：同一 IP 十分钟内五次失败即锁定，防止弱口令被穷举 */
+/**
+ * 登录失败限流：同一 IP 1 小时窗口内累计 5 次密码错误即封禁 10 分钟；
+ * 封禁结束后继续失败会再延长 10 分钟，累计最长 1 小时。
+ */
 export function assertLoginAllowed(event: H3Event): void {
   const ip = clientIp(event);
   const record = attempts.get(ip);
-  if (record && record.resetAt > Date.now() && record.count >= LIMIT) {
-    throw createError({ statusCode: 429, statusMessage: '尝试次数过多，请十分钟后再试' });
+  if (record && record.lockedUntil > Date.now()) {
+    const minutes = Math.max(1, Math.ceil((record.lockedUntil - Date.now()) / 60_000));
+    throw createError({ statusCode: 429, statusMessage: `尝试次数过多，请 ${minutes} 分钟后再试` });
   }
 }
 
@@ -121,10 +132,14 @@ export function recordLoginFailure(event: H3Event): void {
   const now = Date.now();
   const record = attempts.get(ip);
   if (!record || record.resetAt <= now) {
-    attempts.set(ip, { count: 1, resetAt: now + WINDOW });
+    attempts.set(ip, { count: 1, resetAt: now + WINDOW, lockedUntil: 0 });
     return;
   }
   record.count += 1;
+  if (record.count < LIMIT) return;
+  // 已达上限：每多失败一次延长 10 分钟，累计最高 1 小时
+  record.lockedUntil = Math.min(now + MAX_LOCK, Math.max(record.lockedUntil, now) + LOCK_STEP);
+  record.resetAt = Math.max(record.resetAt, now + WINDOW);
 }
 
 export function clearLoginFailures(event: H3Event): void {
