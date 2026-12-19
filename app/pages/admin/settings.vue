@@ -264,6 +264,39 @@ async function save(): Promise<void> {
             <ElFormItem label="备案信息">
               <ElInput v-model="form.icp" maxlength="80" placeholder="例如：京ICP备xxxxxxxx号" />
             </ElFormItem>
+            <ElFormItem label="Logo">
+              <div class="flex items-center gap-3">
+                <div
+                  class="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-(--el-fill-color-lighter)"
+                >
+                  <img v-if="form.logo" :src="form.logo" alt="logo" class="h-full w-full object-contain" />
+                  <UIcon v-else name="i-lucide-image" class="h-5 w-5 text-(--el-text-color-placeholder)" />
+                </div>
+                <ElButton :loading="uploading === 'logo'" @click="logoInput?.click()">上传</ElButton>
+                <ElButton v-if="form.logo" text class="text-red-500!" @click="form.logo = ''">移除</ElButton>
+              </div>
+              <ElInput v-model="form.logo" size="small" placeholder="/logo.svg" class="mt-3!" />
+              <input ref="logoInput" type="file" accept="image/*" class="hidden" @change="upload('logo', $event)" />
+            </ElFormItem>
+            <ElFormItem label="Favicon">
+              <div class="flex items-center gap-3">
+                <div
+                  class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-(--el-fill-color-lighter)"
+                >
+                  <img v-if="form.favicon" :src="form.favicon" alt="favicon" class="h-6 w-6 object-contain" />
+                  <UIcon v-else name="i-lucide-star" class="h-4 w-4 text-(--el-text-color-placeholder)" />
+                </div>
+                <ElButton :loading="uploading === 'favicon'" @click="faviconInput?.click()">上传</ElButton>
+              </div>
+              <ElInput v-model="form.favicon" size="small" placeholder="/favicon.ico" class="mt-3!" />
+              <input
+                ref="faviconInput"
+                type="file"
+                accept="image/*,.ico"
+                class="hidden"
+                @change="upload('favicon', $event)"
+              />
+            </ElFormItem>
             <ElFormItem label="打字机效果">
               <div class="flex flex-wrap items-center gap-3">
                 <ElSwitch v-model="form.articleTypewriter" />
@@ -333,43 +366,6 @@ async function save(): Promise<void> {
 
       <div class="space-y-4">
         <div class="admin-card px-5 py-5">
-          <p class="mb-4 text-[13.5px] font-medium text-(--el-text-color-primary)">Logo</p>
-          <div class="flex items-center gap-3">
-            <div
-              class="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-(--el-fill-color-lighter)"
-            >
-              <img v-if="form.logo" :src="form.logo" alt="logo" class="h-full w-full object-contain" />
-              <UIcon v-else name="i-lucide-image" class="h-5 w-5 text-(--el-text-color-placeholder)" />
-            </div>
-            <ElButton :loading="uploading === 'logo'" @click="logoInput?.click()">上传</ElButton>
-            <ElButton v-if="form.logo" text class="text-red-500!" @click="form.logo = ''">移除</ElButton>
-          </div>
-          <ElInput v-model="form.logo" size="small" placeholder="/logo.svg" class="mt-3!" />
-          <input ref="logoInput" type="file" accept="image/*" class="hidden" @change="upload('logo', $event)" />
-        </div>
-
-        <div class="admin-card px-5 py-5">
-          <p class="mb-4 text-[13.5px] font-medium text-(--el-text-color-primary)">Favicon</p>
-          <div class="flex items-center gap-3">
-            <div
-              class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-(--el-fill-color-lighter)"
-            >
-              <img v-if="form.favicon" :src="form.favicon" alt="favicon" class="h-6 w-6 object-contain" />
-              <UIcon v-else name="i-lucide-star" class="h-4 w-4 text-(--el-text-color-placeholder)" />
-            </div>
-            <ElButton :loading="uploading === 'favicon'" @click="faviconInput?.click()">上传</ElButton>
-          </div>
-          <ElInput v-model="form.favicon" size="small" placeholder="/favicon.ico" class="mt-3!" />
-          <input
-            ref="faviconInput"
-            type="file"
-            accept="image/*,.ico"
-            class="hidden"
-            @change="upload('favicon', $event)"
-          />
-        </div>
-
-        <div class="admin-card px-5 py-5">
           <p class="mb-4 text-[13.5px] font-medium text-(--el-text-color-primary)">首页横幅背景</p>
           <div class="overflow-hidden rounded-lg border border-(--el-border-color-light) bg-(--el-fill-color-lighter)">
             <img v-if="form.banner" :src="form.banner" alt="横幅预览" class="h-24 w-full object-cover" />
@@ -388,7 +384,7 @@ async function save(): Promise<void> {
         <div class="admin-card px-5 py-5">
           <p class="mb-3 text-[13.5px] font-medium text-(--el-text-color-primary)">生效范围</p>
           <ul class="space-y-2 text-[12.5px] leading-relaxed text-(--el-text-color-secondary)">
-            <li>站点名称与 Logo：导航栏、页脚、后台侧栏标题</li>
+            <li>站点名称、Logo、Favicon：导航栏、页脚、后台侧栏标题、浏览器标签</li>
             <li>关键词与描述：所有页面的 SEO 默认值</li>
             <li>全局样式与脚本：前台每个页面都会注入</li>
             <li>打字机效果：仅影响文章详情页正文的呈现方式</li>
