@@ -1,9 +1,9 @@
 /** 分类 / 标签 */
 import { del, post, put, useGet } from './request';
-import type { Category, Tag } from '#shared/types/blog';
+import type { Category, CategoryNode, Tag } from '#shared/types/blog';
 
 export interface CategoryTreeResult {
-  tree: Category[];
+  tree: CategoryNode[];
   flat: Category[];
 }
 

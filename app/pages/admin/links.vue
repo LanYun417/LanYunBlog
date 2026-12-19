@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { errorMessage } from '~/utils/error';
-import { createLinkApi, deleteLinkApi, updateLinkApi, useAdminLinksApi } from '~/api';
+import { createLinkApi, deleteLinkApi, updateLinkApi, uploadDirectApi, useAdminLinksApi } from '~/api';
 import type { Link } from '#shared/types/blog';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '友链管理' });
@@ -146,13 +146,13 @@ async function remove(link: Link): Promise<void> {
           <ElTableColumn prop="sort" label="排序" width="80" />
           <ElTableColumn label="显示" width="90">
             <template #default="{ row }">
-              <ElSwitch :model-value="row.visible" size="small" @change="toggleVisible(row)" />
+              <ElSwitch :model-value="row.visible" size="small" @change="toggleVisible(row as Link)" />
             </template>
           </ElTableColumn>
           <ElTableColumn label="操作" width="150">
             <template #default="{ row }">
-              <ElButton text size="small" class="text-blue-600!" @click="openEdit(row)">编辑</ElButton>
-              <ElButton text size="small" class="text-red-500!" @click="remove(row)">删除</ElButton>
+              <ElButton text size="small" class="text-blue-600!" @click="openEdit(row as Link)">编辑</ElButton>
+              <ElButton text size="small" class="text-red-500!" @click="remove(row as Link)">删除</ElButton>
             </template>
           </ElTableColumn>
           <template #empty>

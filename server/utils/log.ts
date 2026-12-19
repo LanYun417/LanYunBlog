@@ -43,7 +43,8 @@ export interface LogRecord {
 export function getClientIp(event: H3Event): string {
   const config = useRuntimeConfig();
   // 运行时环境变量覆盖是字符串："false" 也是 truthy，必须显式判断 true / 'true'
-  if (config.trustProxy === true || config.trustProxy === 'true') {
+  const trustProxy: unknown = config.trustProxy;
+  if (trustProxy === true || trustProxy === 'true') {
     const forwarded = getHeader(event, 'x-forwarded-for');
     const first = forwarded?.split(',')[0]?.trim();
     if (first) return first;

@@ -61,7 +61,9 @@ export default defineNuxtPlugin((nuxtApp) => {
   mutation.observe(document.body, { childList: true, subtree: true });
 
   nuxtApp.hook('app:mounted', scheduleBind);
-  nuxtApp.hook('page:finish', () => window.setTimeout(scheduleBind, 40));
+  nuxtApp.hook('page:finish', () => {
+    window.setTimeout(scheduleBind, 40);
+  });
 
   return {
     provide: { gsap, ScrollTrigger },

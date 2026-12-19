@@ -9,19 +9,20 @@ const site = computed(() => data.value?.site);
  */
 const head = computed(() => {
   const current = site.value;
-  if (!current) return {};
   return {
-    link: current.favicon ? [{ rel: 'icon', href: current.favicon }] : [],
-    meta: [
-      { name: 'keywords', content: current.keywords },
-      { name: 'description', content: current.description },
-    ],
-    style: current.globalCss ? [{ innerHTML: current.globalCss }] : [],
-    script: current.globalJs ? [{ innerHTML: current.globalJs, tagPosition: 'bodyClose' as const }] : [],
+    link: current?.favicon ? [{ rel: 'icon' as const, href: current.favicon }] : [],
+    meta: current
+      ? [
+          { name: 'keywords', content: current.keywords },
+          { name: 'description', content: current.description },
+        ]
+      : [],
+    style: current?.globalCss ? [{ innerHTML: current.globalCss }] : [],
+    script: current?.globalJs ? [{ innerHTML: current.globalJs, tagPosition: 'bodyClose' as const }] : [],
   };
 });
 
-useHead(head);
+useHead(() => head.value);
 </script>
 
 <template>

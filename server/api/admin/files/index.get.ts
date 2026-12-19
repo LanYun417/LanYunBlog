@@ -54,7 +54,7 @@ export default defineEventHandler((event) => {
       `SELECT id, name, original_name AS originalName, hash, url, mime, size, created_at AS createdAt
        FROM files ${clause} ORDER BY ${order} LIMIT ? OFFSET ?`,
     )
-    .all(...params, pageSize, (page - 1) * pageSize) as StoredFile[];
+    .all(...params, pageSize, (page - 1) * pageSize) as unknown as StoredFile[];
 
   return ok({ files: rows, total, page, pageSize });
 });

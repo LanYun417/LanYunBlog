@@ -310,18 +310,18 @@ async function retry(task: { file: File }): Promise<void> {
                   class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100"
                 >
                   <ElImage
-                    v-if="isImage(row)"
+                    v-if="isImage(row as StoredFile)"
                     :src="row.url"
                     :preview-src-list="[row.url]"
                     fit="cover"
                     :data-preview-id="row.id"
                     class="h-full w-full cursor-zoom-in"
                   />
-                  <UIcon v-else :name="fileIcon(row)" class="h-4 w-4 text-slate-400" />
+                  <UIcon v-else :name="fileIcon(row as StoredFile)" class="h-4 w-4 text-slate-400" />
                 </div>
                 <div class="min-w-0">
                   <p class="truncate text-[13px] font-medium text-slate-700">
-                    {{ displayName(row) }}
+                    {{ displayName(row as StoredFile) }}
                   </p>
                   <a
                     :href="row.url"
@@ -352,12 +352,20 @@ async function retry(task: { file: File }): Promise<void> {
           <ElTableColumn prop="createdAt" label="上传时间" width="170" />
           <ElTableColumn label="操作" width="240">
             <template #default="{ row }">
-              <ElButton v-if="isPreviewable(row)" text size="small" class="text-blue-600!" @click="previewFile(row)">
+              <ElButton
+                v-if="isPreviewable(row as StoredFile)"
+                text
+                size="small"
+                class="text-blue-600!"
+                @click="previewFile(row as StoredFile)"
+              >
                 预览
               </ElButton>
-              <ElButton text size="small" class="text-blue-600!" @click="downloadFile(row)">下载</ElButton>
-              <ElButton text size="small" class="text-blue-600!" @click="copyUrl(row)">复制链接</ElButton>
-              <ElButton text size="small" class="text-red-500!" @click="remove(row)">删除</ElButton>
+              <ElButton text size="small" class="text-blue-600!" @click="downloadFile(row as StoredFile)"
+                >下载</ElButton
+              >
+              <ElButton text size="small" class="text-blue-600!" @click="copyUrl(row as StoredFile)">复制链接</ElButton>
+              <ElButton text size="small" class="text-red-500!" @click="remove(row as StoredFile)">删除</ElButton>
             </template>
           </ElTableColumn>
           <template #empty>

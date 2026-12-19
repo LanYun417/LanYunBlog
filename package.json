@@ -16,7 +16,8 @@
     "lint:fix": "eslint . --fix",
     "prepare": "husky",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "typecheck": "nuxt typecheck"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
@@ -74,6 +75,7 @@
     "lint-staged": "^17.6.3",
     "pathe": "^2.0.3",
     "prettier": "^3.10.2",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.4.3"
   }
 }

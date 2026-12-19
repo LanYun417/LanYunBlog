@@ -7,7 +7,7 @@
  */
 export default defineNuxtPlugin(() => {
   const colorMode = useColorMode();
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: number | undefined;
 
   watch(
     () => colorMode.value,

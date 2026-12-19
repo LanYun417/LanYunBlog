@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { errorMessage } from '~/utils/error';
+import { uploadDirectApi } from '~/api';
 import { mapEditorItems } from '@nuxt/ui/utils/editor';
 import TextAlign from '@tiptap/extension-text-align';
 import Highlight from '@tiptap/extension-highlight';

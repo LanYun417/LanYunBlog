@@ -403,7 +403,7 @@ export function listUploadFiles(limit = 50, offset = 0): { files: StoredFile[]; 
       `SELECT id, name, original_name AS originalName, path, hash, url, mime, size, created_at AS createdAt
        FROM files ORDER BY id DESC LIMIT ? OFFSET ?`,
     )
-    .all(limit, offset) as StoredFile[];
+    .all(limit, offset) as unknown as StoredFile[];
   return { files, total };
 }
 

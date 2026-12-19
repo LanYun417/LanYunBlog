@@ -263,14 +263,14 @@ useEventListener(document, 'scroll', hideCellTip, true);
             class="admin-menu border-0"
           >
             <template v-for="group in menus" :key="group.title">
-              <ElMenuItem v-if="group.items.length === 1" :index="group.items[0].path">
-                <ElIcon><UIcon :name="group.items[0].icon" class="h-4 w-4" /></ElIcon>
-                <template #title>{{ group.items[0].title }}</template>
+              <ElMenuItem v-if="group.items.length === 1" :index="group.items[0]?.path ?? group.title">
+                <ElIcon><UIcon :name="group.items[0]?.icon ?? ''" class="h-4 w-4" /></ElIcon>
+                <template #title>{{ group.items[0]?.title }}</template>
               </ElMenuItem>
 
               <ElSubMenu v-else :index="group.title">
                 <template #title>
-                  <ElIcon><UIcon :name="group.items[0].icon" class="h-4 w-4" /></ElIcon>
+                  <ElIcon><UIcon :name="group.items[0]?.icon ?? ''" class="h-4 w-4" /></ElIcon>
                   <span>{{ group.title }}</span>
                 </template>
                 <ElMenuItem v-for="item in group.items" :key="item.path" :index="item.path">

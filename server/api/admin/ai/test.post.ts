@@ -51,13 +51,14 @@ function applyThinkingPayload(payload: Record<string, unknown>, config: ReturnTy
       else if (value === 'false') value = false;
       else if (/^-?\d+(\.\d+)?$/.test(String(value))) value = Number(value);
       const keys = path.split('.');
+      const lastKey = keys.pop();
+      if (!lastKey) return;
       let node = payload;
-      for (let i = 0; i < keys.length - 1; i++) {
-        const key = keys[i];
+      for (const key of keys) {
         if (typeof node[key] !== 'object' || node[key] === null) node[key] = {};
         node = node[key] as Record<string, unknown>;
       }
-      node[keys[keys.length - 1]] = value;
+      node[lastKey] = value;
       break;
     }
     default:

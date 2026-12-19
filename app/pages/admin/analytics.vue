@@ -131,7 +131,7 @@ const categoryOption = computed(() => ({
         <h1 class="text-[17px] font-semibold text-highlighted">热门分析</h1>
         <p class="mt-1 text-[12.5px] text-dimmed">基于真实阅读进度与活跃时长，不用刷新页面也能看到最新数据</p>
       </div>
-      <ElButton size="small" @click="refresh">刷新数据</ElButton>
+      <ElButton size="small" @click="() => refresh()">刷新数据</ElButton>
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

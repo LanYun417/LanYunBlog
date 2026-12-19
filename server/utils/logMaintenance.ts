@@ -119,7 +119,7 @@ export function runLogMaintenance(options?: { keepDays?: number; maxRequestRows?
   backup: { date: string; files: string[] };
   purged: Record<LogTable, number>;
 } {
-  const { backup } = backupYesterdayLogs();
+  const backup = backupYesterdayLogs();
   const purged = purgeOldLogs(options?.keepDays, options?.maxRequestRows);
   return { backup, purged };
 }

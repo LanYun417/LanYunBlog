@@ -127,7 +127,8 @@ function observeHeadings(): void {
 
         .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
 
-      if (visible.length) activeHeading.value = visible[0].target.id;
+      const top = visible[0];
+      if (top) activeHeading.value = top.target.id;
     },
 
     { rootMargin: '-96px 0px -65% 0px' },

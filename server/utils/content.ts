@@ -80,8 +80,8 @@ const ARTICLE_FIELDS = `
 function parseTags(blob: string | null): ArticleTag[] {
   if (!blob) return [];
   return blob.split('\u001e').map((chunk) => {
-    const [name, slug, color] = chunk.split('\u001f');
-    return { name, slug, color: color ?? '' };
+    const [name = '', slug = '', color = ''] = chunk.split('\u001f');
+    return { name, slug, color };
   });
 }
 
@@ -294,7 +294,7 @@ export function listArticles(options: ListArticleOptions = {}): PagedResult<Arti
        ORDER BY a.is_top DESC, COALESCE(a.published_at, a.created_at) DESC, a.id DESC
        LIMIT ? OFFSET ?`,
     )
-    .all(...params, pageSize, (page - 1) * pageSize) as ArticleRow[];
+    .all(...params, pageSize, (page - 1) * pageSize) as unknown as ArticleRow[];
 
   return { items: rows.map(mapArticle), total, page, pageSize };
 }
@@ -395,7 +395,7 @@ export function listPublishedArticleIndex(): PublishedArticleIndex[] {
        WHERE a.status = 'published'
        ORDER BY COALESCE(a.published_at, a.created_at) DESC`,
     )
-    .all() as PublishedArticleIndex[];
+    .all() as unknown as PublishedArticleIndex[];
 }
 
 export function listLinks(options: { includeHidden?: boolean } = {}): Link[] {
@@ -455,17 +455,6 @@ export function listAlbums(): Album[] {
   }));
 }
 
-export interface Photo {
-  id: number;
-  albumId: number;
-  url: string;
-  name: string;
-  description: string;
-  sort: number;
-  createdAt: string;
-  size?: number;
-}
-
 /**
  * 按照片 URL 解析文件大小（字节）：
  * - 上传图走 files 表记录（权威且避免重复 stat）
@@ -481,7 +470,7 @@ function photoFileSize(url: string): number {
     const file = db.prepare('SELECT size FROM files WHERE url = ?').get(url) as { size: number } | undefined;
     if (file && typeof file.size === 'number') return file.size;
 
-    const clean = url.split(/[?#]/)[0].replace(/^\/+/, '');
+    const clean = (url.split(/[?#]/)[0] ?? '').replace(/^\/+/, '');
     if (!clean || clean.includes('..')) return 0;
     const absolute = resolve(process.cwd(), 'public', clean);
     const stat = statSync(absolute);
@@ -559,10 +548,12 @@ export function defaultAlbumId(): number {
 
 export function listFiles(): StoredFile[] {
   const rows = useDb()
-    .prepare('SELECT id, name, path, url, mime, size, created_at FROM files ORDER BY id DESC')
+    .prepare('SELECT id, name, original_name, hash, path, url, mime, size, created_at FROM files ORDER BY id DESC')
     .all() as Array<{
     id: number;
     name: string;
+    original_name: string;
+    hash: string;
     path: string;
     url: string;
     mime: string;
@@ -573,6 +564,8 @@ export function listFiles(): StoredFile[] {
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
+    originalName: row.original_name,
+    hash: row.hash,
     path: row.path,
     url: row.url,
     mime: row.mime,

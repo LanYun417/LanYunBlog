@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   requireAdmin(event);
   const body = await readBody<AiSettingsInput>(event);
   try {
-    updateAiSettings(body ?? {});
+    updateAiSettings((body ?? {}) as Record<string, unknown>);
   } catch (error) {
     throw createError({ statusCode: 400, statusMessage: errorMessageOf(error) });
   }

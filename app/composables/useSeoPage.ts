@@ -8,7 +8,7 @@ interface PageSeoOptions {
   path: MaybeRefOrGetter<string>;
   /** 分享图（相对路径会基于 siteUrl 转绝对地址） */
   image?: MaybeRefOrGetter<string | undefined>;
-  type?: 'website' | 'article' | 'profile' | 'book' | 'video';
+  type?: 'website' | 'article' | 'profile' | 'book';
   siteName?: MaybeRefOrGetter<string | undefined>;
   publishedTime?: MaybeRefOrGetter<string | null | undefined>;
   modifiedTime?: MaybeRefOrGetter<string | null | undefined>;
@@ -72,11 +72,7 @@ export function usePageSeo(options: PageSeoOptions): void {
   useHead({
     // 站点模板默认会追加「· 站名」，标题已自足的页面显式关掉
     ...(options.titleSuffix === false ? { titleTemplate: '%s' as const } : {}),
-    link: computed(() => {
-      const links: Array<{ rel: string; href: string }> = [{ rel: 'canonical', href: url.value }];
-      if (imageUrl.value) links.push({ rel: 'image', href: imageUrl.value });
-      return links;
-    }),
+    link: () => [{ rel: 'canonical' as const, href: url.value }],
   });
 
   // 结构化数据并入 schema-org 的官方 @graph（同 @id 自动合并，避免重复实体）
@@ -104,7 +100,16 @@ export function articleJsonLd(
   article:
     | Pick<
         Article,
-        'title' | 'slug' | 'summary' | 'cover' | 'publishedAt' | 'updatedAt' | 'author' | 'tags' | 'content'
+        | 'title'
+        | 'slug'
+        | 'summary'
+        | 'cover'
+        | 'publishedAt'
+        | 'updatedAt'
+        | 'author'
+        | 'tags'
+        | 'content'
+        | 'categoryName'
       >
     | ArticleSummary,
   siteName: string,

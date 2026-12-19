@@ -17,6 +17,6 @@ export function sessionApi(): Promise<SessionResult> {
   return get('/auth/session');
 }
 
-export function captchaApi(): Promise<{ svg: string; token: string }> {
+export function captchaApi(): Promise<{ captchaId: string; image: string }> {
   return get('/public/captcha');
 }

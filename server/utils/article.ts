@@ -40,7 +40,7 @@ export async function upsertArticle(event: H3Event, id?: number): Promise<Articl
   const status = body.status === 'draft' ? 'draft' : 'published';
 
   // 分类可以为空，但 Number(null) === 0 会伪造出一个不存在的分类 id，必须先判空
-  const rawCategory = body.categoryId;
+  const rawCategory: unknown = body.categoryId;
   const parsedCategory =
     rawCategory === null || rawCategory === undefined || rawCategory === '' ? NaN : Number(rawCategory);
   const categoryId = Number.isInteger(parsedCategory) && parsedCategory > 0 ? parsedCategory : null;

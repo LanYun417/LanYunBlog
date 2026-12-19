@@ -16,6 +16,9 @@ const socials = computed(
   () => props.author?.socials?.filter((item) => item.url && !item.url.startsWith('mailto:')) ?? [],
 );
 
+/** 联系方式复制：公共 composable（Clipboard API + execCommand 降级） */
+const { copyContact } = useCopyContact();
+
 /** 点击复制的联系方式：邮箱 + 微信（后台「关于我」填写） */
 const contacts = computed(() => {
   const list: Array<{ key: string; label: string; icon: string; value: string }> = [];

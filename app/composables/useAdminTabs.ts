@@ -64,8 +64,10 @@ function restoreTabs(): void {
     if (!merged.some((item) => item.path === tab.path)) merged.push(tab);
   }
   const homeIndex = merged.findIndex((tab) => tab.path === HOME_TAB.path);
-  if (homeIndex > 0) merged.unshift(merged.splice(homeIndex, 1)[0]);
-  else if (homeIndex === -1) merged.unshift(HOME_TAB);
+  if (homeIndex > 0) {
+    const [home] = merged.splice(homeIndex, 1);
+    if (home) merged.unshift(home);
+  } else if (homeIndex === -1) merged.unshift(HOME_TAB);
   tabs.value = merged;
 }
 

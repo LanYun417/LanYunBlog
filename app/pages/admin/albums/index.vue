@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { errorMessage } from '~/utils/error';
-import { deletePhotoApi, updatePhotoApi, uploadDirectApi, useAdminPhotosApi } from '~/api';
+import { createPhotoApi, deletePhotoApi, updatePhotoApi, uploadDirectApi, useAdminPhotosApi } from '~/api';
 import type { Photo } from '#shared/types/blog';
 
 const { data, refresh } = await useAdminPhotosApi();

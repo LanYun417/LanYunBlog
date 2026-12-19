@@ -1,15 +1,8 @@
 /** 站点 / 关于我 / 设置 */
 import { put, useGet } from './request';
-import type { SiteSettings, AuthorSettings } from '#shared/types/blog';
+import type { SiteSettings, AuthorSettings, SiteContext } from '#shared/types/blog';
 
-export interface SiteContext {
-  site: SiteSettings;
-  author: AuthorSettings;
-  stats: Record<string, number>;
-  categories: unknown[];
-  tags: unknown[];
-  archives: unknown[];
-}
+export type { SiteContext };
 
 export function useSiteApi() {
   // 固定 key：布局与多个页面同时调用只发一次请求，SSR 结果随 payload 注水

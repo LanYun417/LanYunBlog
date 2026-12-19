@@ -119,8 +119,8 @@ async function remove(tag: Tag): Promise<void> {
           <ElTableColumn prop="articleCount" label="文章数" width="100" sortable />
           <ElTableColumn label="操作" width="150">
             <template #default="{ row }">
-              <ElButton text size="small" class="text-blue-600!" @click="openEdit(row)">编辑</ElButton>
-              <ElButton text size="small" class="text-red-500!" @click="remove(row)">删除</ElButton>
+              <ElButton text size="small" class="text-blue-600!" @click="openEdit(row as Tag)">编辑</ElButton>
+              <ElButton text size="small" class="text-red-500!" @click="remove(row as Tag)">删除</ElButton>
             </template>
           </ElTableColumn>
           <template #empty>

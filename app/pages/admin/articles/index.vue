@@ -229,7 +229,13 @@ watch([status, categoryId], () => search());
                     <ElIcon><UIcon name="i-lucide-external-link" class="h-3.5 w-3.5" /></ElIcon>
                     查看
                   </ElButton>
-                  <ElButton text size="small" title="删除" class="text-(--el-color-danger)!" @click="remove(row)">
+                  <ElButton
+                    text
+                    size="small"
+                    title="删除"
+                    class="text-(--el-color-danger)!"
+                    @click="remove(row as ArticleSummary)"
+                  >
                     <ElIcon><UIcon name="i-lucide-trash-2" class="h-3.5 w-3.5" /></ElIcon>
                     删除
                   </ElButton>
@@ -250,7 +256,7 @@ watch([status, categoryId], () => search());
           v-model:page-size="pageSize"
           :total="total"
           :page-sizes="[10, 20, 30, 50]"
-          @current-change="refresh"
+          @current-change="() => refresh()"
           @size-change="search"
         />
       </div>

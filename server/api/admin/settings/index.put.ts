@@ -20,7 +20,7 @@ const SITE_TEXT_FIELDS: Array<keyof SiteSettings> = [
   'globalCss',
 ];
 
-const AUTHOR_TEXT_FIELDS: Array<keyof AuthorSettings> = [
+const AUTHOR_TEXT_FIELDS: Array<Exclude<keyof AuthorSettings, 'socials'>> = [
   'nickname',
   'avatar',
   'bio',

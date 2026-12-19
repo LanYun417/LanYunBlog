@@ -5,10 +5,11 @@ import {
   createTagApi,
   getArticleApi,
   updateArticleApi,
+  uploadDirectApi,
   useAdminCategoriesApi,
   useAdminTagsApi,
 } from '~/api';
-import type { Article, Category, Tag } from '#shared/types/blog';
+import type { Article, Category } from '#shared/types/blog';
 
 const { generating: aiGenerating, generate: aiGenerate } = useAiGenerate();
 
@@ -69,7 +70,7 @@ async function onTagsChange(): Promise<void> {
     const trimmed = name.trim();
     if (!trimmed) continue;
     try {
-      const tag = await createTagApi<Tag>({ name: trimmed });
+      const tag = await createTagApi({ name: trimmed });
       if (!form.tags.includes(tag.id)) form.tags.push(tag.id);
       ElMessage.success(`已创建标签「${tag.name}」`);
     } catch (error: unknown) {

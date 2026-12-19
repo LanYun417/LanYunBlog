@@ -274,7 +274,8 @@ function normalizeSingleAlbum(db: DatabaseSync): void {
     db.prepare("INSERT INTO albums (name, description, sort) VALUES ('照片', '', 0)").run();
     return;
   }
-  const keep = albums[0].id;
+  const keep = albums[0]?.id;
+  if (keep === undefined) return;
   if (albums.length > 1) {
     db.prepare('UPDATE photos SET album_id = ? WHERE album_id <> ?').run(keep, keep);
     db.prepare('DELETE FROM albums WHERE id <> ?').run(keep);

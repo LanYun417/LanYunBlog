@@ -101,7 +101,7 @@ export function getAnalytics(): AnalyticsResult {
               SUM(CASE WHEN progress >= 90 THEN 1 ELSE 0 END) AS completed
        FROM article_behaviors`,
     )
-    .get() as OverviewRow;
+    .get() as unknown as OverviewRow;
 
   const buckets = db
     .prepare(

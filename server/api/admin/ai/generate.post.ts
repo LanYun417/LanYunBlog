@@ -104,13 +104,14 @@ function applyThinkingPayload(payload: Record<string, unknown>, settings: AiSett
       else if (value === 'false') value = false;
       else if (/^-?\d+(\.\d+)?$/.test(String(value))) value = Number(value);
       const keys = path.split('.');
+      const lastKey = keys.pop();
+      if (!lastKey) return;
       let node = payload;
-      for (let i = 0; i < keys.length - 1; i++) {
-        const key = keys[i];
+      for (const key of keys) {
         if (typeof node[key] !== 'object' || node[key] === null) node[key] = {};
         node = node[key] as Record<string, unknown>;
       }
-      node[keys[keys.length - 1]] = value;
+      node[lastKey] = value;
       break;
     }
     default:
@@ -168,7 +169,7 @@ interface UpstreamChoice {
 /** 从思考文本里提取 slug 候选（取最后一个合法片段作为兜底） */
 function slugFromReasoning(reasoning: string): string {
   const matches = reasoning.toLowerCase().match(/[a-z0-9]+(?:-[a-z0-9]+)+/g) ?? [];
-  return matches.length ? matches[matches.length - 1] : '';
+  return matches.length ? (matches[matches.length - 1] ?? '') : '';
 }
 
 export default defineEventHandler(async (event) => {
@@ -226,7 +227,7 @@ export default defineEventHandler(async (event) => {
 
   // 网关不认思考参数（400/422）时去掉参数降级重试一次
   if (!upstream.ok && (upstream.status === 400 || upstream.status === 422)) {
-    const detail = (await upstream.text().catch(() => '')).slice(0, 300);
+    await upstream.text().catch(() => '');
     const retried = { ...payload };
     delete retried.chat_template_kwargs;
     delete retried.enable_thinking;

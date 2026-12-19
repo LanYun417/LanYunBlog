@@ -24,7 +24,7 @@ export function useArticleDetailApi(slug: () => string) {
   return useGet<ArticleDetailResponse>(() => `/public/articles/${slug()}`);
 }
 
-export function useAdminArticlesApi(query: Record<string, unknown>) {
+export function useAdminArticlesApi(query: MaybeRef<Record<string, unknown>>) {
   return useGet<PagedResult<ArticleSummary>>('/admin/articles', { query });
 }
 
