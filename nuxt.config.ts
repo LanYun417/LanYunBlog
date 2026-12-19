@@ -53,9 +53,13 @@ export default defineNuxtConfig({
    * 上传文件落在 data/uploads/（不在 public 里），而页面引用的 URL 是
    * /uploads/xxx，因此把 data/ 加为 IPX 的第二个文件根——
    * 否则 UAvatar/NuxtImg 渲染上传图时 IPX 全部 404，图片裂。
+   *
+   * 生产环境运行时工作目录为项目根目录，data/ 就在工作目录下，
+   * 这里用相对路径 'data' 让 IPX 在运行时按工作目录解析，
+   * 避免构建时 resolve(__dirname) 写死构建机器的绝对路径。
    */
   image: {
-    dirs: [resolve(__dirname, 'data')],
+    dirs: ['data'],
   },
 
   runtimeConfig: {
