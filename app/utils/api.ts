@@ -25,9 +25,26 @@ function unwrap<T>(value: unknown): T {
 /**
  * 带统一解包的 $fetch。
  * 用法与 $fetch 完全一致：apiFetch<T>('/api/xxx', { method, body })。
+ * 错误时自动把后端 { code, message, data: null } 的 message 挂到 error.data.message，
+ * 业务层可直接用 errorMessage(error) 拿到友好提示。
  */
 export function apiFetch<T = unknown>(request: string, options?: Record<string, unknown>): Promise<T> {
-  return $fetch<unknown>(request, options as never).then((response) => unwrap<T>(response));
+  return $fetch<unknown>(request, options as never)
+    .then((response) => unwrap<T>(response))
+    .catch((error: unknown) => {
+      // ofetch 抛出的 FetchError 挂载了 response.data
+      if (typeof error === 'object' && error !== null && 'data' in error) {
+        const data = (error as { data?: unknown }).data;
+        if (typeof data === 'object' && data !== null && 'message' in data) {
+          const message = (data as { message?: unknown }).message;
+          if (typeof message === 'string' && message) {
+            // 保证 error.data.message 存在，供 errorMessage 读取
+            (error as Record<string, unknown>).data = { ...(data as Record<string, unknown>), message };
+          }
+        }
+      }
+      throw error;
+    });
 }
 
 /**
