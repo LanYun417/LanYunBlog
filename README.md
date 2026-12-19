@@ -2,7 +2,7 @@
   <img src="./public/logo.svg" alt="lyblog logo" width="56" height="56" />
 </p>
 
-<h1 align="center">lyblog · 蓝云博客</h1>
+<h1 align="center">LYBlog · 蓝云博客</h1>
 
 <p align="center">
   一个基于 <b>Nuxt 4 + SQLite</b> 的全栈个人博客：前台展示、内容管理、文件存储、阅读分析与运维日志都在同一个进程里。
