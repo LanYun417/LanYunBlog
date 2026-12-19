@@ -8,6 +8,7 @@ import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import type { Editor, JSONContent } from '@tiptap/vue-3';
 import type { DropdownMenuItem } from '@nuxt/ui';
+import { marked } from 'marked';
 
 const props = withDefaults(
   defineProps<{
@@ -113,6 +114,25 @@ const editorHandlers = {
       return editor.chain();
     },
   },
+};
+
+/**
+ * 粘贴时若检测到 Markdown（以常见语法开头），用 marked 转为 HTML 再插入，
+ * 避免粘贴原始 Markdown 导致渲染异常。
+ */
+const handlePaste = (event: ClipboardEvent, _slice: unknown): void => {
+  const text = event.clipboardData?.getData('text/plain') ?? '';
+  if (!text.trim()) return;
+
+  // 简单启发式：以 #、-、*、>、```、数字. 开头，或包含链接/图片语法
+  const looksLikeMarkdown = /^(#{1,6}\s|[-*+]\s|>\s|`{3,}|[0-9]+\.\s|\[.*\]\(.*\)|!\[.*\]\(.*\))/m.test(text);
+  if (!looksLikeMarkdown) return;
+
+  event.preventDefault();
+  const html = marked.parse(text, { async: false }) as string;
+  // 通过 UEditor 暴露的 editor 实例插入（需从注入的 handlers 拿到 editor）
+  // 这里直接用 document.execCommand 兼容插入，避免依赖 Tiptap 内部 API
+  document.execCommand('insertHTML', false, html);
 };
 
 /**
@@ -268,6 +288,7 @@ const editorUi = computed(() => ({
       :placeholder="placeholder"
       :handlers="editorHandlers"
       :ui="editorUi"
+      @paste="handlePaste"
     >
       <div
         class="flex flex-wrap items-center gap-1 rounded-t-xl border-b border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/70 px-2 py-1.5"
