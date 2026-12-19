@@ -257,23 +257,37 @@ function fallbackCopy(text: string, done: () => void): void {
   textarea.remove();
 }
 
-onMounted(() =>
+/** 按站点设置决定是否播放打字机；完成后再挂目录观察与代码高亮/复制按钮 */
+const typewriterEnabled = computed(() => siteData.value?.site?.articleTypewriter === true);
+
+/** 禁用 JS 时不能让待播状态把正文藏住 */
+useHead({ noscript: [{ innerHTML: '.typewriter-pending { opacity: 1 !important; }' }] });
+
+const { play: playTypewriter, stop: stopTypewriter } = useArticleTypewriter('article-content', typewriterEnabled, () =>
   nextTick(() => {
     observeHeadings();
-
     enhanceCodeBlocks();
   }),
 );
 
-watch(parsed, () =>
+function prepareArticleContent(): void {
   nextTick(() => {
-    observeHeadings();
+    if (typewriterEnabled.value) {
+      playTypewriter(parsed.value.html);
+    } else {
+      observeHeadings();
+      enhanceCodeBlocks();
+    }
+  });
+}
 
-    enhanceCodeBlocks();
-  }),
-);
+onMounted(prepareArticleContent);
+watch([parsed, typewriterEnabled], prepareArticleContent);
 
-onBeforeUnmount(() => headingObserver?.disconnect());
+onBeforeUnmount(() => {
+  headingObserver?.disconnect();
+  stopTypewriter();
+});
 
 /** 修改时间：与发布时间不一致才展示（含同一天内的修改，展示到分钟） */
 
@@ -405,7 +419,13 @@ const metrics = computed(() => [
           >
             <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_200px]">
               <div class="min-w-0">
-                <div id="article-content" class="article-body" @click="onArticleImageClick" v-html="parsed.html" />
+                <div
+                  id="article-content"
+                  class="article-body"
+                  :class="{ 'typewriter-pending': typewriterEnabled }"
+                  @click="onArticleImageClick"
+                  v-html="parsed.html"
+                />
 
                 <div
                   v-if="article.tags.length"

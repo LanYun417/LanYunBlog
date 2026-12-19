@@ -362,6 +362,11 @@ html.dark *::-webkit-scrollbar-thumb {
   background: linear-gradient(90deg, var(--ly-accent), #7dd3fc 55%, transparent);
 }
 
+/* 打字机待播：SSR 已输出完整正文，开启效果时先隐藏，客户端接管后再逐字显示 */
+.article-body.typewriter-pending {
+  opacity: 0;
+}
+
 /* 长文阅读：正文铺满内容栏，保留纸感层次但不额外收窄留白 */
 .article-body {
   font-size: 16px;

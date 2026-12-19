@@ -5,7 +5,7 @@ interface SettingsInput {
   author?: Partial<AuthorSettings>;
 }
 
-const SITE_TEXT_FIELDS: Array<keyof SiteSettings> = [
+const SITE_TEXT_FIELDS: Array<Exclude<keyof SiteSettings, 'articleTypewriter'>> = [
   'name',
   'title',
   'banner',
@@ -38,6 +38,7 @@ function pickSite(input: Partial<SiteSettings>, base: SiteSettings): SiteSetting
     const value = input[field];
     if (typeof value === 'string') next[field] = value;
   }
+  if (typeof input.articleTypewriter === 'boolean') next.articleTypewriter = input.articleTypewriter;
   return next;
 }
 

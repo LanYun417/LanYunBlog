@@ -119,6 +119,8 @@ export interface SiteSettings {
   startDate: string;
   globalJs: string;
   globalCss: string;
+  /** 文章正文打字机效果：逐字输出文字，图片依次淡入 */
+  articleTypewriter: boolean;
 }
 
 export interface AuthorSocial {

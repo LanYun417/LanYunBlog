@@ -29,6 +29,7 @@ const form = reactive<SiteSettings>({
   startDate: '',
   globalJs: '',
   globalCss: '',
+  articleTypewriter: false,
 });
 
 watch(
@@ -230,6 +231,14 @@ async function save(): Promise<void> {
             <ElFormItem label="备案信息">
               <ElInput v-model="form.icp" maxlength="80" placeholder="例如：京ICP备xxxxxxxx号" />
             </ElFormItem>
+            <ElFormItem label="打字机效果">
+              <div class="flex items-center gap-3">
+                <ElSwitch v-model="form.articleTypewriter" />
+                <span class="text-[12px] leading-relaxed text-(--el-text-color-placeholder)">
+                  文章正文逐字出现，图片依次淡入；关闭则直接完整展示
+                </span>
+              </div>
+            </ElFormItem>
           </ElForm>
         </div>
 
@@ -336,6 +345,7 @@ async function save(): Promise<void> {
             <li>站点名称与 Logo：导航栏、页脚、后台侧栏标题</li>
             <li>关键词与描述：所有页面的 SEO 默认值</li>
             <li>全局样式与脚本：前台每个页面都会注入</li>
+            <li>打字机效果：仅影响文章详情页正文的呈现方式</li>
           </ul>
         </div>
 

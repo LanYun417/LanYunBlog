@@ -30,6 +30,7 @@ const DEFAULT_SITE: SiteSettings = {
   startDate: '',
   globalJs: '',
   globalCss: '',
+  articleTypewriter: false,
 };
 
 const DEFAULT_AUTHOR: AuthorSettings = {
