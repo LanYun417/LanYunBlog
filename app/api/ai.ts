@@ -33,7 +33,7 @@ export interface AiSettingsInput {
   maxOutputTokens?: number | null;
 }
 
-export type AiGenerateType = 'slug' | 'summary';
+export type AiGenerateType = 'slug' | 'summary' | 'polish';
 
 export interface AiGenerateInput {
   type: AiGenerateType;

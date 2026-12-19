@@ -120,6 +120,23 @@ const editorHandlers = {
  */
 const charCount = computed(() => props.modelValue.replace(/<[^>]+>/g, '').replace(/\s+/g, '').length);
 
+/** AI 润色：把选中文本交给 AI，结果替换选中区域（保留 Markdown 语义） */
+const { generating: polishing, generate: aiGenerate } = useAiGenerate();
+
+async function polishSelection(editor: Editor): Promise<void> {
+  const { from, to } = editor.state.selection;
+  const selected = editor.state.doc.textBetween(from, to, '\n');
+  if (!selected.trim()) {
+    ElMessage.warning('请先选中要润色的文字');
+    return;
+  }
+  if (polishing.value) return;
+
+  await aiGenerate({ type: 'polish', title: '', content: selected }, (result) => {
+    editor.chain().focus().insertContentAt({ from, to }, result).run();
+  });
+}
+
 /**
  * 拖拽把手的块操作菜单，对齐 Nuxt UI 官方 Editor 示例：
  * hover 每行出现「+ / ⋮⋮」两个按钮，grip 点击弹出
@@ -238,6 +255,18 @@ const editorUi = computed(() => ({
 
         <div class="ml-auto flex items-center gap-2 pr-1">
           <span v-if="uploading" class="text-[12px] text-(--el-text-color-placeholder)">图片上传中…</span>
+          <UTooltip text="AI 润色（先选中文字）">
+            <UButton
+              icon="i-lucide-sparkles"
+              color="primary"
+              variant="soft"
+              size="sm"
+              :loading="polishing"
+              :disabled="polishing"
+              aria-label="AI 润色"
+              @click="polishSelection(editor)"
+            />
+          </UTooltip>
           <UTooltip :text="fullscreen ? '退出全屏' : '全屏编辑'">
             <UButton
               :icon="fullscreen ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"

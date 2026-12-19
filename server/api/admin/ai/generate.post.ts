@@ -1,5 +1,5 @@
 /**
- * AI 文本生成（仅 slug / 摘要两种短文本任务，非流式）。
+ * AI 文本生成（slug / 摘要 / 润色三种任务，非流式）。
  *
  * 参考桌面 lyblog 的 AI 写作代理：走 OpenAI 兼容 chat/completions，
  * API Key 与模型参数从设置页配置读取，绝不回显给前端。
@@ -8,7 +8,7 @@
  * 参数；网关不认该参数返回 400/422 时自动降级重试；若思考仍占满输出预算
  * （finish_reason=length 且 content 为空），slug 从思考文本兜底提取，摘要提示换模型。
  */
-type GenerateType = 'slug' | 'summary';
+type GenerateType = 'slug' | 'summary' | 'polish';
 
 interface GenerateBody {
   type?: unknown;
@@ -35,6 +35,12 @@ function systemPrompt(type: GenerateType): string {
       '规则：只使用小写英文字母、数字和连字符；单词间用单个连字符；不要空格、中文、引号、Markdown 或任何解释；只输出 slug 本身。',
     ].join(' ');
   }
+  if (type === 'polish') {
+    return [
+      '你是专业的中文技术博客文字编辑。润色用户给出的文本，使其更通顺、简洁、易读。',
+      '规则：保持原意、语言、人称与风格；保留 Markdown 格式（标题、列表、代码块、链接）与技术术语、代码、数字不变；只输出润色后的正文，不要任何解释、引号或 Markdown 代码块包装。',
+    ].join(' ');
+  }
   return [
     '你是博客摘要生成器。根据文章标题与正文，生成一段 60~120 字的中文摘要，用于列表页与 SEO 描述。',
     '规则：必须使用与标题和正文一致的语言（中文内容一律输出中文）；抓住文章核心信息，语言简洁自然；不要 Markdown、引号、前缀标签或解释；只输出摘要正文。',
@@ -45,6 +51,9 @@ function userPrompt(type: GenerateType, title: string, _context: string, content
   if (type === 'slug') {
     // slug 只依据名称本身生成，拼接场景描述会把模型带偏（如生成 scenario-url-encoding）
     return [`名称：${title}`, '请只输出 slug：'].join('\n');
+  }
+  if (type === 'polish') {
+    return ['请润色以下文本：', '', content.slice(0, MAX_CONTENT)].join('\n');
   }
   const snippet = content.length > MAX_CONTENT ? content.slice(0, MAX_CONTENT) : content;
   return [`标题：${title}`, `正文：\n${snippet}`, '请只输出摘要：'].join('\n\n');
@@ -66,6 +75,9 @@ function cleanResult(type: GenerateType, raw: string): string {
       .replace(/^-+|-+$/g, '')
       .slice(0, MAX_RESULT_SLUG)
       .replace(/-+$/, '');
+  } else if (type === 'polish') {
+    // 润色保留 Markdown 结构与换行，不做扁平化
+    text = text.slice(0, MAX_CONTENT);
   } else {
     text = text.replace(/\s+/g, ' ').slice(0, MAX_RESULT_SUMMARY);
   }
@@ -166,16 +178,21 @@ export default defineEventHandler(async (event) => {
   assertRateLimit(event, 'ai-generate', 60_000, 20);
 
   const body = await readBody<GenerateBody>(event);
-  const type = body.type === 'slug' || body.type === 'summary' ? (body.type as GenerateType) : null;
+  const type =
+    body.type === 'slug' || body.type === 'summary' || body.type === 'polish' ? (body.type as GenerateType) : null;
   if (!type) throw createError({ statusCode: 400, statusMessage: '无效的生成类型' });
 
   const title = typeof body.title === 'string' ? body.title.trim() : '';
-  if (!title)
+  if (type !== 'polish' && !title)
     throw createError({ statusCode: 400, statusMessage: type === 'slug' ? '请先填写名称' : '请先填写文章标题' });
   assertLength(title, MAX_TITLE, '名称');
 
-  const context = typeof body.context === 'string' ? body.context.trim().slice(0, MAX_CONTEXT) : '';
   const content = typeof body.content === 'string' ? body.content.trim().slice(0, MAX_CONTENT) : '';
+  if (type === 'polish' && !content) {
+    throw createError({ statusCode: 400, statusMessage: '请先选中要润色的文字' });
+  }
+
+  const context = typeof body.context === 'string' ? body.context.trim().slice(0, MAX_CONTEXT) : '';
 
   const config = getAiSettings();
   if (!config.apiKey) {
@@ -195,7 +212,8 @@ export default defineEventHandler(async (event) => {
       { role: 'user', content: userPrompt(type, title, context, content) },
     ],
     stream: false,
-    max_tokens: config.maxOutputTokens ?? DEFAULT_MAX_TOKENS,
+    // 润色要输出整段改写结果，预算比 slug/摘要大
+    max_tokens: config.maxOutputTokens ?? (type === 'polish' ? 2048 : DEFAULT_MAX_TOKENS),
   };
   if (typeof config.temperature === 'number') payload.temperature = config.temperature;
   if (typeof config.topP === 'number') payload.top_p = config.topP;
