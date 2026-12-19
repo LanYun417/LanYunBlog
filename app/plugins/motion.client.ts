@@ -18,6 +18,23 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   let observer: IntersectionObserver | null = null;
   let scheduled = false;
+  let sweepTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** 元素当前是否位于视口内（首屏内容不进观察队列，直接显示） */
+  function inViewport(element: HTMLElement): boolean {
+    const rect = element.getBoundingClientRect();
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    return rect.height > 0 && rect.width > 0 && rect.top < vh && rect.bottom > 0;
+  }
+
+  function revealNow(element: HTMLElement): void {
+    gsap.to(element, {
+      autoAlpha: 1,
+      y: 0,
+      duration: 0.9,
+      delay: Number(element.dataset.revealDelay ?? 0),
+    });
+  }
 
   function bindReveals(): void {
     if (reduced) return;
@@ -28,12 +45,8 @@ export default defineNuxtPlugin((nuxtApp) => {
           if (!entry.isIntersecting) continue;
           const element = entry.target as HTMLElement;
           observer?.unobserve(element);
-          gsap.to(element, {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.9,
-            delay: Number(element.dataset.revealDelay ?? 0),
-          });
+          element.dataset.revealDone = '1';
+          revealNow(element);
         }
       },
       { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
@@ -42,8 +55,26 @@ export default defineNuxtPlugin((nuxtApp) => {
     for (const element of gsap.utils.toArray<HTMLElement>('[data-reveal]')) {
       if (element.dataset.revealBound === '1') continue;
       element.dataset.revealBound = '1';
+      if (inViewport(element)) {
+        // 首屏内直接显示：部分设备上 IntersectionObserver 初始回调不触发
+        // （布局延迟、URL 栏收缩等），元素会一直停留隐藏直到用户滚动
+        revealNow(element);
+        continue;
+      }
       gsap.set(element, { autoAlpha: 0, y: 24 });
       observer.observe(element);
+    }
+  }
+
+  /** 兜底清理：绑定后仍未显示且已在视口内的元素强制显示（IO 失联场景） */
+  function sweepStuck(): void {
+    if (reduced) return;
+    for (const element of gsap.utils.toArray<HTMLElement>('[data-reveal]')) {
+      if (element.dataset.revealBound !== '1' || element.dataset.revealDone === '1') continue;
+      const style = window.getComputedStyle(element);
+      if (inViewport(element) && (style.visibility === 'hidden' || style.opacity === '0')) {
+        revealNow(element);
+      }
     }
   }
 
@@ -53,6 +84,8 @@ export default defineNuxtPlugin((nuxtApp) => {
     requestAnimationFrame(() => {
       scheduled = false;
       bindReveals();
+      if (sweepTimer) clearTimeout(sweepTimer);
+      sweepTimer = setTimeout(sweepStuck, 3000);
     });
   }
 

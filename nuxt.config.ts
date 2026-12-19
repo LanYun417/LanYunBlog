@@ -49,17 +49,18 @@ export default defineNuxtConfig({
   },
 
   /*
-   * @nuxt/image 的 IPX 优化器按「根目录 + URL 路径」查找文件。
-   * 上传文件落在 data/uploads/（不在 public 里），而页面引用的 URL 是
-   * /uploads/xxx，因此把 data/ 加为 IPX 的第二个文件根——
-   * 否则 UAvatar/NuxtImg 渲染上传图时 IPX 全部 404，图片裂。
+   * 上传文件落在 data/uploads/（不在 public 里），而 @nuxt/image 内置 IPX 在
+   * 生产构建（nitro 分块）下把存储目录解析到 chunks 内部路径，
+   * 导致 /_ipx/** 对上传图（封面、头像）全部 404，且该缺陷无法用
+   * image.dirs 修复（dirs 经 existsSync 过滤 + 运行时按 chunk 路径解析）。
    *
-   * 生产环境运行时工作目录为项目根目录，data/ 就在工作目录下，
-   * 这里用相对路径 'data' 让 IPX 在运行时按工作目录解析，
-   * 避免构建时 resolve(__dirname) 写死构建机器的绝对路径。
+   * 因此全局停用 IPX（provider: 'none'）：NuxtImg / UAvatar 直接渲染
+   * 原始 /uploads/* URL，由项目自带的 server/routes/uploads 路由在运行时
+   * 从 data/uploads 读取（该机制在开发与生产环境均已验证可用）。
+   * 上传时已统一转 WebP/压缩，动态缩放收益有限，稳定性优先。
    */
   image: {
-    dirs: ['data'],
+    provider: 'none',
   },
 
   runtimeConfig: {
