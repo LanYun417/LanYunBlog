@@ -110,16 +110,19 @@ const WEBP_QUALITY = 82;
  * 转换失败（格式异常、sharp 缺失）时返回 null，由调用方落回原始数据，
  * 保证上传不会因为转换而失败。
  */
-async function toWebP(data: Buffer): Promise<{ buffer: Buffer } | null> {
+async function toWebP(data: Buffer, force = false): Promise<{ buffer: Buffer } | null> {
   try {
     const { default: sharp } = await import('sharp');
     const buffer = await sharp(data, { animated: false }).webp({ quality: WEBP_QUALITY }).toBuffer();
-    // 转换后反而更大就放弃（原图可能已是高效压缩）
-    return buffer.length < data.length ? { buffer } : null;
+    // 封面强制 WebP；其他用途转换后反而更大就放弃（原图可能已是高效压缩）
+    return force || buffer.length < data.length ? { buffer } : null;
   } catch {
     return null;
   }
 }
+
+/** 封面用途需要强制 WebP 的位图格式（含 SVG 栅格化） */
+const COVER_CONVERTIBLE = new Set([...CONVERTIBLE, 'svg', 'gif']);
 
 /**
  * 上传用途目录：同内容哈希命名 + 用途分目录，
@@ -175,8 +178,10 @@ export async function saveUpload(
   }
   const extension = extensionOf(original) || extensionOf(input.filename ?? '') || 'bin';
 
-  // 位图尝试转 WebP；失败则保留原格式
-  const converted = CONVERTIBLE.has(extension) ? await toWebP(input.data) : null;
+  // 封面强制转 WebP（含 SVG 栅格化）；其他用途位图尝试转 WebP，失败则保留原格式
+  const forceWebP = purpose === 'cover';
+  const convertible = forceWebP ? COVER_CONVERTIBLE : CONVERTIBLE;
+  const converted = convertible.has(extension) ? await toWebP(input.data, forceWebP) : null;
   const payload = converted?.buffer ?? input.data;
   const storedExtension = converted ? 'webp' : extension;
   const mime = converted ? 'image/webp' : input.type || mimeOf(`x.${storedExtension}`);
@@ -334,8 +339,19 @@ export async function mergeChunks(
     else appendChunk(mergedTmp, chunk);
   }
 
-  const digest = hash.digest('hex');
-  const storedExtension = CONVERTIBLE.has(extension) ? 'webp' : extension;
+  let digest = hash.digest('hex');
+  let storedExtension = extension;
+  const forceWebP = purpose === 'cover';
+  const convertible = forceWebP ? COVER_CONVERTIBLE : CONVERTIBLE;
+  if (convertible.has(extension)) {
+    const converted = await toWebP(readFileSync(mergedTmp), forceWebP);
+    if (converted) {
+      writeFileSync(mergedTmp, converted.buffer);
+      digest = createHash('sha1').update(converted.buffer).digest('hex');
+      size = converted.buffer.length;
+      storedExtension = 'webp';
+    }
+  }
   const finalName = `${digest}.${storedExtension}`;
   const finalDir = join(useUploadDir(), purpose);
   const absolute = join(finalDir, finalName);

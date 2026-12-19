@@ -28,5 +28,5 @@ function assertNotFlooding(event: H3Event): void {
 
 export default defineEventHandler(async (event) => {
   assertNotFlooding(event);
-  return ok(createCaptcha());
+  return ok(await createCaptcha());
 });

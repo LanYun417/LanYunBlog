@@ -8,11 +8,10 @@ import type { Ref } from 'vue';
  */
 type Segment = { kind: 'text'; node: Text; chars: string[] } | { kind: 'image'; el: HTMLImageElement };
 
-const CHARS_PER_FRAME = 10;
-
 export function useArticleTypewriter(
   containerId: string,
   enabled: Ref<boolean>,
+  speed: Ref<number>,
   onComplete: () => void,
 ): { play: (html: string) => void; stop: () => void } {
   let frame = 0;
@@ -66,10 +65,18 @@ export function useArticleTypewriter(
 
     let segmentIndex = 0;
     let charIndex = 0;
+    const charsPerSecond = Math.max(50, speed.value || 600);
+    let lastTime = 0;
+    let pendingChars = 0;
 
-    const tick = (): void => {
+    const tick = (now: number): void => {
       if (cancelled) return;
-      let budget = CHARS_PER_FRAME;
+      if (!lastTime) lastTime = now;
+      const delta = Math.min(120, Math.max(0, now - lastTime));
+      lastTime = now;
+      pendingChars += (charsPerSecond * delta) / 1000;
+      let budget = Math.floor(pendingChars);
+      pendingChars -= budget;
 
       while (budget > 0 && segmentIndex < segments.length) {
         const segment = segments[segmentIndex];

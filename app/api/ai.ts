@@ -17,7 +17,12 @@ export interface AiSettings {
   maxOutputTokens: number | null;
   /** 多模态模型：全文润色时会把正文图片一起发给模型 */
   multimodal: boolean;
+  imageBaseUrl: string;
+  imageModel: string;
+  imageSize: string;
+  imageRatio: string;
   hasApiKey: boolean;
+  hasImageApiKey: boolean;
 }
 
 /** 表单可提交的配置子集（Key 可选：留空表示不修改） */
@@ -34,6 +39,11 @@ export interface AiSettingsInput {
   topP?: number | null;
   maxOutputTokens?: number | null;
   multimodal?: boolean;
+  imageApiKey?: string;
+  imageBaseUrl?: string;
+  imageModel?: string;
+  imageSize?: string;
+  imageRatio?: string;
 }
 
 export type AiGenerateType = 'slug' | 'summary' | 'polish' | 'polish-article';
@@ -74,4 +84,9 @@ export function testAiConnectionApi(input: AiSettingsInput): Promise<AiTestResul
 export async function generateAiTextApi(input: AiGenerateInput): Promise<string> {
   const result = await post<{ result: string }>('/admin/ai/generate', input);
   return result.result;
+}
+
+/** AI 生成文章封面：文本模型写提示词 → Agnes 生图 → 服务端转 WebP 入库 */
+export function generateCoverApi(input: { title: string; content: string }): Promise<{ url: string; prompt: string }> {
+  return post<{ url: string; prompt: string }>('/admin/ai/cover', input);
 }

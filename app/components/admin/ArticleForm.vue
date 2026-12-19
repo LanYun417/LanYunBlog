@@ -3,6 +3,7 @@ import { errorMessage } from '~/utils/error';
 import {
   createArticleApi,
   createTagApi,
+  generateCoverApi,
   getArticleApi,
   updateArticleApi,
   uploadDirectApi,
@@ -20,6 +21,7 @@ const saving = ref(false);
 const loading = ref(false);
 const coverInput = ref<HTMLInputElement>();
 const uploadingCover = ref(false);
+const generatingCover = ref(false);
 
 const { data: categoryData } = await useAdminCategoriesApi();
 const { data: tags, refresh: refreshTags } = await useAdminTagsApi();
@@ -201,6 +203,27 @@ async function uploadCover(event: Event): Promise<void> {
   }
 }
 
+async function generateCover(): Promise<void> {
+  if (!form.title.trim()) {
+    ElMessage.warning('请先填写文章标题');
+    return;
+  }
+  if (!form.content.trim()) {
+    ElMessage.warning('请先填写文章正文，AI 才能根据内容生成封面');
+    return;
+  }
+  generatingCover.value = true;
+  try {
+    const result = await generateCoverApi({ title: form.title, content: form.content });
+    form.cover = result.url;
+    ElMessage.success('封面已生成并转为 WebP');
+  } catch (error: unknown) {
+    ElMessage.error(errorMessage(error) || 'AI 生成封面失败');
+  } finally {
+    generatingCover.value = false;
+  }
+}
+
 async function save(status?: 'draft' | 'published'): Promise<void> {
   if (!form.title.trim()) {
     ElMessage.warning('请先填写文章标题');
@@ -353,7 +376,24 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
         <div class="admin-card px-4 py-4">
           <div class="mb-2 flex items-center justify-between">
             <h2 class="text-[13.5px] font-medium text-(--el-text-color-primary)">封面</h2>
-            <ElButton text class="text-blue-600!" :loading="uploadingCover" @click="pickCover">上传</ElButton>
+            <div class="flex items-center gap-1">
+              <ElButton
+                text
+                class="text-blue-600!"
+                :loading="generatingCover"
+                :disabled="uploadingCover"
+                @click="generateCover"
+                >AI 生成</ElButton
+              >
+              <ElButton
+                text
+                class="text-blue-600!"
+                :loading="uploadingCover"
+                :disabled="generatingCover"
+                @click="pickCover"
+                >上传</ElButton
+              >
+            </div>
           </div>
 
           <div

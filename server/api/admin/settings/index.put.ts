@@ -5,7 +5,7 @@ interface SettingsInput {
   author?: Partial<AuthorSettings>;
 }
 
-const SITE_TEXT_FIELDS: Array<Exclude<keyof SiteSettings, 'articleTypewriter'>> = [
+const SITE_TEXT_FIELDS: Array<Exclude<keyof SiteSettings, 'articleTypewriter' | 'typewriterSpeed'>> = [
   'name',
   'title',
   'banner',
@@ -39,6 +39,9 @@ function pickSite(input: Partial<SiteSettings>, base: SiteSettings): SiteSetting
     if (typeof value === 'string') next[field] = value;
   }
   if (typeof input.articleTypewriter === 'boolean') next.articleTypewriter = input.articleTypewriter;
+  if (typeof input.typewriterSpeed === 'number' && Number.isFinite(input.typewriterSpeed)) {
+    next.typewriterSpeed = Math.min(3000, Math.max(100, Math.round(input.typewriterSpeed)));
+  }
   return next;
 }
 

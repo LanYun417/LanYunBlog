@@ -30,6 +30,7 @@ const form = reactive<SiteSettings>({
   globalJs: '',
   globalCss: '',
   articleTypewriter: false,
+  typewriterSpeed: 600,
 });
 
 watch(
@@ -82,8 +83,14 @@ const aiForm = reactive({
   topP: null as number | null,
   maxOutputTokens: null as number | null,
   multimodal: false,
+  imageApiKey: '',
+  imageBaseUrl: 'https://api.agnes-ai.cn/v1',
+  imageModel: 'agnes-image-2.5-flash',
+  imageSize: '1K',
+  imageRatio: '16:9',
 });
 const aiHasKey = ref(false);
+const aiHasImageKey = ref(false);
 const aiSaving = ref(false);
 const aiTesting = ref(false);
 const aiTestResult = ref('');
@@ -118,6 +125,11 @@ function aiPayload(): AiSettingsInput {
     topP: aiForm.topP,
     maxOutputTokens: aiForm.maxOutputTokens,
     multimodal: aiForm.multimodal,
+    imageApiKey: aiForm.imageApiKey || undefined,
+    imageBaseUrl: aiForm.imageBaseUrl,
+    imageModel: aiForm.imageModel,
+    imageSize: aiForm.imageSize,
+    imageRatio: aiForm.imageRatio,
   };
 }
 
@@ -135,7 +147,12 @@ onMounted(async () => {
     aiForm.topP = config.topP;
     aiForm.maxOutputTokens = config.maxOutputTokens;
     aiForm.multimodal = config.multimodal;
+    aiForm.imageBaseUrl = config.imageBaseUrl;
+    aiForm.imageModel = config.imageModel;
+    aiForm.imageSize = config.imageSize;
+    aiForm.imageRatio = config.imageRatio;
     aiHasKey.value = config.hasApiKey;
+    aiHasImageKey.value = config.hasImageApiKey;
   } catch {
     // 配置读取失败不阻塞设置页其余功能
   }
@@ -146,7 +163,9 @@ async function saveAi(): Promise<void> {
   try {
     const config = await updateAiSettingsApi(aiPayload());
     aiHasKey.value = config.hasApiKey;
+    aiHasImageKey.value = config.hasImageApiKey;
     aiForm.apiKey = '';
+    aiForm.imageApiKey = '';
     ElMessage.success('AI 配置已保存');
   } catch (error: unknown) {
     ElMessage.error(errorMessage(error) || '保存失败');
@@ -175,6 +194,16 @@ async function clearAiKey(): Promise<void> {
     const config = await updateAiSettingsApi({ apiKey: '' });
     aiHasKey.value = config.hasApiKey;
     ElMessage.success('已清除 API Key');
+  } catch (error: unknown) {
+    ElMessage.error(errorMessage(error) || '操作失败');
+  }
+}
+
+async function clearImageKey(): Promise<void> {
+  try {
+    const config = await updateAiSettingsApi({ imageApiKey: '' });
+    aiHasImageKey.value = config.hasImageApiKey;
+    ElMessage.success('已清除生图 API Key');
   } catch (error: unknown) {
     ElMessage.error(errorMessage(error) || '操作失败');
   }
@@ -232,10 +261,23 @@ async function save(): Promise<void> {
               <ElInput v-model="form.icp" maxlength="80" placeholder="例如：京ICP备xxxxxxxx号" />
             </ElFormItem>
             <ElFormItem label="打字机效果">
-              <div class="flex items-center gap-3">
+              <div class="flex flex-wrap items-center gap-3">
                 <ElSwitch v-model="form.articleTypewriter" />
+                <div class="flex items-center gap-1.5">
+                  <ElInputNumber
+                    v-model="form.typewriterSpeed"
+                    size="small"
+                    :min="100"
+                    :max="3000"
+                    :step="50"
+                    :disabled="!form.articleTypewriter"
+                    controls-position="right"
+                    class="w-28!"
+                  />
+                  <span class="text-[12px] text-(--el-text-color-placeholder)">字/秒</span>
+                </div>
                 <span class="text-[12px] leading-relaxed text-(--el-text-color-placeholder)">
-                  文章正文逐字出现，图片依次淡入；关闭则直接完整展示
+                  正文逐字输出、图片依次淡入；关闭则直接完整展示
                 </span>
               </div>
             </ElFormItem>
@@ -493,10 +535,68 @@ async function save(): Promise<void> {
               </div>
             </div>
 
+            <ElDivider class="my-2!" />
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[12px] font-medium text-(--el-text-color-secondary)">AI 生图（文章封面）</p>
+              <span
+                class="shrink-0 rounded-full px-2 py-0.5 text-[11px]"
+                :class="
+                  aiHasImageKey
+                    ? 'bg-(--el-color-success-light-9) text-(--el-color-success)'
+                    : 'bg-(--el-fill-color-light) text-(--el-text-color-placeholder)'
+                "
+                >{{ aiHasImageKey ? '已配置' : '未配置' }}</span
+              >
+            </div>
+            <p class="text-[11px] leading-relaxed text-(--el-text-color-placeholder)">
+              文本模型根据文章内容写提示词，再交给生图模型出图，服务端自动转为 1600×900 WebP 封面。
+            </p>
+            <div>
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">生图 API 密钥</label>
+              <ElInput
+                v-model="aiForm.imageApiKey"
+                type="password"
+                show-password
+                size="small"
+                :placeholder="aiHasImageKey ? '已配置，留空则不修改；输入新值覆盖' : '请输入 Agnes API Key'"
+              />
+            </div>
+            <div>
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">生图地址</label>
+              <ElInput v-model="aiForm.imageBaseUrl" size="small" placeholder="https://api.agnes-ai.cn/v1" />
+              <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">自动补全 /images/generations</p>
+            </div>
+            <div>
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">生图模型</label>
+              <ElInput v-model="aiForm.imageModel" size="small" placeholder="agnes-image-2.5-flash" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">尺寸档位</label>
+                <ElSelect v-model="aiForm.imageSize" size="small" class="w-full!">
+                  <ElOption v-for="size in ['1K', '2K', '3K', '4K']" :key="size" :label="size" :value="size" />
+                </ElSelect>
+              </div>
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">宽高比</label>
+                <ElSelect v-model="aiForm.imageRatio" size="small" class="w-full!">
+                  <ElOption
+                    v-for="ratio in ['16:9', '4:3', '3:2', '1:1', '3:4', '9:16']"
+                    :key="ratio"
+                    :label="ratio"
+                    :value="ratio"
+                  />
+                </ElSelect>
+              </div>
+            </div>
+
             <div class="flex flex-wrap items-center gap-2 pt-1">
               <ElButton type="primary" size="small" :loading="aiSaving" @click="saveAi">保存 AI 配置</ElButton>
               <ElButton size="small" :loading="aiTesting" @click="testAi">测试连通性</ElButton>
               <ElButton v-if="aiHasKey" text size="small" class="text-red-500!" @click="clearAiKey">清除 Key</ElButton>
+              <ElButton v-if="aiHasImageKey" text size="small" class="text-red-500!" @click="clearImageKey"
+                >清除生图 Key</ElButton
+              >
             </div>
             <p v-if="aiTestResult" class="text-[11px] text-(--el-color-success)">{{ aiTestResult }}</p>
           </div>

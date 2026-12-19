@@ -7,8 +7,8 @@ export interface SessionResult {
   passwordRequired?: boolean;
 }
 
-export function loginApi(password: string): Promise<{ ok: boolean }> {
-  return post('/auth/login', { password });
+export function loginApi(password: string, captchaId: string, captchaCode: string): Promise<{ ok: boolean }> {
+  return post('/auth/login', { password, captchaId, captchaCode });
 }
 
 export function logoutApi(): Promise<{ ok: boolean }> {

@@ -259,15 +259,20 @@ function fallbackCopy(text: string, done: () => void): void {
 
 /** 按站点设置决定是否播放打字机；完成后再挂目录观察与代码高亮/复制按钮 */
 const typewriterEnabled = computed(() => siteData.value?.site?.articleTypewriter === true);
+const typewriterSpeed = computed(() => siteData.value?.site?.typewriterSpeed ?? 600);
 
 /** 禁用 JS 时不能让待播状态把正文藏住 */
 useHead({ noscript: [{ innerHTML: '.typewriter-pending { opacity: 1 !important; }' }] });
 
-const { play: playTypewriter, stop: stopTypewriter } = useArticleTypewriter('article-content', typewriterEnabled, () =>
-  nextTick(() => {
-    observeHeadings();
-    enhanceCodeBlocks();
-  }),
+const { play: playTypewriter, stop: stopTypewriter } = useArticleTypewriter(
+  'article-content',
+  typewriterEnabled,
+  typewriterSpeed,
+  () =>
+    nextTick(() => {
+      observeHeadings();
+      enhanceCodeBlocks();
+    }),
 );
 
 function prepareArticleContent(): void {
@@ -282,7 +287,7 @@ function prepareArticleContent(): void {
 }
 
 onMounted(prepareArticleContent);
-watch([parsed, typewriterEnabled], prepareArticleContent);
+watch([parsed, typewriterEnabled, typewriterSpeed], prepareArticleContent);
 
 onBeforeUnmount(() => {
   headingObserver?.disconnect();

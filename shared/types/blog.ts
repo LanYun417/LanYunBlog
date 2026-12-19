@@ -121,6 +121,8 @@ export interface SiteSettings {
   globalCss: string;
   /** 文章正文打字机效果：逐字输出文字，图片依次淡入 */
   articleTypewriter: boolean;
+  /** 打字机输出速度（字/秒），默认 600 */
+  typewriterSpeed: number;
 }
 
 export interface AuthorSocial {

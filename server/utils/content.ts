@@ -31,6 +31,7 @@ const DEFAULT_SITE: SiteSettings = {
   globalJs: '',
   globalCss: '',
   articleTypewriter: false,
+  typewriterSpeed: 600,
 };
 
 const DEFAULT_AUTHOR: AuthorSettings = {

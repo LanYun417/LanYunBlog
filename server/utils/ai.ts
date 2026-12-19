@@ -35,6 +35,16 @@ export interface AiSettings {
   maxOutputTokens: number | null;
   /** 是否多模态模型：开启后全文润色会把正文图片一起发给模型 */
   multimodal: boolean;
+  /** 生图 API Key（仅服务端使用） */
+  imageApiKey: string;
+  /** 生图服务地址（Agnes 默认 https://api.agnes-ai.cn/v1） */
+  imageBaseUrl: string;
+  /** 生图模型 ID（默认 agnes-image-2.5-flash） */
+  imageModel: string;
+  /** 生图尺寸档位：1K / 2K / 3K / 4K */
+  imageSize: string;
+  /** 生图宽高比：16:9 等 */
+  imageRatio: string;
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
@@ -52,6 +62,11 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   topP: null,
   maxOutputTokens: null,
   multimodal: false,
+  imageApiKey: '',
+  imageBaseUrl: 'https://api.agnes-ai.cn/v1',
+  imageModel: 'agnes-image-2.5-flash',
+  imageSize: '1K',
+  imageRatio: '16:9',
 };
 
 const MAX_KEY_LENGTH = 512;
@@ -64,6 +79,8 @@ const THINKING_MODES = new Set([
   'reasoning_effort_low',
   'custom',
 ]);
+const IMAGE_SIZES = new Set(['1K', '2K', '3K', '4K']);
+const IMAGE_RATIOS = new Set(['1:1', '3:4', '4:3', '16:9', '9:16', '2:3', '3:2', '21:9']);
 
 function clampTemperature(value: number): number | null {
   return Number.isFinite(value) ? Math.min(Math.max(value, 0), 2) : null;
@@ -99,13 +116,22 @@ export function getAiSettings(): AiSettings {
         ? Math.min(Math.round(saved.maxOutputTokens), 8192)
         : d.maxOutputTokens,
     multimodal: saved.multimodal === true,
+    imageApiKey: typeof saved.imageApiKey === 'string' ? saved.imageApiKey : d.imageApiKey,
+    imageBaseUrl:
+      typeof saved.imageBaseUrl === 'string' && saved.imageBaseUrl.trim() ? saved.imageBaseUrl : d.imageBaseUrl,
+    imageModel: typeof saved.imageModel === 'string' && saved.imageModel.trim() ? saved.imageModel : d.imageModel,
+    imageSize: typeof saved.imageSize === 'string' && saved.imageSize ? saved.imageSize : d.imageSize,
+    imageRatio: typeof saved.imageRatio === 'string' && saved.imageRatio ? saved.imageRatio : d.imageRatio,
   };
 }
 
 /** 对外暴露的安全视图：不含 Key 明文 */
-export function publicAiSettings(): Omit<AiSettings, 'apiKey'> & { hasApiKey: boolean } {
-  const { apiKey, ...rest } = getAiSettings();
-  return { ...rest, hasApiKey: Boolean(apiKey) };
+export function publicAiSettings(): Omit<AiSettings, 'apiKey' | 'imageApiKey'> & {
+  hasApiKey: boolean;
+  hasImageApiKey: boolean;
+} {
+  const { apiKey, imageApiKey, ...rest } = getAiSettings();
+  return { ...rest, hasApiKey: Boolean(apiKey), hasImageApiKey: Boolean(imageApiKey) };
 }
 
 /** 更新配置：只接受白名单字段并做校验；apiKey 传空字符串表示清空 Key */
@@ -167,6 +193,30 @@ export function updateAiSettings(input: Record<string, unknown>): void {
   }
 
   if (typeof input.multimodal === 'boolean') next.multimodal = input.multimodal;
+  if (typeof input.imageApiKey === 'string') {
+    const key = input.imageApiKey.trim();
+    if (key.length > MAX_KEY_LENGTH) throw new Error('生图 API Key 过长');
+    next.imageApiKey = key;
+  }
+  if (typeof input.imageBaseUrl === 'string') {
+    const url = input.imageBaseUrl.trim();
+    if (url.length > MAX_URL_LENGTH) throw new Error('生图地址过长');
+    if (url && !/^https?:\/\//i.test(url)) throw new Error('生图地址必须以 http:// 或 https:// 开头');
+    next.imageBaseUrl = url || DEFAULT_AI_SETTINGS.imageBaseUrl;
+  }
+  if (typeof input.imageModel === 'string') {
+    const model = input.imageModel.trim();
+    if (!model || model.length > MAX_MODEL_LENGTH) throw new Error('生图模型 ID 不能为空且不能超过 256 字符');
+    next.imageModel = model;
+  }
+  if (typeof input.imageSize === 'string') {
+    if (!IMAGE_SIZES.has(input.imageSize)) throw new Error('无效的生图尺寸');
+    next.imageSize = input.imageSize;
+  }
+  if (typeof input.imageRatio === 'string') {
+    if (!IMAGE_RATIOS.has(input.imageRatio)) throw new Error('无效的生图宽高比');
+    next.imageRatio = input.imageRatio;
+  }
 
   writeSetting('ai', next);
 }
