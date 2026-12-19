@@ -6,7 +6,9 @@
 
 /** 判断请求是否走了 HTTPS（直连 TLS 或可信代理转发） */
 function isHttps(event: H3Event): boolean {
-  if (useRuntimeConfig(event).trustProxy) {
+  const trustProxy = useRuntimeConfig(event).trustProxy;
+  // 运行时环境变量覆盖是字符串："false" 也是 truthy，必须显式判断 true / 'true'
+  if (trustProxy === true || trustProxy === 'true') {
     if (getHeader(event, 'x-forwarded-proto') === 'https') return true;
   }
   return event.node.req.socket.encrypted === true;
