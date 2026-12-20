@@ -330,27 +330,34 @@ export function getArticleById(id: number): Article | null {
   return { ...mapArticle(row), content: row.content };
 }
 
-/** 简单的内存去重：同一 IP+UA 30 分钟内只计 1 次 */
+/** 简单的内存去重：同一篇文章，同一 IP+UA 30 分钟内只计 1 次 */
 const VIEW_DEDUP_TTL = 30 * 60 * 1000;
+/** 缓存上限：超过后先清过期项，再按插入顺序淘汰最旧键，防大量不同 IP/UA 撑爆内存 */
+const VIEW_DEDUP_MAX = 10_000;
 const viewDedupCache = new Map<string, number>();
 
-function dedupKey(event: H3Event): string {
+function dedupKey(id: number, event: H3Event): string {
   const ip = getClientIp(event);
   const ua = getHeader(event, 'user-agent') ?? '';
-  return `${ip}|${ua}`.slice(0, 200);
+  // 必须带文章 id：只按 IP+UA 会让同一访客 30 分钟内看第二篇不同文章也不计数
+  return `${id}|${ip}|${ua}`.slice(0, 240);
 }
 
 export function incrementViews(id: number, event?: H3Event): boolean {
   if (event) {
-    const key = dedupKey(event);
+    const key = dedupKey(id, event);
     const now = Date.now();
     const last = viewDedupCache.get(key);
     if (last && now - last < VIEW_DEDUP_TTL) return false;
     viewDedupCache.set(key, now);
-    // 简单清理防内存泄漏：每 1000 次新键清理一次过期项
-    if (viewDedupCache.size > 1000) {
-      for (const [k, v] of viewDedupCache.entries()) {
+    if (viewDedupCache.size > VIEW_DEDUP_MAX) {
+      for (const [k, v] of viewDedupCache) {
         if (now - v >= VIEW_DEDUP_TTL) viewDedupCache.delete(k);
+      }
+      while (viewDedupCache.size > VIEW_DEDUP_MAX) {
+        const oldest = viewDedupCache.keys().next().value;
+        if (oldest === undefined) break;
+        viewDedupCache.delete(oldest);
       }
     }
   }
