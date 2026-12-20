@@ -588,22 +588,28 @@ async function save(): Promise<void> {
                   </ElSelect>
                   <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">{{ currentThinkingHint }}</p>
                 </div>
-                <div v-if="aiForm.thinkingMode === 'custom'" class="grid grid-cols-2 gap-2">
+                <div v-if="aiForm.thinkingMode === 'custom'" class="grid grid-cols-2 gap-x-3 gap-y-2.5">
                   <div>
                     <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">参数路径</label>
                     <ElInput
                       v-model="aiForm.thinkingParam"
                       size="small"
+                      class="w-full!"
                       placeholder="如 chat_template_kwargs.enable_thinking"
                     />
                   </div>
                   <div>
                     <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">参数值</label>
-                    <ElInput v-model="aiForm.thinkingValue" size="small" placeholder="true / false / low" />
+                    <ElInput
+                      v-model="aiForm.thinkingValue"
+                      size="small"
+                      class="w-full!"
+                      placeholder="true / false / low"
+                    />
                   </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-2 gap-x-3 gap-y-2.5">
                   <div>
                     <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">Temperature</label>
                     <ElInputNumber
@@ -670,14 +676,11 @@ async function save(): Promise<void> {
                       class="w-full!"
                       placeholder="60"
                     />
-                    <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">
-                      AI 生成 slug 时的字符上限（默认 60）
-                    </p>
                   </div>
                 </div>
-                <p class="text-[11px] text-(--el-text-color-placeholder)">
+                <p class="text-[11px] leading-relaxed text-(--el-text-color-placeholder)">
                   采样参数留空使用服务端最佳配置；输入上限用于 AI 对话自动压缩上下文（默认
-                  32768），输出上限留空依任务取默认值
+                  32768），输出上限留空依任务取默认值；slug 最大长度指 AI 生成 slug 时的字符上限（默认 60）
                 </p>
 
                 <div
