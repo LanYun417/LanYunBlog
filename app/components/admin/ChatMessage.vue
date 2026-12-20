@@ -12,7 +12,39 @@ const props = defineProps<{
 }>();
 
 const contentRef = ref<HTMLElement | null>(null);
+const reasoningRef = ref<HTMLElement | null>(null);
+const reasoningPinned = ref(true);
 const copied = ref(false);
+
+/** 思考区有独立滚动条：流式增长时跟随到底部；用户手动上翻后暂停跟随 */
+function scrollReasoningToBottom(): void {
+  const el = reasoningRef.value;
+  if (el) el.scrollTop = el.scrollHeight;
+}
+
+function onReasoningScroll(): void {
+  const el = reasoningRef.value;
+  if (!el) return;
+  reasoningPinned.value = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+}
+
+watch(
+  () => props.reasoning,
+  () => {
+    if (!props.streaming || !reasoningPinned.value) return;
+    nextTick(scrollReasoningToBottom);
+  },
+);
+
+watch(
+  () => props.streaming,
+  (value) => {
+    if (value) {
+      reasoningPinned.value = true;
+      nextTick(scrollReasoningToBottom);
+    }
+  },
+);
 
 /** 助手消息按 Markdown 渲染；DOMPurify 过滤原始 HTML/危险链接后再写入 DOM */
 const rendered = computed(() => {
@@ -99,7 +131,7 @@ watch(
             <UIcon name="i-lucide-brain" class="h-3.5 w-3.5 shrink-0" />
             <span>{{ streaming && !content ? '思考中…' : '思考过程' }}</span>
           </summary>
-          <div class="chat-reasoning-body">{{ reasoning }}</div>
+          <div ref="reasoningRef" class="chat-reasoning-body" @scroll.passive="onReasoningScroll">{{ reasoning }}</div>
         </details>
       </div>
 
