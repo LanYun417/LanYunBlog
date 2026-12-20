@@ -55,7 +55,8 @@ async function upload(type: 'logo' | 'favicon' | 'banner', event: Event): Promis
   try {
     const payload = new FormData();
     payload.append('file', file);
-    payload.append('purpose', 'site');
+    // 背景图单独用途：服务端会裁成 2560×1440，保证 OG 分享图尺寸可准确声明
+    payload.append('purpose', type === 'banner' ? 'banner' : 'site');
     const result = await uploadDirectApi(payload);
     form[type] = result.file.url;
     ElMessage.success(result.file.duplicated ? '文件已存在，秒传成功' : '上传成功');

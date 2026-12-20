@@ -1,6 +1,5 @@
 // 显式引入而非依赖全局自动导入：IDE 常把 nuxt.config.ts 归到 server 项目，
 // 那里只有 Nitro 的 defineNitroConfig，会误报「找不到 defineNuxtConfig」
-import { resolve } from 'pathe';
 import { defineNuxtConfig } from 'nuxt/config';
 
 export default defineNuxtConfig({
@@ -41,9 +40,8 @@ export default defineNuxtConfig({
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
         { rel: 'alternate', type: 'application/rss+xml', title: 'RSS 订阅', href: '/rss.xml' },
         { rel: 'alternate', type: 'application/xml', title: '站点地图', href: '/sitemap.xml' },
-        // 性能型 SEO：提前建立到站点自身（生产为 CDN/图床域）与常见分享抓取域的连接
+        // 性能型 SEO：提前到站点自身建立连接（preconnect 已包含 DNS 解析，无需再加 dns-prefetch）
         { rel: 'preconnect', href: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000' },
-        { rel: 'dns-prefetch', href: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000' },
       ],
     },
   },
@@ -96,9 +94,8 @@ export default defineNuxtConfig({
     description: '记录技术、生活与一些没想明白的事',
     defaultLocale: 'zh-CN',
     titleSeparator: '·',
-    // 全局兜底 OG/Twitter 图与卡片类型（页面级 usePageSeo 已按内容覆盖）
+    // 全局兜底 OG 图（页面级 usePageSeo 已按内容覆盖）
     defaultOgImage: '/background.webp',
-    twitterCard: 'summary_large_image',
     indexable: true,
     trailingSlash: false,
   },
@@ -128,6 +125,12 @@ export default defineNuxtConfig({
       fontshare: false,
       bunny: false,
     },
+  },
+
+  // Twitter/X 卡片已统一读取 Open Graph；关闭 nuxt-seo-utils 自动输出 twitter:card，
+  // 避免 unhead 将其判定为已弃用标签（页面级 usePageSeo 也不再写 twitter:*）
+  seo: {
+    automaticTwitterTags: false,
   },
 
   // 格式全部交给 Prettier，ESLint 只保留质量规则（见 docs/standards.md 第 4 章）

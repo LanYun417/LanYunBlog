@@ -106,29 +106,45 @@ const CONVERTIBLE = new Set(['jpg', 'jpeg', 'png', 'bmp', 'tiff', 'tif', 'avif']
 const WEBP_QUALITY = 82;
 
 /**
- * 把位图转成 WebP。
+ * 把位图转成 WebP（可顺便裁成固定展示尺寸）。
  * 转换失败（格式异常、sharp 缺失）时返回 null，由调用方落回原始数据，
  * 保证上传不会因为转换而失败。
  */
-async function toWebP(data: Buffer, force = false): Promise<{ buffer: Buffer } | null> {
+async function toWebP(
+  data: Buffer,
+  force = false,
+  size?: { width: number; height: number },
+): Promise<{ buffer: Buffer } | null> {
   try {
     const { default: sharp } = await import('sharp');
-    const buffer = await sharp(data, { animated: false }).webp({ quality: WEBP_QUALITY }).toBuffer();
-    // 封面强制 WebP；其他用途转换后反而更大就放弃（原图可能已是高效压缩）
+    let pipeline = sharp(data, { animated: false });
+    if (size) pipeline = pipeline.resize({ width: size.width, height: size.height, fit: 'cover' });
+    const buffer = await pipeline.webp({ quality: WEBP_QUALITY }).toBuffer();
+    // 固定尺寸的展示图强制转换；其他用途转换后反而更大就放弃（原图可能已是高效压缩）
     return force || buffer.length < data.length ? { buffer } : null;
   } catch {
     return null;
   }
 }
 
-/** 封面用途需要强制 WebP 的位图格式（含 SVG 栅格化） */
+/** 需要强制 WebP 的位图格式（含 SVG 栅格化） */
 const COVER_CONVERTIBLE = new Set([...CONVERTIBLE, 'svg', 'gif']);
+
+/**
+ * 统一展示图尺寸：这些用途会强制转 WebP 并裁成固定尺寸，既保证页面视觉一致，
+ * 也让 OG 分享图能声明准确的宽高（unhead 要求 og:image 带 width/height）。
+ */
+const PURPOSE_RESIZE: Partial<Record<UploadPurpose, { width: number; height: number }>> = {
+  cover: { width: 1600, height: 900 },
+  banner: { width: 2560, height: 1440 },
+  avatar: { width: 256, height: 256 },
+};
 
 /**
  * 上传用途目录：同内容哈希命名 + 用途分目录，
  * 形如 uploads/file/{sha1}.webp，不再带年月层（分类本身就是第一层）。
  */
-export const UPLOAD_PURPOSES = ['avatar', 'cover', 'content', 'site', 'link', 'album', 'file'] as const;
+export const UPLOAD_PURPOSES = ['avatar', 'cover', 'banner', 'content', 'site', 'link', 'album', 'file'] as const;
 
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
@@ -178,10 +194,12 @@ export async function saveUpload(
   }
   const extension = extensionOf(original) || extensionOf(input.filename ?? '') || 'bin';
 
-  // 封面强制转 WebP（含 SVG 栅格化）；其他用途位图尝试转 WebP，失败则保留原格式
-  const forceWebP = purpose === 'cover';
+  // 封面 / 背景 / 头像强制转 WebP 并裁成固定展示尺寸（含 SVG 栅格化）；
+  // 其他用途位图尝试转 WebP，失败或体积变大则保留原格式
+  const resize = PURPOSE_RESIZE[purpose];
+  const forceWebP = Boolean(resize);
   const convertible = forceWebP ? COVER_CONVERTIBLE : CONVERTIBLE;
-  const converted = convertible.has(extension) ? await toWebP(input.data, forceWebP) : null;
+  const converted = convertible.has(extension) ? await toWebP(input.data, forceWebP, resize) : null;
   const payload = converted?.buffer ?? input.data;
   const storedExtension = converted ? 'webp' : extension;
   const mime = converted ? 'image/webp' : input.type || mimeOf(`x.${storedExtension}`);
@@ -341,10 +359,11 @@ export async function mergeChunks(
 
   let digest = hash.digest('hex');
   let storedExtension = extension;
-  const forceWebP = purpose === 'cover';
+  const resize = PURPOSE_RESIZE[purpose];
+  const forceWebP = Boolean(resize);
   const convertible = forceWebP ? COVER_CONVERTIBLE : CONVERTIBLE;
   if (convertible.has(extension)) {
-    const converted = await toWebP(readFileSync(mergedTmp), forceWebP);
+    const converted = await toWebP(readFileSync(mergedTmp), forceWebP, resize);
     if (converted) {
       writeFileSync(mergedTmp, converted.buffer);
       digest = createHash('sha1').update(converted.buffer).digest('hex');

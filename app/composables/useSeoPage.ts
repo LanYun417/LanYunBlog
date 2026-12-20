@@ -30,8 +30,22 @@ export function useSeoUrl(): (path?: string) => string {
   };
 }
 
+/** 分享图固有尺寸：固定展示图（封面/背景/头像）按上传时的裁切尺寸给出，OG 抓取器依赖宽高提示 */
+function ogImageSize(url: string | undefined): { width: number; height: number } {
+  const path = (url || '').split(/[?#]/)[0] || '';
+  if (!path || path === '/background.webp') return { width: 3840, height: 2160 };
+  if (path.startsWith('/demo/')) return { width: 800, height: 520 };
+  if (path.startsWith('/uploads/cover/')) return { width: 1600, height: 900 };
+  if (path.startsWith('/uploads/banner/')) return { width: 2560, height: 1440 };
+  if (path.startsWith('/uploads/avatar/')) return { width: 256, height: 256 };
+  if (path === '/avatar.svg') return { width: 200, height: 200 };
+  // 外部图片或历史未归一化的上传图：按常用 OG 尺寸兜底，避免缺 width/height 触发警告
+  return { width: 1200, height: 630 };
+}
+
 /**
- * 页面级 SEO 注入：标题/描述/OG/Twitter/canonical + 可选 JSON-LD。
+ * 页面级 SEO 注入：标题/描述/Open Graph/canonical + 可选 JSON-LD。
+ * Twitter/X 会直接读取 Open Graph 标签，不再单独输出已弃用的 twitter:* 元数据。
  * robots 规则交给 @nuxtjs/robots（routeRules 统一管控），这里不重复设置。
  */
 export function usePageSeo(options: PageSeoOptions): void {
@@ -49,6 +63,8 @@ export function usePageSeo(options: PageSeoOptions): void {
 
   const url = computed(() => abs(path.value));
   const imageUrl = computed(() => (image.value ? abs(image.value) : undefined));
+  const imageWidth = computed(() => ogImageSize(image.value).width);
+  const imageHeight = computed(() => ogImageSize(image.value).height);
 
   useSeoMeta({
     title,
@@ -57,13 +73,11 @@ export function usePageSeo(options: PageSeoOptions): void {
     ogDescription: description,
     ogUrl: url,
     ogImage: imageUrl,
+    ogImageWidth: imageWidth,
+    ogImageHeight: imageHeight,
     ogType: options.type ?? 'website',
     ogSiteName: siteName,
     ogLocale: 'zh_CN',
-    twitterCard: computed(() => (imageUrl.value ? 'summary_large_image' : 'summary')),
-    twitterTitle: title,
-    twitterDescription: description,
-    twitterImage: imageUrl,
     articlePublishedTime: publishedTime,
     articleModifiedTime: modifiedTime,
     articleTag: tags,
