@@ -9,6 +9,11 @@ const { tabs, addTab, closeTab, closeOthers, closeSide } = useAdminTabs();
 const { data: siteData } = await useSiteApi();
 const brandName = computed(() => siteData.value?.site?.title || siteData.value?.site?.name || '蓝云博客');
 
+/** 右上角显示作者头像与昵称（与「关于我」保持一致），无头像时回退到昵称首字 */
+const authorAvatar = computed(() => siteData.value?.author?.avatar || '');
+const authorName = computed(() => siteData.value?.author?.nickname || '管理员');
+const authorInitial = computed(() => authorName.value.trim().slice(0, 1).toUpperCase() || 'LY');
+
 const { width } = useWindowSize();
 const isMobile = computed(() => width.value < 768);
 const collapsed = ref(false);
@@ -343,11 +348,18 @@ useEventListener(document, 'scroll', hideCellTip, true);
                 <span
                   class="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-(--el-fill-color-light)"
                 >
+                  <img
+                    v-if="authorAvatar"
+                    :src="authorAvatar"
+                    :alt="authorName"
+                    class="h-7 w-7 shrink-0 rounded-full object-cover"
+                  />
                   <span
-                    class="flex h-7 w-7 items-center justify-center rounded-full bg-linear-to-br from-[#409eff] to-[#36cfc9] text-[11px] font-semibold text-white"
-                    >LY</span
+                    v-else
+                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#409eff] to-[#36cfc9] text-[11px] font-semibold text-white"
+                    >{{ authorInitial }}</span
                   >
-                  <span class="hidden text-[13px] text-(--el-text-color-regular) sm:inline">管理员</span>
+                  <span class="hidden text-[13px] text-(--el-text-color-regular) sm:inline">{{ authorName }}</span>
                   <ElIcon class="hidden text-(--el-text-color-placeholder) sm:inline-flex">
                     <UIcon name="i-lucide-chevron-down" class="h-3.5 w-3.5" />
                   </ElIcon>
