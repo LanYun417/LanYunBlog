@@ -118,10 +118,10 @@ async function generateImagePrompt(title: string, plainContent: string): Promise
   }
 
   if (!upstream.ok) {
-    const detail = (await upstream.text().catch(() => '')).slice(0, 300);
+    const detail = await upstream.text().catch(() => '');
     throw createError({
       statusCode: 502,
-      statusMessage: `文本模型返回 ${upstream.status}${detail ? `：${detail}` : ''}`,
+      statusMessage: `文本模型：${describeUpstreamError(upstream.status, detail)}`,
     });
   }
 
@@ -166,10 +166,10 @@ async function generateImage(prompt: string): Promise<Buffer> {
   }
 
   if (!upstream.ok) {
-    const detail = (await upstream.text().catch(() => '')).slice(0, 300);
+    const detail = await upstream.text().catch(() => '');
     throw createError({
       statusCode: 502,
-      statusMessage: `生图服务返回 ${upstream.status}${detail ? `：${detail}` : ''}`,
+      statusMessage: `生图服务：${describeUpstreamError(upstream.status, detail)}`,
     });
   }
 

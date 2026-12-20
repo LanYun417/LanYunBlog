@@ -289,19 +289,19 @@ export default defineEventHandler(async (event) => {
       });
     });
     if (!upstream.ok) {
-      const retryDetail = (await upstream.text().catch(() => '')).slice(0, 300);
+      const retryDetail = await upstream.text().catch(() => '');
       throw createError({
         statusCode: 502,
-        statusMessage: `AI 服务返回 ${upstream.status}${retryDetail ? `：${retryDetail}` : ''}${imageFailureHint}`,
+        statusMessage: `AI 服务：${describeUpstreamError(upstream.status, retryDetail)}${imageFailureHint}`,
       });
     }
   }
 
   if (!upstream.ok) {
-    const detail = (await upstream.text().catch(() => '')).slice(0, 300);
+    const detail = await upstream.text().catch(() => '');
     throw createError({
       statusCode: 502,
-      statusMessage: `AI 服务返回 ${upstream.status}${detail ? `：${detail}` : ''}${imageFailureHint}`,
+      statusMessage: `AI 服务：${describeUpstreamError(upstream.status, detail)}${imageFailureHint}`,
     });
   }
 

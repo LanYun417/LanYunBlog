@@ -127,10 +127,10 @@ export default defineEventHandler(async (event) => {
   const latencyMs = Date.now() - startedAt;
 
   if (!upstream.ok) {
-    const detail = (await upstream.text().catch(() => '')).slice(0, 200);
+    const detail = await upstream.text().catch(() => '');
     throw createError({
       statusCode: 502,
-      statusMessage: `AI 服务返回 ${upstream.status}${detail ? `：${detail}` : ''}`,
+      statusMessage: `AI 服务：${describeUpstreamError(upstream.status, detail)}`,
     });
   }
 

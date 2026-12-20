@@ -231,3 +231,35 @@ export function updateAiSettings(input: Record<string, unknown>): void {
 
   writeSetting('ai', next);
 }
+
+/**
+ * 把上游 OpenAI 兼容网关的错误响应体转成可读提示。
+ *
+ * NVIDIA integrate 在模型函数降级时返回 400 + { title, detail: "Function id '…': DEGRADED function cannot be invoked" }，
+ * 直接透传整段 JSON 对用户没有指导意义：这里优先提取 JSON 里的 detail/error.message，
+ * 并对 DEGRADED 给出明确的重试/换模型建议。
+ */
+export function describeUpstreamError(status: number, body: string): string {
+  const raw = (body ?? '').trim();
+  let detail = raw.slice(0, 300);
+  if (raw.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const error = parsed.error;
+      const candidates = [
+        parsed.detail,
+        typeof error === 'object' && error !== null ? (error as Record<string, unknown>).message : undefined,
+        parsed.message,
+        parsed.title,
+      ];
+      const picked = candidates.find((item): item is string => typeof item === 'string' && item.trim() !== '');
+      if (picked) detail = picked.trim().slice(0, 300);
+    } catch {
+      // 非合法 JSON（如被截断或 HTML 错误页）：保留截断后的原始文本
+    }
+  }
+  if (/DEGRADED function cannot be invoked/i.test(detail)) {
+    return '模型当前不可用（供应商侧服务降级 DEGRADED），请稍后重试或更换模型';
+  }
+  return detail ? `上游返回 ${status}：${detail}` : `上游返回 HTTP ${status}`;
+}
