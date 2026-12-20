@@ -34,8 +34,10 @@ const DEFAULT_MAX_TOKENS = 512;
 function systemPrompt(type: GenerateType, maxSlugLen: number): string {
   if (type === 'slug') {
     return [
-      '你是博客系统的 slug 生成器。根据用户给出的名称，生成一个英文小写 URL slug。',
-      `规则：只使用小写英文字母、数字和连字符；单词间用单个连字符；不要空格、中文、引号、Markdown 或任何解释；长度不超过 ${maxSlugLen} 字符；只输出 slug 本身。`,
+      '你是博客系统的 slug 生成器。根据用户给出的文章标题，生成一个英文小写 URL slug。',
+      '规则：中文标题请意译为 2~6 个常见英文单词，用单个连字符连接（例如「从 0 到 1 搞定 FRP 内网穿透」→ frp-intranet-penetration-guide）；',
+      '只使用小写英文字母、数字和连字符；不要空格、中文、拼音、引号、Markdown 或任何解释；',
+      `不要把字母逐个拆开（错误示范：i-n-n-e-r）；长度不超过 ${maxSlugLen} 字符；只输出 slug 本身。`,
     ].join(' ');
   }
   if (type === 'polish') {
@@ -78,7 +80,7 @@ function userPrompt(type: GenerateType, title: string, _context: string, content
 }
 
 /** 清洗模型输出：slug 只留合法字符；摘要去掉代码块/引号包装与多余空白 */
-function cleanResult(type: GenerateType, raw: string): string {
+function cleanResult(type: GenerateType, raw: string, maxSlugLen = MAX_RESULT_SLUG): string {
   let text = raw.trim();
   // 去掉模型常见的 ``` 包装与首尾引号
   text = text
@@ -87,12 +89,16 @@ function cleanResult(type: GenerateType, raw: string): string {
     .trim();
   text = text.replace(/^["'「『]|["'」』]$/g, '').trim();
   if (type === 'slug') {
-    text = text
+    const normalized = text
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, MAX_RESULT_SLUG)
-      .replace(/-+$/, '');
+      .replace(/^-+|-+$/g, '');
+    const segments = normalized.split('-').filter(Boolean);
+    // 模型偶尔把字母逐个拆开（"i n n e r" / "i-n-n-e-r"）：全是单字符段时合并成一个词，
+    // 避免 [^a-z0-9]+ → '-' 把每个字母间隙都变成连字符
+    const joined =
+      segments.length > 1 && segments.every((segment) => segment.length === 1) ? segments.join('') : segments.join('-');
+    text = joined.slice(0, maxSlugLen).replace(/-+$/, '');
   } else if (type === 'polish-article') {
     // 模型偶尔会套 <html>/<body> 外壳，剥掉后只留正文片段
     text = text
@@ -336,7 +342,7 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const result = cleanResult(type, text);
+  const result = cleanResult(type, text, maxSlugLen || MAX_RESULT_SLUG);
   if (!result) throw createError({ statusCode: 502, statusMessage: 'AI 生成结果无效，请重试' });
 
   return ok({ result });
