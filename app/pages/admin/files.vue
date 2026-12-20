@@ -313,6 +313,7 @@ async function retry(task: { file: File }): Promise<void> {
                     v-if="isImage(row as StoredFile)"
                     :src="row.url"
                     :preview-src-list="[row.url]"
+                    preview-teleported
                     fit="cover"
                     :data-preview-id="row.id"
                     class="h-full w-full cursor-zoom-in"
