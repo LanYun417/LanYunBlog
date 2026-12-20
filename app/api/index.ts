@@ -18,3 +18,4 @@ export * from './log';
 export * from './dashboard';
 export * from './analytics';
 export * from './ai';
+export * from './chat';

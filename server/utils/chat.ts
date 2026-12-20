@@ -1,0 +1,538 @@
+/**
+ * 后台 AI 对话：会话/消息持久化、上下文自动压缩与上游流式转发。
+ *
+ * - 会话与消息存 SQLite 的 chat_conversations / chat_messages；
+ * - 上下文超过配置的输入上限时，把较早消息交给模型压缩成摘要（存在会话上），
+ *   仅保留最近若干条原文，避免对话越聊越长撞上下文上限或烧 token；
+ * - 上游统一走 OpenAI 兼容 chat/completions（stream: true），复用 AI 设置的
+ *   请求地址、Key、思考模式与输入/输出上限。
+ */
+import {
+  applyThinkingPayload,
+  describeUpstreamError,
+  forceThinkingOffPayload,
+  resolveEndpoint,
+  type AiSettings,
+} from './ai';
+import { useDb } from './db';
+
+export interface ChatConversation {
+  id: number;
+  title: string;
+  model: string;
+  summary: string;
+  summarizedUntil: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChatConversationSummary {
+  id: number;
+  title: string;
+  model: string;
+  updatedAt: string;
+  createdAt: string;
+}
+
+export interface ChatMessage {
+  id: number;
+  conversationId: number;
+  role: 'user' | 'assistant';
+  content: string;
+  reasoning: string;
+  createdAt: string;
+}
+
+export interface ChatCompletionMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
+
+export interface ChatContextResult {
+  messages: ChatCompletionMessage[];
+  /** 本次请求是否实际压缩并更新了会话摘要 */
+  compressed: boolean;
+  summary: string;
+}
+
+interface ConversationRow {
+  id: number;
+  title: string;
+  model: string;
+  summary: string;
+  summarized_until: number;
+  created_at: string;
+  updated_at: string;
+}
+
+interface MessageRow {
+  id: number;
+  conversation_id: number;
+  role: string;
+  content: string;
+  reasoning: string;
+  created_at: string;
+}
+
+const CHAT_SYSTEM_PROMPT =
+  '你是蓝云博客后台的 AI 助手。请用清晰、准确、自然的中文回答；适当使用 Markdown（标题、列表、代码块并标注语言）。不确定时如实说明，不要编造。';
+
+const SUMMARY_SYSTEM_PROMPT =
+  '你是对话摘要压缩器。把给出的较早对话压缩为简洁摘要，保留关键事实、用户偏好、已给结论与未完成事项；不要编造，不要输出开场白或解释，直接输出摘要正文。';
+
+const DEFAULT_MAX_INPUT = 32768;
+const DEFAULT_CHAT_OUTPUT = 2048;
+/** 每条消息的协议/角色开销（token 估算） */
+const MESSAGE_OVERHEAD = 6;
+
+function mapConversation(row: ConversationRow): ChatConversation {
+  return {
+    id: row.id,
+    title: row.title,
+    model: row.model,
+    summary: row.summary,
+    summarizedUntil: row.summarized_until,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function mapMessage(row: MessageRow): ChatMessage {
+  return {
+    id: row.id,
+    conversationId: row.conversation_id,
+    role: row.role === 'assistant' ? 'assistant' : 'user',
+    content: row.content,
+    reasoning: row.reasoning,
+    createdAt: row.created_at,
+  };
+}
+
+export function makeConversationTitle(content: string): string {
+  const clean = content.replace(/\s+/g, ' ').trim();
+  return clean ? clean.slice(0, 24) : '新对话';
+}
+
+export function listConversations(): ChatConversationSummary[] {
+  const rows = useDb()
+    .prepare(
+      'SELECT id, title, model, created_at, updated_at FROM chat_conversations ORDER BY updated_at DESC, id DESC',
+    )
+    .all() as Array<{ id: number; title: string; model: string; created_at: string; updated_at: string }>;
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    model: row.model,
+    updatedAt: row.updated_at,
+    createdAt: row.created_at,
+  }));
+}
+
+export function getConversation(id: number): ChatConversation | null {
+  const row = useDb().prepare('SELECT * FROM chat_conversations WHERE id = ?').get(id) as ConversationRow | undefined;
+  return row ? mapConversation(row) : null;
+}
+
+export function createConversation(title: string, model: string): ChatConversation {
+  const result = useDb()
+    .prepare('INSERT INTO chat_conversations (title, model) VALUES (?, ?)')
+    .run(title || '新对话', model);
+  const created = getConversation(Number(result.lastInsertRowid));
+  if (!created) throw new Error('创建对话失败');
+  return created;
+}
+
+export function deleteConversation(id: number): boolean {
+  const result = useDb().prepare('DELETE FROM chat_conversations WHERE id = ?').run(id);
+  return Number(result.changes ?? 0) > 0;
+}
+
+export function listMessages(conversationId: number): ChatMessage[] {
+  const rows = useDb()
+    .prepare('SELECT * FROM chat_messages WHERE conversation_id = ? ORDER BY id ASC')
+    .all(conversationId) as unknown as MessageRow[];
+  return rows.map(mapMessage);
+}
+
+/** 追加一条消息并刷新会话时间；首条用户消息自动成为标题 */
+export function addMessage(
+  conversationId: number,
+  role: 'user' | 'assistant',
+  content: string,
+  reasoning = '',
+): ChatMessage {
+  const db = useDb();
+  const result = db
+    .prepare('INSERT INTO chat_messages (conversation_id, role, content, reasoning) VALUES (?, ?, ?, ?)')
+    .run(conversationId, role, content, reasoning.slice(0, 20000));
+  db.prepare("UPDATE chat_conversations SET updated_at = datetime('now', 'localtime') WHERE id = ?").run(
+    conversationId,
+  );
+  const row = db.prepare('SELECT * FROM chat_messages WHERE id = ?').get(Number(result.lastInsertRowid)) as
+    MessageRow | undefined;
+  if (!row) throw new Error('消息保存失败');
+  return mapMessage(row);
+}
+
+/** 首条用户消息：会话还是默认标题时用消息内容截取标题 */
+export function ensureConversationTitle(conversationId: number, fallbackTitle: string): string {
+  const db = useDb();
+  const current = db.prepare('SELECT title FROM chat_conversations WHERE id = ?').get(conversationId) as
+    { title: string } | undefined;
+  if (!current) return fallbackTitle;
+  if (current.title && current.title !== '新对话') return current.title;
+  const title = makeConversationTitle(fallbackTitle);
+  db.prepare('UPDATE chat_conversations SET title = ? WHERE id = ?').run(title, conversationId);
+  return title;
+}
+
+/** 估算文本 token 数：中文/全角按约 1 token/字，英文数字按约 4 字符/token（略保守） */
+export function estimateTokens(text: string): number {
+  if (!text) return 0;
+  let wide = 0;
+  let ascii = 0;
+  for (const ch of text) {
+    if ((ch.codePointAt(0) ?? 0) > 0x2e7f) wide += 1;
+    else ascii += 1;
+  }
+  return Math.ceil(wide * 1.05 + ascii / 3.8);
+}
+
+function messageTokens(message: ChatMessage): number {
+  return estimateTokens(message.content) + MESSAGE_OVERHEAD;
+}
+
+function buildSystemPrompt(summary: string): string {
+  return summary ? `${CHAT_SYSTEM_PROMPT}\n\n[较早对话摘要（自动压缩）]\n${summary}` : CHAT_SYSTEM_PROMPT;
+}
+
+function toTurnsMessages(summary: string, turns: ChatMessage[]): ChatCompletionMessage[] {
+  const messages: ChatCompletionMessage[] = [{ role: 'system', content: buildSystemPrompt(summary) }];
+  for (const turn of turns) {
+    if (!turn.content.trim()) continue;
+    messages.push({ role: turn.role, content: turn.content });
+  }
+  return messages;
+}
+
+function contextTokens(summary: string, turns: ChatMessage[]): number {
+  return estimateTokens(buildSystemPrompt(summary)) + turns.reduce((sum, turn) => sum + messageTokens(turn), 0);
+}
+
+/** 省略文中的 code 块结构保留，长消息用于摘要时截断到合理长度 */
+function messageForSummary(message: ChatMessage): string {
+  const label = message.role === 'user' ? '用户' : '助手';
+  return `${label}：${message.content.slice(0, 6000)}`;
+}
+
+/** 请求上游把一段较早对话压缩成摘要；失败返回空字符串，由调用方决定降级 */
+async function requestSummary(input: string, config: AiSettings): Promise<string> {
+  const endpoint = resolveEndpoint(config.baseUrl, config.fullUrl);
+  const payload: Record<string, unknown> = {
+    model: config.model,
+    messages: [
+      { role: 'system', content: SUMMARY_SYSTEM_PROMPT },
+      { role: 'user', content: `请压缩以下较早对话：\n\n${input}` },
+    ],
+    stream: false,
+    max_tokens: Math.min(1024, Math.max(256, config.maxOutputTokens ?? 512)),
+  };
+  if (typeof config.temperature === 'number') payload.temperature = config.temperature;
+  applyThinkingPayload(payload, config);
+
+  const call = async (body: Record<string, unknown>): Promise<Response> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30_000);
+    try {
+      return await fetch(endpoint, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${config.apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const extract = (json: unknown): string => {
+    const content = (json as { choices?: Array<{ message?: { content?: string | null } }> } | null)?.choices?.[0]
+      ?.message?.content;
+    return typeof content === 'string' ? content.trim().slice(0, 2000) : '';
+  };
+
+  try {
+    let upstream = await call(payload);
+    if (!upstream.ok && (upstream.status === 400 || upstream.status === 422)) {
+      await upstream.text().catch(() => '');
+      const retried = { ...payload };
+      delete retried.chat_template_kwargs;
+      delete retried.enable_thinking;
+      delete retried.reasoning_effort;
+      upstream = await call(retried);
+    }
+    if (!upstream.ok) {
+      const detail = await upstream.text().catch(() => '');
+      console.warn('[chat] 上下文压缩请求失败：', describeUpstreamError(upstream.status, detail));
+      return '';
+    }
+    const json = await upstream.json().catch(() => null);
+    let text = extract(json);
+    if (!text) {
+      // 仍为思考型输出（正文全在 reasoning_content）时用强制关闭参数补试一次
+      const forced = await call(forceThinkingOffPayload(payload)).catch(() => null);
+      if (forced?.ok) text = extract(await forced.json().catch(() => null));
+      else await forced?.text().catch(() => '');
+    }
+    return text;
+  } catch (error) {
+    console.warn('[chat] 上下文压缩失败：', error);
+    return '';
+  }
+}
+
+/**
+ * 为下一轮对话准备上下文。
+ *
+ * 当「摘要 + 未压缩消息 + 系统提示」预计超过输入上限的 85% 时：
+ * 1. 从尾部保留能放进预算约 40% 的最近消息原文（至少保留最后一条）；
+ * 2. 其余较早消息分批与已有摘要一起交给模型折叠成新摘要，写入会话；
+ * 3. 若压缩请求失败，不写会话，仅在本次请求里丢弃最旧消息兜底，保证还能继续对话。
+ */
+export async function buildChatContext(
+  conversation: ChatConversation,
+  config: AiSettings,
+  onCompressing?: () => void,
+): Promise<ChatContextResult> {
+  const all = listMessages(conversation.id);
+  const pending = all.filter((message) => message.id > conversation.summarizedUntil);
+  const inputLimit = config.maxInputTokens ?? DEFAULT_MAX_INPUT;
+  const outputTokens = Math.min(
+    Math.max(64, config.maxOutputTokens ?? DEFAULT_CHAT_OUTPUT),
+    Math.max(256, Math.floor(inputLimit * 0.5)),
+  );
+  const budget = Math.max(1024, inputLimit - outputTokens);
+  const threshold = Math.floor(budget * 0.85);
+
+  if (contextTokens(conversation.summary, pending) <= threshold) {
+    return {
+      messages: toTurnsMessages(conversation.summary, pending),
+      compressed: false,
+      summary: conversation.summary,
+    };
+  }
+
+  // 从最新一条往前挑要保留为原文的近期消息
+  const keepBudget = Math.max(800, Math.floor(budget * 0.4));
+  let split = pending.length;
+  let keptTokens = 0;
+  let keptCount = 0;
+  for (let index = pending.length - 1; index >= 0; index -= 1) {
+    const turn = pending[index];
+    if (!turn) continue;
+    const tokens = messageTokens(turn);
+    if (keptCount >= 1 && keptTokens + tokens > keepBudget) break;
+    keptTokens += tokens;
+    keptCount += 1;
+    split = index;
+  }
+
+  const oldMessages = pending.slice(0, split);
+  const keepMessages = pending.slice(split);
+  if (!oldMessages.length) {
+    // 仅有一条超大消息，无法压缩更早内容，原样返回
+    return {
+      messages: toTurnsMessages(conversation.summary, pending),
+      compressed: false,
+      summary: conversation.summary,
+    };
+  }
+
+  onCompressing?.();
+
+  // 分批折叠旧消息，避免一次把超长历史全塞给摘要模型
+  const chunkBudget = Math.max(1024, Math.floor(budget * 0.55));
+  let summary = conversation.summary;
+  let index = 0;
+  let failed = false;
+  while (index < oldMessages.length) {
+    const lines: string[] = [];
+    let tokens = 0;
+    while (index < oldMessages.length) {
+      const turn = oldMessages[index];
+      if (!turn) break;
+      const line = messageForSummary(turn);
+      const lineTokens = estimateTokens(line);
+      if (lines.length && tokens + lineTokens > chunkBudget) break;
+      lines.push(line);
+      tokens += lineTokens;
+      index += 1;
+    }
+    const chunk = lines.join('\n\n');
+    const input = summary ? `[已有摘要]\n${summary}\n\n[新增对话]\n${chunk}` : chunk;
+    const next = await requestSummary(input, config);
+    if (!next) {
+      failed = true;
+      break;
+    }
+    summary = next;
+  }
+
+  if (!failed && summary) {
+    const lastOld = oldMessages[oldMessages.length - 1];
+    useDb()
+      .prepare('UPDATE chat_conversations SET summary = ?, summarized_until = ? WHERE id = ?')
+      .run(summary, lastOld?.id ?? conversation.summarizedUntil, conversation.id);
+    return {
+      messages: toTurnsMessages(summary, keepMessages),
+      compressed: true,
+      summary,
+    };
+  }
+
+  // 压缩失败：不持久化，本次丢弃最旧消息直到回到预算内（始终保留最后一条）
+  const trimmed = [...pending];
+  while (trimmed.length > 1 && contextTokens(conversation.summary, trimmed) > threshold) trimmed.shift();
+  return {
+    messages: toTurnsMessages(conversation.summary, trimmed),
+    compressed: false,
+    summary: conversation.summary,
+  };
+}
+
+export interface ChatStreamDelta {
+  content?: string;
+  reasoning?: string;
+}
+
+export interface ChatStreamResult {
+  content: string;
+  reasoning: string;
+  finishReason: string;
+}
+
+/**
+ * 调上游 chat/completions 并把增量转发给回调。
+ * 返回完整正文与思考内容（调用方负责落库）。
+ */
+export async function streamChatCompletion(
+  config: AiSettings,
+  messages: ChatCompletionMessage[],
+  handlers: { signal: AbortSignal; onDelta: (delta: ChatStreamDelta) => void },
+): Promise<ChatStreamResult> {
+  const endpoint = resolveEndpoint(config.baseUrl, config.fullUrl);
+  const maxTokens = Math.min(Math.max(64, config.maxOutputTokens ?? DEFAULT_CHAT_OUTPUT), 8192);
+  const payload: Record<string, unknown> = {
+    model: config.model,
+    messages,
+    stream: true,
+    max_tokens: maxTokens,
+  };
+  if (typeof config.temperature === 'number') payload.temperature = config.temperature;
+  if (typeof config.topP === 'number') payload.top_p = config.topP;
+  applyThinkingPayload(payload, config);
+
+  const post = (body: Record<string, unknown>): Promise<Response> =>
+    fetch(endpoint, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${config.apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: handlers.signal,
+    });
+
+  let upstream = await post(payload);
+  // 网关不认思考参数（400/422）时去掉参数降级重试一次（与文本生成接口一致）
+  if (!upstream.ok && (upstream.status === 400 || upstream.status === 422)) {
+    await upstream.text().catch(() => '');
+    const retried = { ...payload };
+    delete retried.chat_template_kwargs;
+    delete retried.enable_thinking;
+    delete retried.reasoning_effort;
+    upstream = await post(retried);
+  }
+  if (!upstream.ok) {
+    const detail = await upstream.text().catch(() => '');
+    throw new Error(`AI 服务：${describeUpstreamError(upstream.status, detail)}`);
+  }
+
+  const contentType = upstream.headers.get('content-type') ?? '';
+  if (!contentType.includes('text/event-stream') || !upstream.body) {
+    // 网关忽略 stream 参数直接返回完整 JSON 时也要能正常展示
+    const json = (await upstream.json().catch(() => null)) as {
+      choices?: Array<{
+        message?: { content?: string | null; reasoning_content?: string | null };
+        finish_reason?: string;
+      }>;
+    } | null;
+    const message = json?.choices?.[0]?.message;
+    const content = typeof message?.content === 'string' ? message.content : '';
+    const reasoning = typeof message?.reasoning_content === 'string' ? message.reasoning_content : '';
+    if (reasoning) handlers.onDelta({ reasoning });
+    if (content) handlers.onDelta({ content });
+    return { content, reasoning, finishReason: json?.choices?.[0]?.finish_reason ?? 'stop' };
+  }
+
+  const reader = upstream.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let content = '';
+  let reasoning = '';
+  let finishReason = '';
+
+  const consumeLine = (rawLine: string): void => {
+    const line = rawLine.replace(/\r$/, '');
+    if (!line.startsWith('data:')) return;
+    const data = line.slice(5).trim();
+    if (!data || data === '[DONE]') return;
+    try {
+      const parsed = JSON.parse(data) as {
+        choices?: Array<{
+          delta?: {
+            content?: string | null;
+            reasoning_content?: string | null;
+            reasoning?: string | null;
+          };
+          finish_reason?: string | null;
+        }>;
+      };
+      const choice = parsed.choices?.[0];
+      const delta = choice?.delta;
+      if (!delta) return;
+      const reasonPart =
+        typeof delta.reasoning_content === 'string'
+          ? delta.reasoning_content
+          : typeof delta.reasoning === 'string'
+            ? delta.reasoning
+            : '';
+      if (reasonPart) {
+        reasoning += reasonPart;
+        handlers.onDelta({ reasoning: reasonPart });
+      }
+      if (typeof delta.content === 'string' && delta.content) {
+        content += delta.content;
+        handlers.onDelta({ content: delta.content });
+      }
+      if (choice?.finish_reason) finishReason = choice.finish_reason;
+    } catch {
+      // 非 JSON 心跳/注释行直接忽略
+    }
+  };
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let newline = buffer.indexOf('\n');
+    while (newline >= 0) {
+      consumeLine(buffer.slice(0, newline));
+      buffer = buffer.slice(newline + 1);
+      newline = buffer.indexOf('\n');
+    }
+  }
+  buffer += decoder.decode();
+  if (buffer.trim()) {
+    for (const line of buffer.split('\n')) consumeLine(line);
+  }
+
+  return { content, reasoning, finishReason };
+}

@@ -37,8 +37,10 @@ export interface AiSettings {
   temperature: number | null;
   /** Top P（null = 不发送） */
   topP: number | null;
-  /** 最大输出 token（null = 默认 512） */
+  /** 最大输出 token（留空按任务取默认：slug/摘要 512、润色 2048、全文润色 8192、对话 2048） */
   maxOutputTokens: number | null;
+  /** 输入上下文上限（token，留空默认 32768）；AI 对话超过阈值时自动压缩较早上下文 */
+  maxInputTokens: number | null;
   /** slug 最大长度（默认 60，范围 20-120） */
   maxResultSlug: number | null;
   /** 是否多模态模型：开启后全文润色会把正文图片一起发给模型 */
@@ -69,6 +71,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   temperature: null,
   topP: null,
   maxOutputTokens: null,
+  maxInputTokens: 32768,
   maxResultSlug: 60,
   multimodal: false,
   imageApiKey: '',
@@ -196,6 +199,10 @@ export function getAiSettings(): AiSettings {
       typeof saved.maxOutputTokens === 'number' && saved.maxOutputTokens > 0
         ? Math.min(Math.round(saved.maxOutputTokens), 8192)
         : d.maxOutputTokens,
+    maxInputTokens:
+      typeof saved.maxInputTokens === 'number' && saved.maxInputTokens > 0
+        ? Math.min(Math.max(Math.round(saved.maxInputTokens), 1024), 2_000_000)
+        : d.maxInputTokens,
     maxResultSlug:
       typeof saved.maxResultSlug === 'number' && saved.maxResultSlug > 0
         ? Math.min(120, Math.max(20, Math.round(saved.maxResultSlug)))
@@ -274,6 +281,14 @@ export function updateAiSettings(input: Record<string, unknown>): void {
         ? null
         : input.maxOutputTokens > 0
           ? Math.min(Math.round(input.maxOutputTokens), 8192)
+          : null;
+  }
+  if (input.maxInputTokens === null || typeof input.maxInputTokens === 'number') {
+    next.maxInputTokens =
+      input.maxInputTokens === null
+        ? null
+        : Number.isFinite(input.maxInputTokens) && input.maxInputTokens > 0
+          ? Math.min(Math.max(Math.round(input.maxInputTokens), 1024), 2_000_000)
           : null;
   }
   if (input.maxResultSlug === null || typeof input.maxResultSlug === 'number') {

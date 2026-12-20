@@ -1,0 +1,453 @@
+<script setup lang="ts">
+import {
+  deleteChatConversationApi,
+  getAiSettingsApi,
+  getChatConversationApi,
+  listChatConversationsApi,
+  streamChatApi,
+  type ChatConversationSummary,
+  type ChatStreamEvent,
+} from '~/api';
+import { errorMessage } from '~/utils/error';
+
+definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: 'AI 对话', group: 'AI' });
+
+interface UiMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  reasoning: string;
+  streaming?: boolean;
+  error?: string;
+}
+
+const conversations = ref<ChatConversationSummary[]>([]);
+const currentId = ref<number | null>(null);
+const activeTitle = ref('新对话');
+const modelLabel = ref('AI 助手');
+const messages = ref<UiMessage[]>([]);
+const summary = ref('');
+const showSummary = ref(false);
+const input = ref('');
+const sending = ref(false);
+const loadingConversations = ref(true);
+const loadingMessages = ref(false);
+const statusText = ref('');
+const sidebarOpen = ref(false);
+const messageListRef = ref<HTMLElement | null>(null);
+let controller: AbortController | null = null;
+let localSeq = 0;
+
+const hasMessages = computed(() => messages.value.length > 0);
+
+function formatTime(value: string): string {
+  if (!value) return '';
+  const date = new Date(value.replace(' ', 'T'));
+  if (Number.isNaN(date.getTime())) return value;
+  const now = new Date();
+  const hm = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  if (date.toDateString() === now.toDateString()) return hm;
+  return `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function scrollToBottom(force = false): void {
+  void nextTick(() => {
+    const el = messageListRef.value;
+    if (!el) return;
+    if (force || el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight;
+  });
+}
+
+async function refreshConversations(): Promise<void> {
+  try {
+    conversations.value = await listChatConversationsApi();
+  } catch {
+    /* 列表刷新失败不打断当前对话 */
+  }
+}
+
+async function selectConversation(item: ChatConversationSummary): Promise<void> {
+  if (sending.value) {
+    ElMessage.warning('正在生成回复，请先停止生成或稍候');
+    return;
+  }
+  sidebarOpen.value = false;
+  if (currentId.value === item.id && messages.value.length) return;
+  loadingMessages.value = true;
+  try {
+    const result = await getChatConversationApi(item.id);
+    currentId.value = result.conversation.id;
+    activeTitle.value = result.conversation.title;
+    summary.value = result.conversation.summary || '';
+    showSummary.value = false;
+    messages.value = result.messages.map((message) => ({
+      id: `db-${message.id}`,
+      role: message.role,
+      content: message.content,
+      reasoning: message.reasoning || '',
+    }));
+    await nextTick();
+    scrollToBottom(true);
+  } catch (error: unknown) {
+    ElMessage.error(errorMessage(error) || '加载对话失败');
+    void refreshConversations();
+  } finally {
+    loadingMessages.value = false;
+  }
+}
+
+function newChat(): void {
+  if (sending.value) {
+    ElMessage.warning('正在生成回复，请先停止生成');
+    return;
+  }
+  currentId.value = null;
+  activeTitle.value = '新对话';
+  messages.value = [];
+  summary.value = '';
+  showSummary.value = false;
+  input.value = '';
+  statusText.value = '';
+  sidebarOpen.value = false;
+}
+
+async function removeConversation(item: ChatConversationSummary): Promise<void> {
+  if (sending.value && currentId.value === item.id) {
+    ElMessage.warning('该对话正在生成回复，请先停止生成');
+    return;
+  }
+  try {
+    await ElMessageBox.confirm(`确定删除对话「${item.title}」吗？删除后无法恢复。`, '删除对话', {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+    });
+  } catch {
+    return;
+  }
+  try {
+    await deleteChatConversationApi(item.id);
+    if (currentId.value === item.id) newChat();
+    await refreshConversations();
+    ElMessage.success('已删除');
+  } catch (error: unknown) {
+    ElMessage.error(errorMessage(error) || '删除失败');
+  }
+}
+
+function onInputKeydown(event: Event): void {
+  const keyEvent = event as KeyboardEvent;
+  if (keyEvent.key !== 'Enter' || keyEvent.shiftKey || keyEvent.isComposing) return;
+  keyEvent.preventDefault();
+  if (!sending.value) void sendMessage();
+}
+
+function stopGenerate(): void {
+  controller?.abort();
+}
+
+async function sendMessage(): Promise<void> {
+  const text = input.value.trim();
+  if (!text || sending.value) return;
+
+  input.value = '';
+  const userMessage: UiMessage = { id: `u-${++localSeq}`, role: 'user', content: text, reasoning: '' };
+  const assistantMessage: UiMessage = {
+    id: `a-${++localSeq}`,
+    role: 'assistant',
+    content: '',
+    reasoning: '',
+    streaming: true,
+  };
+  messages.value.push(userMessage, assistantMessage);
+  const assistant = messages.value[messages.value.length - 1] as UiMessage;
+
+  sending.value = true;
+  statusText.value = '';
+  controller = new AbortController();
+  scrollToBottom(true);
+
+  const onEvent = (event: ChatStreamEvent): void => {
+    switch (event.type) {
+      case 'start':
+        currentId.value = event.conversationId;
+        if (event.title) activeTitle.value = event.title;
+        break;
+      case 'status':
+        statusText.value = event.text || '';
+        break;
+      case 'compressed':
+        summary.value = event.summary || '';
+        break;
+      case 'reasoning':
+        assistant.reasoning += event.content;
+        scrollToBottom();
+        break;
+      case 'content':
+        statusText.value = '';
+        assistant.content += event.content;
+        scrollToBottom();
+        break;
+      case 'done':
+        assistant.content = event.content;
+        assistant.reasoning = event.reasoning || assistant.reasoning;
+        assistant.streaming = false;
+        if (event.title) activeTitle.value = event.title;
+        statusText.value = '';
+        scrollToBottom();
+        break;
+      case 'error':
+        assistant.streaming = false;
+        assistant.error = event.message || 'AI 对话失败';
+        statusText.value = '';
+        ElMessage.error(event.message || 'AI 对话失败');
+        break;
+      case 'aborted':
+        assistant.streaming = false;
+        statusText.value = '';
+        if (!assistant.content && !assistant.reasoning) assistant.error = '已停止生成';
+        break;
+    }
+  };
+
+  try {
+    await streamChatApi(
+      { conversationId: currentId.value ?? undefined, content: text },
+      { signal: controller.signal, onEvent },
+    );
+  } catch (error: unknown) {
+    const aborted =
+      (error instanceof Error || error instanceof DOMException) &&
+      (error.name === 'AbortError' || controller?.signal.aborted === true);
+    assistant.streaming = false;
+    statusText.value = '';
+    if (aborted) {
+      if (!assistant.content && !assistant.reasoning) {
+        // 一个字都没产出就停止：移除占位，保留用户消息
+        const index = messages.value.indexOf(assistant);
+        if (index >= 0) messages.value.splice(index, 1);
+      }
+    } else {
+      const message = errorMessage(error, '发送失败，请重试');
+      assistant.error = message;
+      ElMessage.error(message);
+    }
+  } finally {
+    sending.value = false;
+    assistant.streaming = false;
+    controller = null;
+    statusText.value = '';
+    scrollToBottom();
+    void refreshConversations();
+  }
+}
+
+onMounted(async () => {
+  loadingConversations.value = true;
+  try {
+    const list = await listChatConversationsApi();
+    conversations.value = list;
+    const first = list[0];
+    if (first) void selectConversation(first);
+  } catch (error: unknown) {
+    ElMessage.error(errorMessage(error) || '加载对话列表失败');
+  } finally {
+    loadingConversations.value = false;
+  }
+  try {
+    const config = await getAiSettingsApi();
+    modelLabel.value = config.modelName || config.model || 'AI 助手';
+  } catch {
+    /* 模型名称仅作展示，读取失败保持默认 */
+  }
+});
+</script>
+
+<template>
+  <div
+    class="chat-page relative flex h-[calc(100dvh-109px)] overflow-hidden rounded-xl border border-(--el-border-color-light) bg-(--el-bg-color) shadow-sm xl:h-[calc(100dvh-117px)] 2xl:h-[calc(100dvh-125px)]"
+  >
+    <div v-if="sidebarOpen" class="absolute inset-0 z-10 bg-black/30 md:hidden" @click="sidebarOpen = false" />
+
+    <aside
+      class="absolute inset-y-0 left-0 z-20 flex w-[232px] shrink-0 flex-col border-r border-(--el-border-color-lighter) bg-(--el-fill-color-lighter) transition-transform duration-200 md:static md:translate-x-0"
+      :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+    >
+      <div class="p-3">
+        <ElButton type="primary" class="w-full!" :disabled="sending" @click="newChat">
+          <UIcon name="i-lucide-plus" class="mr-1 h-4 w-4" />新对话
+        </ElButton>
+      </div>
+
+      <ElScrollbar class="min-h-0 flex-1">
+        <div class="space-y-0.5 px-2 pb-3">
+          <p
+            v-if="loadingConversations && !conversations.length"
+            class="px-2 py-6 text-center text-[12px] text-(--el-text-color-placeholder)"
+          >
+            加载中…
+          </p>
+          <p
+            v-else-if="!conversations.length"
+            class="px-2 py-6 text-center text-[12px] text-(--el-text-color-placeholder)"
+          >
+            还没有对话记录
+          </p>
+          <div
+            v-for="item in conversations"
+            :key="item.id"
+            class="group flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-2 text-[12.5px] transition-colors"
+            :class="
+              currentId === item.id
+                ? 'bg-(--el-color-primary-light-9) text-(--el-color-primary)'
+                : 'text-(--el-text-color-regular) hover:bg-(--el-fill-color)'
+            "
+            @click="selectConversation(item)"
+          >
+            <div class="min-w-0 flex-1">
+              <p class="truncate leading-5">{{ item.title }}</p>
+              <p class="mt-0.5 text-[11px] text-(--el-text-color-placeholder)">{{ formatTime(item.updatedAt) }}</p>
+            </div>
+            <button
+              type="button"
+              class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity group-hover:opacity-100 hover:bg-(--el-fill-color-darker) hover:text-(--el-color-danger)"
+              :class="currentId === item.id ? 'opacity-100' : ''"
+              title="删除对话"
+              aria-label="删除对话"
+              @click.stop="removeConversation(item)"
+            >
+              <UIcon name="i-lucide-trash-2" class="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </ElScrollbar>
+
+      <div
+        class="border-t border-(--el-border-color-lighter) px-3 py-2 text-[11px] leading-relaxed text-(--el-text-color-placeholder)"
+      >
+        长对话会自动压缩较早上下文
+      </div>
+    </aside>
+
+    <section class="flex min-w-0 flex-1 flex-col">
+      <header class="flex h-12 shrink-0 items-center gap-2 border-b border-(--el-border-color-lighter) px-3 sm:px-4">
+        <ElButton text class="px-1.5! md:hidden!" aria-label="对话列表" @click="sidebarOpen = true">
+          <UIcon name="i-lucide-panel-left" class="h-4 w-4" />
+        </ElButton>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-[13px] font-medium text-(--el-text-color-primary)">{{ activeTitle }}</p>
+        </div>
+        <span
+          class="hidden shrink-0 items-center gap-1 text-[11.5px] text-(--el-text-color-placeholder) sm:inline-flex"
+        >
+          <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />{{ modelLabel }}
+        </span>
+        <ElButton text class="px-1.5! md:hidden!" aria-label="新对话" @click="newChat">
+          <UIcon name="i-lucide-plus" class="h-4 w-4" />
+        </ElButton>
+      </header>
+
+      <div ref="messageListRef" class="min-h-0 flex-1 overflow-y-auto">
+        <div class="mx-auto w-full max-w-3xl px-3 py-4 sm:px-6">
+          <div
+            v-if="!hasMessages && !loadingMessages"
+            class="flex flex-col items-center justify-center py-16 text-center sm:py-24"
+          >
+            <span
+              class="flex h-12 w-12 items-center justify-center rounded-2xl bg-(--el-color-primary-light-9) text-(--el-color-primary)"
+            >
+              <UIcon name="i-lucide-sparkles" class="h-6 w-6" />
+            </span>
+            <h2 class="mt-4 text-[17px] font-semibold text-(--el-text-color-primary)">有什么可以帮你？</h2>
+            <p class="mt-2 max-w-md text-[12.5px] leading-relaxed text-(--el-text-color-placeholder)">
+              支持 Markdown、代码高亮与多轮对话；输入/输出上限与模型在「站点设置 → AI 文本模型」中配置。
+            </p>
+          </div>
+
+          <p v-if="loadingMessages" class="py-10 text-center text-[12.5px] text-(--el-text-color-placeholder)">
+            正在加载对话…
+          </p>
+
+          <template v-else>
+            <div
+              v-if="summary"
+              class="mb-4 rounded-lg border border-(--el-border-color-lighter) bg-(--el-fill-color-lighter) px-3 py-2 text-[12px] text-(--el-text-color-secondary)"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5">
+                  <UIcon name="i-lucide-minimize-2" class="h-3.5 w-3.5" />较早的对话已自动压缩为摘要参与上下文
+                </span>
+                <button type="button" class="shrink-0 text-(--el-color-primary)" @click="showSummary = !showSummary">
+                  {{ showSummary ? '收起' : '查看摘要' }}
+                </button>
+              </div>
+              <p v-if="showSummary" class="mt-2 whitespace-pre-wrap leading-relaxed">{{ summary }}</p>
+            </div>
+
+            <AdminChatMessage
+              v-for="message in messages"
+              :key="message.id"
+              :role="message.role"
+              :content="message.content"
+              :reasoning="message.reasoning"
+              :streaming="message.streaming"
+              :error="message.error"
+            />
+
+            <p v-if="statusText" class="mt-2 flex items-center gap-2 text-[12px] text-(--el-text-color-placeholder)">
+              <span
+                class="inline-block h-3 w-3 animate-spin rounded-full border-2 border-(--el-color-primary) border-t-transparent"
+              />
+              {{ statusText }}
+            </p>
+          </template>
+        </div>
+      </div>
+
+      <div class="shrink-0 border-t border-(--el-border-color-lighter) bg-(--el-bg-color) px-3 py-3 sm:px-6">
+        <div
+          class="mx-auto flex max-w-3xl items-end gap-2 rounded-xl border border-(--el-border-color) bg-(--el-bg-color) px-3 py-2 shadow-sm focus-within:border-(--el-color-primary)"
+        >
+          <ElInput
+            v-model="input"
+            type="textarea"
+            :autosize="{ minRows: 1, maxRows: 6 }"
+            resize="none"
+            placeholder="输入消息，Enter 发送，Shift + Enter 换行"
+            class="chat-input flex-1"
+            :disabled="sending"
+            @keydown="onInputKeydown"
+          />
+          <ElButton v-if="sending" type="danger" plain class="shrink-0!" aria-label="停止生成" @click="stopGenerate">
+            <UIcon name="i-lucide-square" class="mr-1 h-3.5 w-3.5" />停止
+          </ElButton>
+          <ElButton
+            v-else
+            type="primary"
+            class="shrink-0!"
+            :disabled="!input.trim()"
+            aria-label="发送"
+            @click="sendMessage"
+          >
+            <UIcon name="i-lucide-send-horizontal" class="mr-1 h-4 w-4" />发送
+          </ElButton>
+        </div>
+        <p class="mx-auto mt-2 max-w-3xl text-center text-[11px] text-(--el-text-color-placeholder)">
+          AI 生成内容仅供参考，请自行核实关键信息
+        </p>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.chat-input :deep(.el-textarea__inner) {
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none !important;
+  font-size: 13.5px;
+  line-height: 1.65;
+  resize: none;
+}
+</style>

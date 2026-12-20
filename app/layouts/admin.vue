@@ -44,6 +44,10 @@ const menus = [
     ],
   },
   {
+    title: 'AI',
+    items: [{ path: '/admin/chat', title: 'AI 对话', icon: 'i-lucide-message-square-text' }],
+  },
+  {
     title: '资源',
     items: [
       { path: '/admin/albums', title: '照片管理', icon: 'i-lucide-images' },

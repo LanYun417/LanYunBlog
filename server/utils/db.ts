@@ -191,6 +191,27 @@ CREATE TABLE IF NOT EXISTS article_behaviors (
 );
 CREATE INDEX IF NOT EXISTS idx_behaviors_article ON article_behaviors (article_id);
 CREATE INDEX IF NOT EXISTS idx_behaviors_time ON article_behaviors (created_at DESC);
+
+/* 后台 AI 对话：会话 + 消息；summary 保存自动压缩的较早上下文，summarized_until 为已压缩的最后消息 id */
+CREATE TABLE IF NOT EXISTS chat_conversations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL DEFAULT '新对话',
+  model TEXT NOT NULL DEFAULT '',
+  summary TEXT NOT NULL DEFAULT '',
+  summarized_until INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  conversation_id INTEGER NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
+  role TEXT NOT NULL,
+  content TEXT NOT NULL DEFAULT '',
+  reasoning TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_chat_conversations_time ON chat_conversations (updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_chat_messages_conversation ON chat_messages (conversation_id, id);
 `;
 
 export function useDb(): DatabaseSync {

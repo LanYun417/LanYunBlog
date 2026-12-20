@@ -83,6 +83,7 @@ const aiForm = reactive({
   temperature: null as number | null,
   topP: null as number | null,
   maxOutputTokens: null as number | null,
+  maxInputTokens: 32768 as number | null,
   maxResultSlug: 60 as number | null,
   multimodal: false,
   imageApiKey: '',
@@ -97,6 +98,98 @@ const aiSaving = ref(false);
 const aiTesting = ref(false);
 const aiTestResult = ref('');
 const activeAiPanels = ref(['text']);
+
+/** 常用模型预设：只填端点与 token/思考参数，不清空已填的 API Key */
+interface AiModelPreset {
+  value: string;
+  label: string;
+  patch: {
+    model: string;
+    baseUrl: string;
+    fullUrl: boolean;
+    modelName: string;
+    thinkingMode: AiThinkingMode;
+    maxInputTokens: number | null;
+    maxOutputTokens: number | null;
+  };
+}
+
+const aiPresets: AiModelPreset[] = [
+  {
+    value: 'nvidia-nemotron-3.5-super-vl',
+    label: 'NVIDIA · Nemotron 3.5 Super VL（推荐）',
+    patch: {
+      model: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+      baseUrl: 'https://integrate.api.nvidia.com/v1',
+      fullUrl: false,
+      modelName: 'Nemotron 3.5 Super VL',
+      thinkingMode: 'chat_template_enable_thinking_false',
+      maxInputTokens: 131072,
+      maxOutputTokens: 4096,
+    },
+  },
+  {
+    value: 'nvidia-nemotron-3-ultra',
+    label: 'NVIDIA · Nemotron 3 Ultra',
+    patch: {
+      model: 'nvidia/nemotron-3-ultra-550b-a55b',
+      baseUrl: 'https://integrate.api.nvidia.com/v1',
+      fullUrl: false,
+      modelName: 'Nemotron 3 Ultra',
+      thinkingMode: 'chat_template_enable_thinking_false',
+      maxInputTokens: 131072,
+      maxOutputTokens: 4096,
+    },
+  },
+  {
+    value: 'deepseek-chat',
+    label: 'DeepSeek 官方 · deepseek-chat',
+    patch: {
+      model: 'deepseek-chat',
+      baseUrl: 'https://api.deepseek.com/v1',
+      fullUrl: false,
+      modelName: 'DeepSeek Chat',
+      thinkingMode: 'none',
+      maxInputTokens: 65536,
+      maxOutputTokens: 4096,
+    },
+  },
+  {
+    value: 'openai-gpt-4o-mini',
+    label: 'OpenAI · gpt-4o-mini',
+    patch: {
+      model: 'gpt-4o-mini',
+      baseUrl: 'https://api.openai.com/v1',
+      fullUrl: false,
+      modelName: 'GPT-4o mini',
+      thinkingMode: 'none',
+      maxInputTokens: 128000,
+      maxOutputTokens: 4096,
+    },
+  },
+  {
+    value: 'siliconflow-qwen',
+    label: '硅基流动 · Qwen2.5-72B-Instruct',
+    patch: {
+      model: 'Qwen/Qwen2.5-72B-Instruct',
+      baseUrl: 'https://api.siliconflow.cn/v1',
+      fullUrl: false,
+      modelName: 'Qwen2.5 72B',
+      thinkingMode: 'none',
+      maxInputTokens: 32768,
+      maxOutputTokens: 4096,
+    },
+  },
+];
+
+const aiPreset = ref('');
+
+function applyAiPreset(value: string): void {
+  const preset = aiPresets.find((item) => item.value === value);
+  if (!preset) return;
+  Object.assign(aiForm, preset.patch);
+  ElMessage.success(`已填入「${preset.label}」预设，确认 API Key 后保存即可`);
+}
 
 /** 思考模式预置方案：不同网关关闭思考的参数不同 */
 const thinkingModeOptions: Array<{ value: AiThinkingMode; label: string; hint: string }> = [
@@ -132,6 +225,7 @@ function aiPayload(): AiSettingsInput {
     temperature: aiForm.temperature,
     topP: aiForm.topP,
     maxOutputTokens: aiForm.maxOutputTokens,
+    maxInputTokens: aiForm.maxInputTokens,
     maxResultSlug: aiForm.maxResultSlug,
     multimodal: aiForm.multimodal,
     imageApiKey: aiForm.imageApiKey || undefined,
@@ -155,6 +249,7 @@ onMounted(async () => {
     aiForm.temperature = config.temperature;
     aiForm.topP = config.topP;
     aiForm.maxOutputTokens = config.maxOutputTokens;
+    aiForm.maxInputTokens = config.maxInputTokens;
     aiForm.maxResultSlug = config.maxResultSlug;
     aiForm.multimodal = config.multimodal;
     aiForm.imageBaseUrl = config.imageBaseUrl;
@@ -413,9 +508,29 @@ async function save(): Promise<void> {
                 </div>
               </template>
               <p class="mt-2 text-[12px] text-(--el-text-color-placeholder)">
-                用于分类/标签/文章的 slug、摘要生成、全文润色，Key 仅保存在服务端
+                用于分类/标签/文章的 slug、摘要生成、全文润色与后台 AI 对话，Key 仅保存在服务端
               </p>
-              <div class="space-y-3 mt-3">
+              <div class="mt-3 space-y-3">
+                <div>
+                  <div class="mb-1 flex items-center justify-between gap-2">
+                    <label class="text-[12px] text-(--el-text-color-secondary)">常用预设</label>
+                    <span class="text-[11px] text-(--el-text-color-placeholder)">只填充参数，不覆盖已填 Key</span>
+                  </div>
+                  <ElSelect
+                    v-model="aiPreset"
+                    size="small"
+                    class="w-full!"
+                    placeholder="选择常见模型快速填入（可再手动修改）"
+                    @change="applyAiPreset"
+                  >
+                    <ElOption
+                      v-for="preset in aiPresets"
+                      :key="preset.value"
+                      :label="preset.label"
+                      :value="preset.value"
+                    />
+                  </ElSelect>
+                </div>
                 <div>
                   <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">API 格式</label>
                   <ElInput size="small" model-value="OpenAI Chat Completions 格式" disabled />
@@ -518,7 +633,20 @@ async function save(): Promise<void> {
                     />
                   </div>
                   <div>
-                    <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">输出 Token</label>
+                    <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">输入上限（Token）</label>
+                    <ElInputNumber
+                      v-model="aiForm.maxInputTokens"
+                      size="small"
+                      :min="1024"
+                      :max="2000000"
+                      :step="1024"
+                      controls-position="right"
+                      class="w-full!"
+                      placeholder="32768"
+                    />
+                  </div>
+                  <div>
+                    <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">输出上限（Token）</label>
                     <ElInputNumber
                       v-model="aiForm.maxOutputTokens"
                       size="small"
@@ -527,7 +655,7 @@ async function save(): Promise<void> {
                       :step="64"
                       controls-position="right"
                       class="w-full!"
-                      placeholder="512"
+                      placeholder="2048"
                     />
                   </div>
                   <div>
@@ -547,7 +675,10 @@ async function save(): Promise<void> {
                     </p>
                   </div>
                 </div>
-                <p class="text-[11px] text-(--el-text-color-placeholder)">采样参数留空使用服务端最佳配置</p>
+                <p class="text-[11px] text-(--el-text-color-placeholder)">
+                  采样参数留空使用服务端最佳配置；输入上限用于 AI 对话自动压缩上下文（默认
+                  32768），输出上限留空依任务取默认值
+                </p>
 
                 <div
                   class="rounded-lg border border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/60 px-3 py-2.5"

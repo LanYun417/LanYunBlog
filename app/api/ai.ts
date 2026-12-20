@@ -20,6 +20,8 @@ export interface AiSettings {
   temperature: number | null;
   topP: number | null;
   maxOutputTokens: number | null;
+  /** 输入上下文上限（token），对话超限时自动压缩 */
+  maxInputTokens: number | null;
   /** slug 最大长度 */
   maxResultSlug: number | null;
   /** 多模态模型：全文润色时会把正文图片一起发给模型 */
@@ -45,6 +47,7 @@ export interface AiSettingsInput {
   temperature?: number | null;
   topP?: number | null;
   maxOutputTokens?: number | null;
+  maxInputTokens?: number | null;
   maxResultSlug?: number | null;
   multimodal?: boolean;
   imageApiKey?: string;

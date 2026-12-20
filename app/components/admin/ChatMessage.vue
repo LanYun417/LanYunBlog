@@ -1,0 +1,498 @@
+<script setup lang="ts">
+import DOMPurify from 'dompurify';
+import hljs from 'highlight.js/lib/common';
+import { marked } from 'marked';
+
+const props = defineProps<{
+  role: 'user' | 'assistant';
+  content: string;
+  reasoning?: string;
+  streaming?: boolean;
+  error?: string;
+}>();
+
+const contentRef = ref<HTMLElement | null>(null);
+const copied = ref(false);
+
+/** 助手消息按 Markdown 渲染；DOMPurify 过滤原始 HTML/危险链接后再写入 DOM */
+const rendered = computed(() => {
+  if (props.role !== 'assistant' || !props.content) return '';
+  const html = marked.parse(props.content, { gfm: true, breaks: true, async: false }) as string;
+  return DOMPurify.sanitize(html, { USE_PROFILES: { html: true }, ADD_ATTR: ['target', 'rel'] });
+});
+
+/** 流式结束后再给代码块做高亮与复制按钮（流式过程中反复重渲染，不做重活） */
+function enhanceCodeBlocks(): void {
+  const root = contentRef.value;
+  if (!root) return;
+  for (const code of Array.from(root.querySelectorAll('pre code'))) {
+    const element = code as HTMLElement;
+    if (!element.dataset.hljsDone) {
+      try {
+        hljs.highlightElement(element);
+      } catch {
+        // 高亮失败保持纯文本
+      }
+      element.dataset.hljsDone = '1';
+    }
+    const pre = element.parentElement;
+    if (!pre || pre.querySelector('.chat-code-copy')) continue;
+    pre.classList.add('chat-pre');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'chat-code-copy';
+    button.textContent = '复制';
+    button.addEventListener('click', () => {
+      const text = element.textContent ?? '';
+      void navigator.clipboard
+        ?.writeText(text)
+        .then(() => {
+          button.textContent = '已复制';
+          window.setTimeout(() => {
+            button.textContent = '复制';
+          }, 1500);
+        })
+        .catch(() => {
+          /* 剪贴板不可用时保持原样 */
+        });
+    });
+    pre.appendChild(button);
+  }
+}
+
+function copyAll(): void {
+  void navigator.clipboard
+    ?.writeText(props.content)
+    .then(() => {
+      copied.value = true;
+      window.setTimeout(() => {
+        copied.value = false;
+      }, 1500);
+    })
+    .catch(() => {
+      /* 剪贴板不可用时忽略 */
+    });
+}
+
+onMounted(() => {
+  if (!props.streaming) nextTick(enhanceCodeBlocks);
+});
+
+watch(
+  () => [props.content, props.streaming] as const,
+  () => {
+    if (!props.streaming) nextTick(enhanceCodeBlocks);
+  },
+);
+</script>
+
+<template>
+  <div class="chat-message" :class="role">
+    <div class="chat-avatar" aria-hidden="true">
+      <UIcon :name="role === 'user' ? 'i-lucide-user-round' : 'i-lucide-bot'" class="h-4 w-4" />
+    </div>
+
+    <div class="chat-message-main">
+      <div v-if="role === 'assistant' && reasoning" class="chat-reasoning">
+        <details :open="Boolean(streaming) && !content">
+          <summary>
+            <UIcon name="i-lucide-brain" class="h-3.5 w-3.5 shrink-0" />
+            <span>{{ streaming && !content ? '思考中…' : '思考过程' }}</span>
+          </summary>
+          <div class="chat-reasoning-body">{{ reasoning }}</div>
+        </details>
+      </div>
+
+      <div v-if="role === 'user'" class="chat-bubble-user">{{ content }}</div>
+
+      <div v-else class="chat-assistant-body">
+        <!-- eslint-disable vue/no-v-html -- Markdown 已由 DOMPurify 清洗 -->
+        <div
+          v-if="rendered"
+          ref="contentRef"
+          class="chat-md"
+          :class="{ 'is-streaming': streaming }"
+          v-html="rendered"
+        />
+        <!-- eslint-enable vue/no-v-html -->
+        <div v-else-if="streaming" class="chat-thinking">
+          <span class="chat-dots" aria-hidden="true"><i /><i /><i /></span>
+          <span>{{ reasoning ? '正在思考…' : '正在生成…' }}</span>
+        </div>
+
+        <div v-if="error" class="chat-error">
+          <UIcon name="i-lucide-circle-alert" class="h-3.5 w-3.5 shrink-0" />
+          <span>{{ error }}</span>
+        </div>
+
+        <div v-if="!streaming && content" class="chat-msg-actions">
+          <button type="button" class="chat-action" @click="copyAll">{{ copied ? '已复制' : '复制' }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.chat-message {
+  display: flex;
+  gap: 10px;
+  padding: 10px 0;
+}
+
+.chat-message.user {
+  flex-direction: row-reverse;
+}
+
+.chat-avatar {
+  display: flex;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+}
+
+.chat-message.user .chat-avatar {
+  background: var(--el-color-primary);
+  color: #fff;
+}
+
+.chat-message-main {
+  min-width: 0;
+  max-width: min(86%, 780px);
+}
+
+.chat-message.user .chat-message-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.chat-bubble-user {
+  padding: 9px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--el-color-primary);
+  color: #fff;
+  font-size: 13.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chat-assistant-body {
+  color: var(--el-text-color-primary);
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+
+.chat-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--el-text-color-placeholder);
+  font-size: 12.5px;
+}
+
+.chat-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.chat-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--el-color-primary);
+  animation: chat-dot 1.2s infinite ease-in-out;
+}
+
+.chat-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.chat-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes chat-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.chat-reasoning {
+  margin-bottom: 6px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 9px;
+  background: var(--el-fill-color-lighter);
+  font-size: 12px;
+}
+
+.chat-reasoning summary {
+  display: flex;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  color: var(--el-text-color-secondary);
+  user-select: none;
+}
+
+.chat-reasoning summary::-webkit-details-marker {
+  display: none;
+}
+
+.chat-reasoning-body {
+  max-height: 220px;
+  overflow: auto;
+  padding: 0 9px 8px;
+  color: var(--el-text-color-secondary);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chat-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 5px;
+  color: var(--el-color-danger);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.chat-msg-actions {
+  margin-top: 4px;
+}
+
+.chat-action {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  color: var(--el-text-color-placeholder);
+  font-size: 12px;
+  padding: 1px 2px;
+  transition: color 0.15s;
+}
+
+.chat-action:hover {
+  color: var(--el-color-primary);
+}
+
+/* Markdown 排版 */
+.chat-md {
+  word-break: break-word;
+}
+
+.chat-md.is-streaming::after {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  background: var(--el-color-primary);
+  content: '';
+  vertical-align: -0.12em;
+  animation: chat-caret 1s steps(1) infinite;
+}
+
+@keyframes chat-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.chat-md :deep(p) {
+  margin: 0.45em 0;
+}
+
+.chat-md :deep(h1),
+.chat-md :deep(h2),
+.chat-md :deep(h3),
+.chat-md :deep(h4) {
+  margin: 0.85em 0 0.4em;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--el-text-color-primary);
+}
+
+.chat-md :deep(h1) {
+  font-size: 17px;
+}
+
+.chat-md :deep(h2) {
+  font-size: 15.5px;
+}
+
+.chat-md :deep(h3) {
+  font-size: 14px;
+}
+
+.chat-md :deep(ul),
+.chat-md :deep(ol) {
+  margin: 0.4em 0;
+  padding-left: 1.45em;
+}
+
+.chat-md :deep(ul) {
+  list-style: disc;
+}
+
+.chat-md :deep(ol) {
+  list-style: decimal;
+}
+
+.chat-md :deep(li) {
+  margin: 0.18em 0;
+}
+
+.chat-md :deep(blockquote) {
+  margin: 0.6em 0;
+  padding: 2px 0 2px 10px;
+  border-left: 3px solid var(--el-border-color);
+  color: var(--el-text-color-secondary);
+}
+
+.chat-md :deep(a) {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.chat-md :deep(code) {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--el-fill-color);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+.chat-md :deep(pre) {
+  position: relative;
+  margin: 0.65em 0;
+  padding: 11px 13px;
+  overflow: auto;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.chat-md :deep(pre code) {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  white-space: pre;
+}
+
+.chat-md :deep(pre code.chat-pre),
+.chat-md :deep(.chat-pre) {
+  padding-right: 36px;
+}
+
+.chat-md :deep(.chat-code-copy) {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  cursor: pointer;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 5px;
+  background: rgb(255 255 255 / 8%);
+  color: #cbd5e1;
+  font-size: 11px;
+  line-height: 1;
+  padding: 4px 6px;
+}
+
+.chat-md :deep(.chat-code-copy:hover) {
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+}
+
+.chat-md :deep(pre code .hljs-keyword),
+.chat-md :deep(pre code .hljs-selector-tag),
+.chat-md :deep(pre code .hljs-literal),
+.chat-md :deep(pre code .hljs-section),
+.chat-md :deep(pre code .hljs-doctag),
+.chat-md :deep(pre code .hljs-name) {
+  color: #ff7b72;
+}
+
+.chat-md :deep(pre code .hljs-string),
+.chat-md :deep(pre code .hljs-regexp),
+.chat-md :deep(pre code .hljs-addition) {
+  color: #a5d6ff;
+}
+
+.chat-md :deep(pre code .hljs-number),
+.chat-md :deep(pre code .hljs-attr),
+.chat-md :deep(pre code .hljs-attribute),
+.chat-md :deep(pre code .hljs-variable) {
+  color: #79c0ff;
+}
+
+.chat-md :deep(pre code .hljs-comment),
+.chat-md :deep(pre code .hljs-quote),
+.chat-md :deep(pre code .hljs-deletion) {
+  color: #8b949e;
+}
+
+.chat-md :deep(pre code .hljs-title),
+.chat-md :deep(pre code .hljs-title.class_),
+.chat-md :deep(pre code .hljs-title.function_),
+.chat-md :deep(pre code .hljs-type) {
+  color: #d2a8ff;
+}
+
+.chat-md :deep(pre code .hljs-built_in),
+.chat-md :deep(pre code .hljs-symbol),
+.chat-md :deep(pre code .hljs-bullet) {
+  color: #79c0ff;
+}
+
+.chat-md :deep(table) {
+  display: block;
+  max-width: 100%;
+  margin: 0.6em 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.chat-md :deep(th),
+.chat-md :deep(td) {
+  padding: 5px 9px;
+  border: 1px solid var(--el-border-color-light);
+  text-align: left;
+}
+
+.chat-md :deep(th) {
+  background: var(--el-fill-color-light);
+  font-weight: 600;
+}
+
+.chat-md :deep(hr) {
+  margin: 0.8em 0;
+  border: 0;
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+
+.chat-md :deep(img) {
+  max-width: 100%;
+  border-radius: 8px;
+}
+</style>
