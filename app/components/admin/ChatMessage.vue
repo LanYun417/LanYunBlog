@@ -205,10 +205,10 @@ watch(
 }
 
 .chat-bubble-user {
-  padding: 9px 14px;
-  border-radius: 14px 14px 4px 14px;
-  background: var(--el-color-primary);
-  color: #fff;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: var(--el-color-primary-light-9);
+  color: var(--el-text-color-primary);
   font-size: 13.5px;
   line-height: 1.7;
   white-space: pre-wrap;
@@ -266,7 +266,7 @@ watch(
 .chat-reasoning {
   margin-bottom: 6px;
   border: 1px solid var(--el-border-color-lighter);
-  border-radius: 9px;
+  border-radius: 4px;
   background: var(--el-fill-color-lighter);
   font-size: 12px;
 }
@@ -416,7 +416,7 @@ watch(
   margin: 0.65em 0;
   padding: 11px 13px;
   overflow: auto;
-  border-radius: 10px;
+  border-radius: 4px;
   background: #0f172a;
   color: #e2e8f0;
   font-size: 12.5px;
@@ -442,7 +442,7 @@ watch(
   right: 6px;
   cursor: pointer;
   border: 1px solid rgb(255 255 255 / 16%);
-  border-radius: 5px;
+  border-radius: 3px;
   background: rgb(255 255 255 / 8%);
   color: #cbd5e1;
   font-size: 11px;
@@ -525,6 +525,6 @@ watch(
 
 .chat-md :deep(img) {
   max-width: 100%;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 </style>

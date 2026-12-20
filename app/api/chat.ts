@@ -1,5 +1,5 @@
 /** 后台 AI 对话：会话管理 + SSE 流式发送 */
-import { del, get } from './request';
+import { del, get, put } from './request';
 
 export interface ChatConversationSummary {
   id: number;
@@ -49,6 +49,10 @@ export function getChatConversationApi(
   id: number,
 ): Promise<{ conversation: ChatConversation; messages: ChatMessage[] }> {
   return get<{ conversation: ChatConversation; messages: ChatMessage[] }>(`/admin/chat/conversations/${id}`);
+}
+
+export function renameChatConversationApi(id: number, title: string): Promise<{ ok: boolean }> {
+  return put<{ ok: boolean }>(`/admin/chat/conversations/${id}`, { title });
 }
 
 export function deleteChatConversationApi(id: number): Promise<{ ok: boolean }> {

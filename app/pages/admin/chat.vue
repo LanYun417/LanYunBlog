@@ -4,6 +4,7 @@ import {
   getAiSettingsApi,
   getChatConversationApi,
   listChatConversationsApi,
+  renameChatConversationApi,
   streamChatApi,
   type ChatConversationSummary,
   type ChatStreamEvent,
@@ -132,6 +133,43 @@ async function removeConversation(item: ChatConversationSummary): Promise<void> 
     ElMessage.success('已删除');
   } catch (error: unknown) {
     ElMessage.error(errorMessage(error) || '删除失败');
+  }
+}
+
+function renameActiveConversation(): void {
+  const active = conversations.value.find((item) => item.id === currentId.value);
+  if (active) void renameConversation(active);
+}
+
+async function renameConversation(item: ChatConversationSummary): Promise<void> {
+  let title: string | undefined;
+  try {
+    const result = await ElMessageBox.prompt('给对话起个名字', '重命名', {
+      inputValue: item.title,
+      inputValidator: (value: string) => {
+        if (!value.trim()) return '名称不能为空';
+        if (value.trim().length > 40) return '名称不能超过 40 个字符';
+        return true;
+      },
+      confirmButtonText: '保存',
+      cancelButtonText: '取消',
+    });
+    title = typeof result.value === 'string' ? result.value.trim() : '';
+  } catch {
+    return;
+  }
+  if (!title) {
+    ElMessage.warning('名称不能为空');
+    return;
+  }
+  if (title === item.title) return;
+  try {
+    await renameChatConversationApi(item.id, title);
+    item.title = title;
+    if (currentId.value === item.id) activeTitle.value = title;
+    ElMessage.success('已重命名');
+  } catch (error: unknown) {
+    ElMessage.error(errorMessage(error) || '重命名失败');
   }
 }
 
@@ -265,7 +303,7 @@ onMounted(async () => {
 
 <template>
   <div
-    class="chat-page relative flex h-[calc(100dvh-109px)] overflow-hidden rounded-xl border border-(--el-border-color-light) bg-(--el-bg-color) shadow-sm xl:h-[calc(100dvh-117px)] 2xl:h-[calc(100dvh-125px)]"
+    class="chat-page relative flex h-[calc(100dvh-109px)] overflow-hidden border border-(--el-border-color-light) bg-(--el-bg-color) xl:h-[calc(100dvh-117px)] 2xl:h-[calc(100dvh-125px)]"
   >
     <div v-if="sidebarOpen" class="absolute inset-0 z-10 bg-black/30 md:hidden" @click="sidebarOpen = false" />
 
@@ -296,7 +334,7 @@ onMounted(async () => {
           <div
             v-for="item in conversations"
             :key="item.id"
-            class="group flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-2 text-[12.5px] transition-colors"
+            class="group flex cursor-pointer items-center gap-1 px-2.5 py-2 text-[12.5px] transition-colors"
             :class="
               currentId === item.id
                 ? 'bg-(--el-color-primary-light-9) text-(--el-color-primary)'
@@ -310,7 +348,17 @@ onMounted(async () => {
             </div>
             <button
               type="button"
-              class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity group-hover:opacity-100 hover:bg-(--el-fill-color-darker) hover:text-(--el-color-danger)"
+              class="flex h-6 w-6 shrink-0 items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 hover:text-(--el-color-primary)"
+              :class="currentId === item.id ? 'opacity-100' : ''"
+              title="重命名"
+              aria-label="重命名对话"
+              @click.stop="renameConversation(item)"
+            >
+              <UIcon name="i-lucide-pencil" class="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              class="flex h-6 w-6 shrink-0 items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 hover:text-(--el-color-danger)"
               :class="currentId === item.id ? 'opacity-100' : ''"
               title="删除对话"
               aria-label="删除对话"
@@ -334,8 +382,18 @@ onMounted(async () => {
         <ElButton text class="px-1.5! md:hidden!" aria-label="对话列表" @click="sidebarOpen = true">
           <UIcon name="i-lucide-panel-left" class="h-4 w-4" />
         </ElButton>
-        <div class="min-w-0 flex-1">
+        <div class="flex min-w-0 flex-1 items-center gap-1">
           <p class="truncate text-[13px] font-medium text-(--el-text-color-primary)">{{ activeTitle }}</p>
+          <ElButton
+            v-if="currentId"
+            text
+            size="small"
+            class="shrink-0! px-1! text-(--el-text-color-secondary)!"
+            aria-label="重命名当前对话"
+            @click="renameActiveConversation"
+          >
+            <UIcon name="i-lucide-pencil" class="h-3.5 w-3.5" />
+          </ElButton>
         </div>
         <span
           class="hidden shrink-0 items-center gap-1 text-[11.5px] text-(--el-text-color-placeholder) sm:inline-flex"
@@ -354,7 +412,7 @@ onMounted(async () => {
             class="flex flex-col items-center justify-center py-16 text-center sm:py-24"
           >
             <span
-              class="flex h-12 w-12 items-center justify-center rounded-2xl bg-(--el-color-primary-light-9) text-(--el-color-primary)"
+              class="flex h-12 w-12 items-center justify-center bg-(--el-color-primary-light-9) text-(--el-color-primary)"
             >
               <UIcon name="i-lucide-sparkles" class="h-6 w-6" />
             </span>
@@ -371,7 +429,7 @@ onMounted(async () => {
           <template v-else>
             <div
               v-if="summary"
-              class="mb-4 rounded-lg border border-(--el-border-color-lighter) bg-(--el-fill-color-lighter) px-3 py-2 text-[12px] text-(--el-text-color-secondary)"
+              class="mb-4 border border-(--el-border-color-lighter) bg-(--el-fill-color-lighter) px-3 py-2 text-[12px] text-(--el-text-color-secondary)"
             >
               <div class="flex items-center justify-between gap-2">
                 <span class="inline-flex items-center gap-1.5">
@@ -406,7 +464,7 @@ onMounted(async () => {
 
       <div class="shrink-0 border-t border-(--el-border-color-lighter) bg-(--el-bg-color) px-3 py-3 sm:px-6">
         <div
-          class="mx-auto flex max-w-3xl items-end gap-2 rounded-xl border border-(--el-border-color) bg-(--el-bg-color) px-3 py-2 shadow-sm focus-within:border-(--el-color-primary)"
+          class="mx-auto flex max-w-3xl items-end gap-2 border border-(--el-border-color) bg-(--el-bg-color) px-3 py-2 focus-within:border-(--el-color-primary)"
         >
           <ElInput
             v-model="input"

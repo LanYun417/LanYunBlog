@@ -147,6 +147,14 @@ export function deleteConversation(id: number): boolean {
   return Number(result.changes ?? 0) > 0;
 }
 
+/** 重命名会话；返回是否命中（会话不存在时 false） */
+export function renameConversation(id: number, title: string): boolean {
+  const clean = title.replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (!clean) return false;
+  const result = useDb().prepare('UPDATE chat_conversations SET title = ? WHERE id = ?').run(clean, id);
+  return Number(result.changes ?? 0) > 0;
+}
+
 export function listMessages(conversationId: number): ChatMessage[] {
   const rows = useDb()
     .prepare('SELECT * FROM chat_messages WHERE conversation_id = ? ORDER BY id ASC')
