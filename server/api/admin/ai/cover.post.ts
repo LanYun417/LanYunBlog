@@ -17,40 +17,6 @@ const TEXT_TIMEOUT = 30_000;
 const IMAGE_TIMEOUT = 180_000;
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 
-function applyThinkingPayload(payload: Record<string, unknown>, settings: ReturnType<typeof getAiSettings>): void {
-  switch (settings.thinkingMode) {
-    case 'chat_template_thinking_false':
-      payload.chat_template_kwargs = { thinking: false };
-      break;
-    case 'enable_thinking_false':
-      payload.enable_thinking = false;
-      break;
-    case 'reasoning_effort_low':
-      payload.reasoning_effort = 'low';
-      break;
-    case 'custom': {
-      const path = settings.thinkingParam.trim();
-      if (!path) return;
-      let value: unknown = settings.thinkingValue.trim();
-      if (value === 'true') value = true;
-      else if (value === 'false') value = false;
-      else if (/^-?\d+(\.\d+)?$/.test(String(value))) value = Number(value);
-      const keys = path.split('.');
-      const lastKey = keys.pop();
-      if (!lastKey) return;
-      let node = payload;
-      for (const key of keys) {
-        if (typeof node[key] !== 'object' || node[key] === null) node[key] = {};
-        node = node[key] as Record<string, unknown>;
-      }
-      node[lastKey] = value;
-      break;
-    }
-    default:
-      break;
-  }
-}
-
 function cleanPrompt(raw: string): string {
   let text = raw.trim();
   text = text

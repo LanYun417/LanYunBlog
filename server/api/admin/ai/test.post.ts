@@ -22,7 +22,14 @@ function effectiveConfig(input: TestBody) {
   if (typeof input.baseUrl === 'string' && input.baseUrl.trim()) config.baseUrl = input.baseUrl.trim();
   if (typeof input.fullUrl === 'boolean') config.fullUrl = input.fullUrl;
   if (typeof input.thinkingMode === 'string') {
-    const modes = ['none', 'chat_template_thinking_false', 'enable_thinking_false', 'reasoning_effort_low', 'custom'];
+    const modes = [
+      'none',
+      'chat_template_thinking_false',
+      'chat_template_enable_thinking_false',
+      'enable_thinking_false',
+      'reasoning_effort_low',
+      'custom',
+    ];
     if (modes.includes(input.thinkingMode)) {
       config.thinkingMode = input.thinkingMode as typeof config.thinkingMode;
     }
@@ -31,41 +38,6 @@ function effectiveConfig(input: TestBody) {
   if (typeof input.thinkingValue === 'string') config.thinkingValue = input.thinkingValue.trim();
   if (typeof input.multimodal === 'boolean') config.multimodal = input.multimodal;
   return config;
-}
-
-/** 与 generate.post.ts 相同的思考参数注入逻辑 */
-function applyThinkingPayload(payload: Record<string, unknown>, config: ReturnType<typeof effectiveConfig>): void {
-  switch (config.thinkingMode) {
-    case 'chat_template_thinking_false':
-      payload.chat_template_kwargs = { thinking: false };
-      break;
-    case 'enable_thinking_false':
-      payload.enable_thinking = false;
-      break;
-    case 'reasoning_effort_low':
-      payload.reasoning_effort = 'low';
-      break;
-    case 'custom': {
-      const path = config.thinkingParam.trim();
-      if (!path) return;
-      let value: unknown = config.thinkingValue.trim();
-      if (value === 'true') value = true;
-      else if (value === 'false') value = false;
-      else if (/^-?\d+(\.\d+)?$/.test(String(value))) value = Number(value);
-      const keys = path.split('.');
-      const lastKey = keys.pop();
-      if (!lastKey) return;
-      let node = payload;
-      for (const key of keys) {
-        if (typeof node[key] !== 'object' || node[key] === null) node[key] = {};
-        node = node[key] as Record<string, unknown>;
-      }
-      node[lastKey] = value;
-      break;
-    }
-    default:
-      break;
-  }
 }
 
 export default defineEventHandler(async (event) => {

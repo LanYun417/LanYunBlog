@@ -104,6 +104,11 @@ const thinkingModeOptions: Array<{ value: AiThinkingMode; label: string; hint: s
     label: '关闭思考（vLLM 系）',
     hint: '注入 chat_template_kwargs.thinking=false',
   },
+  {
+    value: 'chat_template_enable_thinking_false',
+    label: '关闭思考（NVIDIA Nemotron）',
+    hint: '注入 chat_template_kwargs.enable_thinking=false，并强制非空回复',
+  },
   { value: 'enable_thinking_false', label: '关闭思考（enable_thinking）', hint: '注入 enable_thinking=false' },
   { value: 'reasoning_effort_low', label: '低思考（reasoning_effort）', hint: '注入 reasoning_effort=low' },
   { value: 'none', label: '不调整', hint: '不注入任何思考参数，由模型默认行为决定' },

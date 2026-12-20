@@ -22,7 +22,13 @@ export interface AiSettings {
   /** 模型展示名称（可选，仅用于界面说明） */
   modelName: string;
   /** 思考模式方案 */
-  thinkingMode: 'none' | 'chat_template_thinking_false' | 'enable_thinking_false' | 'reasoning_effort_low' | 'custom';
+  thinkingMode:
+    | 'none'
+    | 'chat_template_thinking_false'
+    | 'chat_template_enable_thinking_false'
+    | 'enable_thinking_false'
+    | 'reasoning_effort_low'
+    | 'custom';
   /** custom 模式的点路径参数名，如 chat_template_kwargs.thinking */
   thinkingParam: string;
   /** custom 模式的参数值，"true"/"false"/数字会被解析为对应类型 */
@@ -78,6 +84,7 @@ const MAX_URL_LENGTH = 300;
 const THINKING_MODES = new Set([
   'none',
   'chat_template_thinking_false',
+  'chat_template_enable_thinking_false',
   'enable_thinking_false',
   'reasoning_effort_low',
   'custom',
@@ -95,6 +102,60 @@ export function resolveEndpoint(baseUrl: string, fullUrl: boolean): string {
   if (fullUrl) return trimmed;
   if (/\/chat\/completions$/.test(trimmed)) return trimmed;
   return `${trimmed}/chat/completions`;
+}
+
+export interface ThinkingPayloadSettings {
+  thinkingMode: AiSettings['thinkingMode'];
+  thinkingParam: string;
+  thinkingValue: string;
+}
+
+/**
+ * 把思考模式的参数写入请求体（generate / test / cover 共用一份，避免各处漂移）。
+ *
+ * NVIDIA Nemotron 3 / 3.5 系（integrate.api.nvidia.com）：开关是
+ * `chat_template_kwargs: { enable_thinking: false }`，另带 force_nonempty_content
+ * 兜底「关闭思考但仍无正文」时把内容回填到 content。
+ * 注意不能选注入 `chat_template_kwargs.thinking=false` 的 vLLM 预设——Nemotron 的
+ * chat template 只认 enable_thinking，传 thinking 会被忽略，模型继续思考并把正文
+ * 全放进 reasoning_content，导致 content 为空。
+ */
+export function applyThinkingPayload(payload: Record<string, unknown>, settings: ThinkingPayloadSettings): void {
+  switch (settings.thinkingMode) {
+    case 'chat_template_thinking_false':
+      payload.chat_template_kwargs = { thinking: false };
+      break;
+    case 'chat_template_enable_thinking_false':
+      payload.chat_template_kwargs = { enable_thinking: false, force_nonempty_content: true };
+      break;
+    case 'enable_thinking_false':
+      payload.enable_thinking = false;
+      break;
+    case 'reasoning_effort_low':
+      payload.reasoning_effort = 'low';
+      break;
+    case 'custom': {
+      const path = settings.thinkingParam.trim();
+      if (!path) return;
+      let value: unknown = settings.thinkingValue.trim();
+      if (value === 'true') value = true;
+      else if (value === 'false') value = false;
+      else if (/^-?\d+(\.\d+)?$/.test(String(value))) value = Number(value);
+      const keys = path.split('.');
+      const lastKey = keys.pop();
+      if (!lastKey) return;
+      let node = payload;
+      for (const key of keys) {
+        if (typeof node[key] !== 'object' || node[key] === null) node[key] = {};
+        node = node[key] as Record<string, unknown>;
+      }
+      node[lastKey] = value;
+      break;
+    }
+    default:
+      // none：不注入思考参数，由模型默认行为决定
+      break;
+  }
 }
 
 /** 读取完整 AI 配置（含 Key，仅服务端调用） */

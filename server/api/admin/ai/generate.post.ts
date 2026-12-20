@@ -117,42 +117,6 @@ function cleanResult(type: GenerateType, raw: string, maxSlugLen = MAX_RESULT_SL
   return text;
 }
 
-/** 把思考模式的参数按点路径写入请求体（值自动解析布尔/数字） */
-function applyThinkingPayload(payload: Record<string, unknown>, settings: AiSettingsConfig): void {
-  switch (settings.thinkingMode) {
-    case 'chat_template_thinking_false':
-      payload.chat_template_kwargs = { thinking: false };
-      break;
-    case 'enable_thinking_false':
-      payload.enable_thinking = false;
-      break;
-    case 'reasoning_effort_low':
-      payload.reasoning_effort = 'low';
-      break;
-    case 'custom': {
-      const path = settings.thinkingParam.trim();
-      if (!path) return;
-      let value: unknown = settings.thinkingValue.trim();
-      if (value === 'true') value = true;
-      else if (value === 'false') value = false;
-      else if (/^-?\d+(\.\d+)?$/.test(String(value))) value = Number(value);
-      const keys = path.split('.');
-      const lastKey = keys.pop();
-      if (!lastKey) return;
-      let node = payload;
-      for (const key of keys) {
-        if (typeof node[key] !== 'object' || node[key] === null) node[key] = {};
-        node = node[key] as Record<string, unknown>;
-      }
-      node[lastKey] = value;
-      break;
-    }
-    default:
-      // none：不注入思考参数
-      break;
-  }
-}
-
 /** 单次调用上游 */
 async function callUpstream(
   endpoint: string,
@@ -174,19 +138,6 @@ async function callUpstream(
   } finally {
     clearTimeout(timeout);
   }
-}
-
-interface AiSettingsConfig {
-  apiKey: string;
-  model: string;
-  baseUrl: string;
-  fullUrl: boolean;
-  thinkingMode: 'none' | 'chat_template_thinking_false' | 'enable_thinking_false' | 'reasoning_effort_low' | 'custom';
-  thinkingParam: string;
-  thinkingValue: string;
-  temperature: number | null;
-  topP: number | null;
-  maxOutputTokens: number | null;
 }
 
 interface UpstreamMessage {
@@ -317,19 +268,40 @@ export default defineEventHandler(async (event) => {
   const reasoning = choice?.message?.reasoning_content ?? '';
 
   let text = typeof raw === 'string' ? raw : '';
-  // 思考型模型可能把输出全部放进 reasoning_content（content 为空）
+  // 思考型模型可能把输出全部放进 reasoning_content（content 为空）。
+  // slug 可从思考文本兜底提取；摘要 / 润色没有兜底文本时，用 Nemotron 系
+  // 明确关闭思考的参数补试一次（覆盖预设选错或自定义路径未生效的情况）。
+  if (!text.trim() && reasoning && type !== 'slug') {
+    const existing = payload.chat_template_kwargs;
+    const forcedPayload: Record<string, unknown> = {
+      ...payload,
+      chat_template_kwargs: {
+        ...(typeof existing === 'object' && existing !== null ? (existing as Record<string, unknown>) : {}),
+        enable_thinking: false,
+        force_nonempty_content: true,
+      },
+    };
+    const forced = await callUpstream(endpoint, config, forcedPayload).catch(() => null);
+    if (forced?.ok) {
+      const forcedJson = (await forced.json().catch(() => null)) as { choices?: UpstreamChoice[] } | null;
+      const forcedText = forcedJson?.choices?.[0]?.message?.content;
+      if (typeof forcedText === 'string' && forcedText.trim()) text = forcedText;
+    }
+  }
   if (!text.trim() && reasoning) {
     if (type === 'slug') {
       text = slugFromReasoning(reasoning);
       if (!text)
         throw createError({
           statusCode: 502,
-          statusMessage: '当前模型为思考型且未输出正文，请在 AI 设置的「思考模式」中选择对应的关闭方案',
+          statusMessage:
+            '当前模型为思考型且未输出正文，请在 AI 设置中把「思考模式」切换为「关闭思考（NVIDIA Nemotron）」',
         });
     } else {
       throw createError({
         statusCode: 502,
-        statusMessage: '当前模型为思考型，未输出有效正文，请在 AI 设置的「思考模式」中选择对应的关闭方案',
+        statusMessage:
+          '当前模型为思考型，未输出有效正文，请在 AI 设置中把「思考模式」切换为「关闭思考（NVIDIA Nemotron）」',
       });
     }
   }

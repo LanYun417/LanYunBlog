@@ -2,7 +2,12 @@
 import { get, post, put } from './request';
 
 export type AiThinkingMode =
-  'none' | 'chat_template_thinking_false' | 'enable_thinking_false' | 'reasoning_effort_low' | 'custom';
+  | 'none'
+  | 'chat_template_thinking_false'
+  | 'chat_template_enable_thinking_false'
+  | 'enable_thinking_false'
+  | 'reasoning_effort_low'
+  | 'custom';
 
 export interface AiSettings {
   model: string;
