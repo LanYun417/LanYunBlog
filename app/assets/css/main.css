@@ -362,9 +362,26 @@ html.dark *::-webkit-scrollbar-thumb {
   background: linear-gradient(90deg, var(--ly-accent), #7dd3fc 55%, transparent);
 }
 
-/* 打字机待播：SSR 已输出完整正文，开启效果时先隐藏，客户端接管后再逐字显示 */
+/* 打字机待播：SSR 已输出完整正文，开启效果时先隐藏，客户端接管后逐字显示。
+   若客户端脚本加载/水合慢（dev 首次编译、弱网、低端机），0.3s 后由 CSS 兜底显现正文，
+   避免用户长时间只看到一张空白卡片；脚本接管时检测到已显现会跳过重播。 */
 .article-body.typewriter-pending {
   opacity: 0;
+  animation: typewriter-reveal 0.01s linear 0.3s forwards;
+}
+
+@keyframes typewriter-reveal {
+  to {
+    opacity: 1;
+  }
+}
+
+/* 减少动效偏好：不隐藏、不逐字播放，直接展示正文 */
+@media (prefers-reduced-motion: reduce) {
+  .article-body.typewriter-pending {
+    opacity: 1;
+    animation: none;
+  }
 }
 
 /* 长文阅读：正文铺满内容栏，保留纸感层次但不额外收窄留白 */
