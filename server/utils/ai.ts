@@ -111,6 +111,23 @@ export interface ThinkingPayloadSettings {
 }
 
 /**
+ * 构造「强制关闭思考」的兜底请求体：在原有 chat_template_kwargs 之上写入
+ * enable_thinking=false + force_nonempty_content=true（NVIDIA Nemotron 系）。
+ * 用于模型只返回 reasoning_content、content 为空时自动补试一次。
+ */
+export function forceThinkingOffPayload(payload: Record<string, unknown>): Record<string, unknown> {
+  const existing = payload.chat_template_kwargs;
+  return {
+    ...payload,
+    chat_template_kwargs: {
+      ...(typeof existing === 'object' && existing !== null ? (existing as Record<string, unknown>) : {}),
+      enable_thinking: false,
+      force_nonempty_content: true,
+    },
+  };
+}
+
+/**
  * 把思考模式的参数写入请求体（generate / test / cover 共用一份，避免各处漂移）。
  *
  * NVIDIA Nemotron 3 / 3.5 系（integrate.api.nvidia.com）：开关是

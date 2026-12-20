@@ -272,16 +272,7 @@ export default defineEventHandler(async (event) => {
   // slug 可从思考文本兜底提取；摘要 / 润色没有兜底文本时，用 Nemotron 系
   // 明确关闭思考的参数补试一次（覆盖预设选错或自定义路径未生效的情况）。
   if (!text.trim() && reasoning && type !== 'slug') {
-    const existing = payload.chat_template_kwargs;
-    const forcedPayload: Record<string, unknown> = {
-      ...payload,
-      chat_template_kwargs: {
-        ...(typeof existing === 'object' && existing !== null ? (existing as Record<string, unknown>) : {}),
-        enable_thinking: false,
-        force_nonempty_content: true,
-      },
-    };
-    const forced = await callUpstream(endpoint, config, forcedPayload).catch(() => null);
+    const forced = await callUpstream(endpoint, config, forceThinkingOffPayload(payload)).catch(() => null);
     if (forced?.ok) {
       const forcedJson = (await forced.json().catch(() => null)) as { choices?: UpstreamChoice[] } | null;
       const forcedText = forcedJson?.choices?.[0]?.message?.content;

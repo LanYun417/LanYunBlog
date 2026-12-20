@@ -92,11 +92,32 @@ async function generateImagePrompt(title: string, plainContent: string): Promise
   }
 
   const json = (await upstream.json().catch(() => null)) as {
-    choices?: Array<{ message?: { content?: string | null } }>;
+    choices?: Array<{ message?: { content?: string | null; reasoning_content?: string | null } }>;
   } | null;
-  const raw = json?.choices?.[0]?.message?.content ?? '';
-  const prompt = cleanPrompt(raw);
-  if (!prompt) throw createError({ statusCode: 502, statusMessage: '文本模型未返回有效的生图提示词' });
+  const message = json?.choices?.[0]?.message;
+  let raw = message?.content ?? '';
+  let prompt = cleanPrompt(raw);
+
+  // 模型仍在思考模式（content 为空，正文都进了 reasoning_content）：
+  // 用 Nemotron 系明确关闭思考的参数自动补试一次
+  if (!prompt && message?.reasoning_content) {
+    const forced = await send(forceThinkingOffPayload(payload)).catch(() => null);
+    if (forced?.ok) {
+      const forcedJson = (await forced.json().catch(() => null)) as {
+        choices?: Array<{ message?: { content?: string | null } }>;
+      } | null;
+      raw = forcedJson?.choices?.[0]?.message?.content ?? '';
+      prompt = cleanPrompt(raw);
+    }
+  }
+
+  if (!prompt) {
+    throw createError({
+      statusCode: 502,
+      statusMessage:
+        '文本模型未返回有效的生图提示词（若为思考型模型，请在 AI 设置中选择「关闭思考（NVIDIA Nemotron）」后重试）',
+    });
+  }
   return prompt;
 }
 
