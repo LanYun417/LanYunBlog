@@ -26,6 +26,7 @@ const form = reactive<SiteSettings>({
   description: '',
   footerText: '',
   icp: '',
+  icpIcon: '',
   startDate: '',
   globalJs: '',
   globalCss: '',
@@ -45,9 +46,10 @@ const saving = ref(false);
 const logoInput = ref<HTMLInputElement>();
 const faviconInput = ref<HTMLInputElement>();
 const bannerInput = ref<HTMLInputElement>();
-const uploading = ref<'logo' | 'favicon' | 'banner' | null>(null);
+const icpIconInput = ref<HTMLInputElement>();
+const uploading = ref<'logo' | 'favicon' | 'banner' | 'icpIcon' | null>(null);
 
-async function upload(type: 'logo' | 'favicon' | 'banner', event: Event): Promise<void> {
+async function upload(type: 'logo' | 'favicon' | 'banner' | 'icpIcon', event: Event): Promise<void> {
   const file = (event.target as HTMLInputElement).files?.[0];
   if (!file) return;
 
@@ -67,6 +69,7 @@ async function upload(type: 'logo' | 'favicon' | 'banner', event: Event): Promis
     if (type === 'logo' && logoInput.value) logoInput.value.value = '';
     if (type === 'favicon' && faviconInput.value) faviconInput.value.value = '';
     if (type === 'banner' && bannerInput.value) bannerInput.value.value = '';
+    if (type === 'icpIcon' && icpIconInput.value) icpIconInput.value.value = '';
   }
 }
 
@@ -364,6 +367,25 @@ async function save(): Promise<void> {
             </ElFormItem>
             <ElFormItem label="备案信息">
               <ElInput v-model="form.icp" maxlength="80" placeholder="例如：京ICP备xxxxxxxx号" />
+              <div class="mt-3 flex items-center gap-3">
+                <div
+                  class="flex h-10 w-14 items-center justify-center overflow-hidden rounded-lg bg-(--el-fill-color-lighter)"
+                >
+                  <img v-if="form.icpIcon" :src="form.icpIcon" alt="备案图标" class="h-full w-full object-contain" />
+                  <UIcon v-else name="i-lucide-shield" class="h-4 w-4 text-(--el-text-color-placeholder)" />
+                </div>
+                <ElButton :loading="uploading === 'icpIcon'" @click="icpIconInput?.click()">上传图标</ElButton>
+                <ElButton v-if="form.icpIcon" text class="text-red-500!" @click="form.icpIcon = ''">移除</ElButton>
+                <span class="text-[12px] text-(--el-text-color-placeholder)">备案号旁悬挂的图标，自行上传</span>
+              </div>
+              <ElInput v-model="form.icpIcon" size="small" placeholder="/beian-icon.png" class="mt-3!" />
+              <input
+                ref="icpIconInput"
+                type="file"
+                accept="image/*"
+                class="hidden"
+                @change="upload('icpIcon', $event)"
+              />
             </ElFormItem>
             <ElFormItem label="Logo">
               <div class="flex items-center gap-3">

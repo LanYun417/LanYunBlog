@@ -116,6 +116,8 @@ export interface SiteSettings {
   description: string;
   footerText: string;
   icp: string;
+  /** 备案号旁悬挂的图标地址（用户自行上传，如工信部备案图标） */
+  icpIcon: string;
   startDate: string;
   globalJs: string;
   globalCss: string;

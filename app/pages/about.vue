@@ -256,7 +256,10 @@ usePageSeo({
             <p class="text-[12.5px] leading-relaxed text-dimmed">
               本站使用 Nuxt 4 + Nuxt UI + SQLite 构建，后台基于 Element Plus。
             </p>
-            <p v-if="site?.icp" class="mt-1.5 text-[12.5px] text-dimmed">{{ site.icp }}</p>
+            <p v-if="site?.icp || site?.icpIcon" class="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-dimmed">
+              <img v-if="site?.icpIcon" :src="site.icpIcon" alt="备案图标" class="h-4 w-4 object-contain" />
+              <span>{{ site?.icp }}</span>
+            </p>
           </div>
         </section>
       </div>

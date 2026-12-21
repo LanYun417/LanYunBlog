@@ -30,6 +30,7 @@ const DEFAULT_SITE: SiteSettings = {
   description: '',
   footerText: '',
   icp: '',
+  icpIcon: '',
   startDate: '',
   globalJs: '',
   globalCss: '',
