@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { logoutApi, useSiteApi } from '~/api';
+import { logoutApi, useAdminMenuSettingsApi, useSiteApi } from '~/api';
+import { DEFAULT_ADMIN_MENU_SETTINGS, mergeAdminMenu } from '#shared/utils/adminMenu';
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
 
 const route = useRoute();
@@ -27,47 +28,10 @@ watch(isMobile, (mobile) => {
   if (!mobile) drawerOpen.value = false;
 });
 
-const menus = [
-  {
-    // 单页分组会渲染成独立菜单项，不显示父级，也不会出现子菜单
-    title: '首页',
-    items: [{ path: '/admin', title: '首页', icon: 'i-lucide-home' }],
-  },
-  {
-    title: '数据与日志',
-    items: [
-      { path: '/admin/analytics', title: '热门分析', icon: 'i-lucide-trending-up' },
-      { path: '/admin/logs', title: '日志管理', icon: 'i-lucide-scroll-text' },
-    ],
-  },
-  {
-    title: '内容',
-    items: [
-      { path: '/admin/articles', title: '文章管理', icon: 'i-lucide-file-text' },
-      { path: '/admin/categories', title: '分类管理', icon: 'i-lucide-folder-tree' },
-      { path: '/admin/tags', title: '标签管理', icon: 'i-lucide-tags' },
-    ],
-  },
-  {
-    title: 'AI',
-    items: [{ path: '/admin/chat', title: 'AI 对话', icon: 'i-lucide-message-square-text' }],
-  },
-  {
-    title: '资源',
-    items: [
-      { path: '/admin/albums', title: '照片管理', icon: 'i-lucide-images' },
-      { path: '/admin/files', title: '文件管理', icon: 'i-lucide-folder-open' },
-    ],
-  },
-  {
-    title: '站点',
-    items: [
-      { path: '/admin/links', title: '友链管理', icon: 'i-lucide-link' },
-      { path: '/admin/about', title: '关于我', icon: 'i-lucide-user-round' },
-      { path: '/admin/settings', title: '站点设置', icon: 'i-lucide-settings' },
-    ],
-  },
-];
+/** 后台菜单：默认定义 + 「菜单管理」自定义（排序/重命名/图标）合并渲染 */
+const { data: menuSettingsData } = await useAdminMenuSettingsApi();
+
+const menus = computed(() => mergeAdminMenu(menuSettingsData.value ?? DEFAULT_ADMIN_MENU_SETTINGS));
 
 const activeMenu = computed(() => {
   if (route.path.startsWith('/admin/articles')) return '/admin/articles';
@@ -77,7 +41,7 @@ const activeMenu = computed(() => {
 
 /** 供标签栏搜索使用的菜单清单，与侧栏同源 */
 const menuItems = computed(() =>
-  menus.flatMap((group) =>
+  menus.value.flatMap((group) =>
     group.items.map((item) => ({
       path: item.path,
       title: item.title,

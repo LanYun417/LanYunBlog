@@ -19,3 +19,4 @@ export * from './dashboard';
 export * from './analytics';
 export * from './ai';
 export * from './chat';
+export * from './menu';
