@@ -22,6 +22,7 @@ node_modules
 .idea
 .vscode
 .workbuddy
+.workbuddy-ai/
 
 # Local env files
 .env
