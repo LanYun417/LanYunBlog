@@ -16,6 +16,7 @@ interface CaptchaData {
 const form = reactive({
   name: '',
   url: '',
+  avatar: '',
   description: '',
   email: '',
   captchaCode: '',
@@ -54,6 +55,7 @@ async function submit(): Promise<void> {
     open.value = false;
     form.name = '';
     form.url = '';
+    form.avatar = '';
     form.description = '';
     form.email = '';
     emit('submitted');
@@ -98,6 +100,30 @@ async function submit(): Promise<void> {
           <label class="block">
             <span class="mb-1 block text-[13px] text-muted">站点网址 <span class="text-error">*</span></span>
             <UInput v-model="form.url" placeholder="https://example.com" class="w-full" maxlength="300" />
+          </label>
+          <label class="block">
+            <span class="mb-1 block text-[13px] text-muted">站点图标链接（选填）</span>
+            <span class="flex items-center gap-2">
+              <UInput
+                v-model="form.avatar"
+                placeholder="https://example.com/favicon.png"
+                class="flex-1"
+                maxlength="300"
+              />
+              <img
+                v-if="form.avatar"
+                :src="form.avatar"
+                alt="图标预览"
+                class="h-10 w-10 shrink-0 rounded-md border border-default object-contain"
+              />
+              <span
+                v-else
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-default text-muted"
+              >
+                <UIcon name="i-lucide-image" class="h-4 w-4" />
+              </span>
+            </span>
+            <span class="mt-1 block text-[11px] text-dimmed">填写你站点的图标地址，审核通过后展示</span>
           </label>
           <label class="block">
             <span class="mb-1 block text-[13px] text-muted">站点描述</span>

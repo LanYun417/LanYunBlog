@@ -4,6 +4,7 @@ import type { H3Event } from 'h3';
 interface ApplyInput {
   name?: string;
   url?: string;
+  avatar?: string;
   description?: string;
   email?: string;
   captchaId?: string;
@@ -34,6 +35,7 @@ export default defineEventHandler(async (event) => {
 
   const name = toStr(body.name);
   const url = toStr(body.url);
+  const avatar = toStr(body.avatar);
   const description = toStr(body.description);
   const email = toStr(body.email);
 
@@ -43,6 +45,11 @@ export default defineEventHandler(async (event) => {
     throw apiError('请填写有效的 http(s) 网址', 400);
   }
   assertLength(url, 300, '站点链接');
+  // 图标链接选填：留空即可，填了必须是 http(s) 图片地址，防止 javascript: 等危险协议
+  if (avatar && !/^https?:\/\/\S+/i.test(avatar)) {
+    throw apiError('图标链接必须以 http(s):// 开头', 400);
+  }
+  assertLength(avatar, 300, '图标链接');
   assertLength(description, 100, '站点描述');
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw apiError('邮箱格式不正确', 400);
@@ -56,7 +63,7 @@ export default defineEventHandler(async (event) => {
   const note = email ? `${description}${description ? ' · ' : ''}联系邮箱：${email}` : description;
   db.prepare(
     'INSERT INTO links (name, url, avatar, description, sort, visible) VALUES (?, ?, ?, ?, 0, 0)',
-  ).run(name, url, '', note);
+  ).run(name, url, avatar, note);
 
   return ok({ ok: true, message: '申请已提交，等待站长审核' });
 });

@@ -185,6 +185,12 @@ async function remove(link: Link): Promise<void> {
             <ElButton v-if="form.avatar" text class="text-red-500!" @click="form.avatar = ''">移除</ElButton>
           </div>
           <input ref="avatarInput" type="file" accept="image/*" class="hidden" @change="uploadAvatar" />
+          <ElInput
+            v-model="form.avatar"
+            size="small"
+            placeholder="也可直接填写图标 URL，例如 https://example.com/favicon.png"
+            class="mt-3!"
+          />
         </ElFormItem>
         <ElFormItem label="描述">
           <ElInput v-model="form.description" type="textarea" :rows="2" maxlength="120" show-word-limit />
