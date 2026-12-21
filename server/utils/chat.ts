@@ -43,9 +43,23 @@ export interface ChatMessage {
   createdAt: string;
 }
 
+export interface ChatToolCall {
+  id: string;
+  name: string;
+  arguments: string;
+}
+
 export interface ChatCompletionMessage {
-  role: 'system' | 'user' | 'assistant';
+  role: 'system' | 'user' | 'assistant' | 'tool';
   content: string;
+  /** assistant 发起的工具调用（回填历史时原样带回上游） */
+  tool_calls?: Array<{
+    id: string;
+    type: 'function';
+    function: { name: string; arguments: string };
+  }>;
+  /** role=tool 时对应的调用 id */
+  tool_call_id?: string;
 }
 
 export interface ChatContextResult {
@@ -75,7 +89,10 @@ interface MessageRow {
 }
 
 const CHAT_SYSTEM_PROMPT =
-  '你是蓝云博客后台的 AI 助手。请用清晰、准确、自然的中文回答；适当使用 Markdown（标题、列表、代码块并标注语言）。不确定时如实说明，不要编造。';
+  '你是蓝云博客后台的 AI 助手。请用清晰、准确、自然的中文回答；适当使用 Markdown（标题、列表、代码块并标注语言）。不确定时如实说明，不要编造。\n\n' +
+  '你可以调用工具检索本站文章知识库（search_articles 搜索、get_article 读取正文）。' +
+  '当用户询问本站文章内容、作者观点、某个主题博客里写过什么，或需要引用站内文章作答时，' +
+  '先检索再回答，并注明引用的文章标题与链接（/articles/<slug>）。知识库里没有相关内容时如实说明。';
 
 const SUMMARY_SYSTEM_PROMPT =
   '你是对话摘要压缩器。把给出的较早对话压缩为简洁摘要，保留关键事实、用户偏好、已给结论与未完成事项；不要编造，不要输出开场白或解释，直接输出摘要正文。';
@@ -417,16 +434,40 @@ export interface ChatStreamResult {
   content: string;
   reasoning: string;
   finishReason: string;
+  /** 本轮模型请求的工具调用（finish_reason=tool_calls 时非空） */
+  toolCalls: ChatToolCall[];
+}
+
+/** 上游流式 tool_calls 增量：按 index 拼接 id/name/arguments */
+interface RawToolCallDelta {
+  index?: number;
+  id?: string;
+  function?: { name?: string | null; arguments?: string | null };
+}
+
+function accumulateToolCalls(
+  acc: Map<number, { id: string; name: string; arguments: string }>,
+  parts: RawToolCallDelta[],
+): void {
+  for (const part of parts) {
+    const index = typeof part.index === 'number' ? part.index : 0;
+    const entry = acc.get(index) ?? { id: '', name: '', arguments: '' };
+    if (typeof part.id === 'string' && part.id) entry.id = part.id;
+    if (typeof part.function?.name === 'string' && part.function.name) entry.name += part.function.name;
+    if (typeof part.function?.arguments === 'string') entry.arguments += part.function.arguments;
+    acc.set(index, entry);
+  }
 }
 
 /**
  * 调上游 chat/completions 并把增量转发给回调。
- * 返回完整正文与思考内容（调用方负责落库）。
+ * 返回完整正文、思考内容与工具调用（调用方负责落库/执行工具）。
+ * 传入 tools 时按 OpenAI function calling 协议下发；网关不支持 tools 时自动降级重试。
  */
 export async function streamChatCompletion(
   config: AiSettings,
   messages: ChatCompletionMessage[],
-  handlers: { signal: AbortSignal; onDelta: (delta: ChatStreamDelta) => void },
+  handlers: { signal: AbortSignal; onDelta: (delta: ChatStreamDelta) => void; tools?: unknown[] },
 ): Promise<ChatStreamResult> {
   const endpoint = resolveEndpoint(config.baseUrl, config.fullUrl);
   const maxTokens = Math.min(Math.max(64, config.maxOutputTokens ?? DEFAULT_CHAT_OUTPUT), 8192);
@@ -438,6 +479,7 @@ export async function streamChatCompletion(
   };
   if (typeof config.temperature === 'number') payload.temperature = config.temperature;
   if (typeof config.topP === 'number') payload.top_p = config.topP;
+  if (handlers.tools?.length) payload.tools = handlers.tools;
   applyThinkingPayload(payload, config);
 
   const post = (body: Record<string, unknown>): Promise<Response> =>
@@ -448,15 +490,26 @@ export async function streamChatCompletion(
       signal: handlers.signal,
     });
 
+  const withoutThinking = (body: Record<string, unknown>): Record<string, unknown> => {
+    const retried = { ...body };
+    delete retried.chat_template_kwargs;
+    delete retried.enable_thinking;
+    delete retried.reasoning_effort;
+    return retried;
+  };
+
   let upstream = await post(payload);
   // 网关不认思考参数（400/422）时去掉参数降级重试一次（与文本生成接口一致）
   if (!upstream.ok && (upstream.status === 400 || upstream.status === 422)) {
     await upstream.text().catch(() => '');
-    const retried = { ...payload };
-    delete retried.chat_template_kwargs;
-    delete retried.enable_thinking;
-    delete retried.reasoning_effort;
-    upstream = await post(retried);
+    upstream = await post(withoutThinking(payload));
+  }
+  // 网关/模型不支持 tools 时再降级一次（去掉 tools 重试），保证普通对话仍可用
+  if (!upstream.ok && (upstream.status === 400 || upstream.status === 422) && payload.tools) {
+    await upstream.text().catch(() => '');
+    const noTools = withoutThinking(payload);
+    delete noTools.tools;
+    upstream = await post(noTools);
   }
   if (!upstream.ok) {
     const detail = await upstream.text().catch(() => '');
@@ -468,16 +521,27 @@ export async function streamChatCompletion(
     // 网关忽略 stream 参数直接返回完整 JSON 时也要能正常展示
     const json = (await upstream.json().catch(() => null)) as {
       choices?: Array<{
-        message?: { content?: string | null; reasoning_content?: string | null };
+        message?: {
+          content?: string | null;
+          reasoning_content?: string | null;
+          tool_calls?: Array<{ id?: string; function?: { name?: string | null; arguments?: string | null } }>;
+        };
         finish_reason?: string;
       }>;
     } | null;
     const message = json?.choices?.[0]?.message;
     const content = typeof message?.content === 'string' ? message.content : '';
     const reasoning = typeof message?.reasoning_content === 'string' ? message.reasoning_content : '';
+    const toolCalls: ChatToolCall[] = (message?.tool_calls ?? [])
+      .map((call, index) => ({
+        id: call.id || `call_${index}`,
+        name: call.function?.name ?? '',
+        arguments: call.function?.arguments ?? '',
+      }))
+      .filter((call) => call.name);
     if (reasoning) handlers.onDelta({ reasoning });
     if (content) handlers.onDelta({ content });
-    return { content, reasoning, finishReason: json?.choices?.[0]?.finish_reason ?? 'stop' };
+    return { content, reasoning, finishReason: json?.choices?.[0]?.finish_reason ?? 'stop', toolCalls };
   }
 
   const reader = upstream.body.getReader();
@@ -486,6 +550,7 @@ export async function streamChatCompletion(
   let content = '';
   let reasoning = '';
   let finishReason = '';
+  const toolAcc = new Map<number, { id: string; name: string; arguments: string }>();
 
   const consumeLine = (rawLine: string): void => {
     const line = rawLine.replace(/\r$/, '');
@@ -499,6 +564,7 @@ export async function streamChatCompletion(
             content?: string | null;
             reasoning_content?: string | null;
             reasoning?: string | null;
+            tool_calls?: RawToolCallDelta[];
           };
           finish_reason?: string | null;
         }>;
@@ -506,6 +572,7 @@ export async function streamChatCompletion(
       const choice = parsed.choices?.[0];
       const delta = choice?.delta;
       if (!delta) return;
+      if (Array.isArray(delta.tool_calls)) accumulateToolCalls(toolAcc, delta.tool_calls);
       const reasonPart =
         typeof delta.reasoning_content === 'string'
           ? delta.reasoning_content
@@ -542,5 +609,14 @@ export async function streamChatCompletion(
     for (const line of buffer.split('\n')) consumeLine(line);
   }
 
-  return { content, reasoning, finishReason };
+  const toolCalls: ChatToolCall[] = [...toolAcc.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([index, call]) => ({
+      id: call.id || `call_${index}`,
+      name: call.name,
+      arguments: call.arguments,
+    }))
+    .filter((call) => call.name);
+
+  return { content, reasoning, finishReason, toolCalls };
 }

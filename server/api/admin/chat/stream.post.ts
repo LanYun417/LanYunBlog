@@ -82,32 +82,59 @@ export default defineEventHandler(async (event) => {
       sendEvent({ type: 'status', text: '' });
       if (context.compressed) sendEvent({ type: 'compressed', summary: context.summary });
 
-      const result = await streamChatCompletion(config, context.messages, {
-        signal: controller.signal,
-        onDelta: (delta) => {
-          if (delta.reasoning) {
-            partialReasoning += delta.reasoning;
-            sendEvent({ type: 'reasoning', content: delta.reasoning });
-          }
-          if (delta.content) {
-            partialContent += delta.content;
-            sendEvent({ type: 'content', content: delta.content });
-          }
-        },
-      });
+      // 工具调用循环：模型在需要时自行检索文章知识库，最多执行若干轮后强制收尾
+      const messages = context.messages;
+      const MAX_TOOL_ROUNDS = 4;
+      let rounds = 0;
+      for (;;) {
+        const allowTools = rounds < MAX_TOOL_ROUNDS;
+        const result = await streamChatCompletion(config, messages, {
+          signal: controller.signal,
+          tools: allowTools ? ARTICLE_TOOLS : undefined,
+          onDelta: (delta) => {
+            if (delta.reasoning) {
+              partialReasoning += delta.reasoning;
+              sendEvent({ type: 'reasoning', content: delta.reasoning });
+            }
+            if (delta.content) {
+              partialContent += delta.content;
+              sendEvent({ type: 'content', content: delta.content });
+            }
+          },
+        });
 
-      if (!result.content.trim() && !result.reasoning.trim()) {
+        if (!allowTools || !result.toolCalls.length) break;
+
+        // 把模型这轮的工具调用意图与执行结果回填进上下文，继续下一轮
+        messages.push({
+          role: 'assistant',
+          content: result.content || '',
+          tool_calls: result.toolCalls.map((call) => ({
+            id: call.id,
+            type: 'function' as const,
+            function: { name: call.name, arguments: call.arguments },
+          })),
+        });
+        for (const call of result.toolCalls) {
+          sendEvent({ type: 'status', text: '正在检索文章知识库…' });
+          const output = executeArticleTool(call.name, call.arguments);
+          messages.push({ role: 'tool', tool_call_id: call.id, content: output });
+        }
+        rounds += 1;
+      }
+
+      if (!partialContent.trim() && !partialReasoning.trim()) {
         throw new Error('模型未返回有效内容');
       }
 
-      const saved = addMessage(conversationId, 'assistant', result.content, result.reasoning);
+      const saved = addMessage(conversationId, 'assistant', partialContent, partialReasoning);
       sendEvent({
         type: 'done',
         conversationId,
         title,
         messageId: saved.id,
-        content: result.content,
-        reasoning: result.reasoning,
+        content: partialContent,
+        reasoning: partialReasoning,
         compressed: context.compressed,
       });
     } catch (error: unknown) {
