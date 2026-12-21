@@ -74,14 +74,8 @@ export default defineNuxtConfig({
      * 部署在 nginx 等可信代理之后时设 NUXT_TRUST_PROXY=true。
      */
     trustProxy: process.env.NUXT_TRUST_PROXY === 'true',
-    /**
-     * 日志保留策略：
-     * - 访问日志（request_logs）量最大、可被扫描/刷爆，按**条数**封顶，
-     *   只保留最新 N 条（NUXT_LOG_MAX_REQUEST_ROWS 可覆盖）
-     * - 登录/操作日志低频且量小，按**天数**保留（NUXT_LOG_RETAIN_DAYS）
-     */
-    logRetainDays: Number(process.env.NUXT_LOG_RETAIN_DAYS) || 7,
-    logMaxRequestRows: Number(process.env.NUXT_LOG_MAX_REQUEST_ROWS) || 10000,
+    // 日志保留策略在后台「日志管理 → 日志设置」配置（三张日志表各自按条数封顶，默认 10000 条）；
+    // 日志备份每日 00:00 打包昨日日志，备份只保留最近 7 天。
     public: {
       /** 站点公网地址（SEO 绝对 URL 基准），生产环境通过 NUXT_PUBLIC_SITE_URL 覆盖 */
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000',

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { clearLogsApi, useGet, useLogStatsApi } from '~/api';
+import { clearLogsApi, getLogSettingsApi, updateLogSettingsApi, useGet, useLogStatsApi } from '~/api';
+import { errorMessage } from '~/utils/error';
 import { CHART_COLORS, GRID_STYLE, axisStyle, readChartTheme, tooltipStyle } from '~/utils/chart';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '日志管理', group: '数据与日志' });
@@ -268,6 +269,58 @@ async function clearLogs(): Promise<void> {
   await Promise.all([refresh(), statsLoading.refresh()]);
 
   ElMessage.success('历史日志已清理');
+}
+
+/** 日志设置：每张日志表最多保留条数（默认 10000，超出的按条数封顶清理） */
+
+const settingsDialog = ref(false);
+
+const settingsLoading = ref(false);
+
+const settingsSaving = ref(false);
+
+const settingsMaxRows = ref(10000);
+
+const settingsMinRows = ref(100);
+
+const settingsMaxRowsLimit = ref(1000000);
+
+const backupKeepDays = ref(7);
+
+async function openSettings(): Promise<void> {
+  settingsDialog.value = true;
+  settingsLoading.value = true;
+  try {
+    const settings = await getLogSettingsApi();
+    settingsMaxRows.value = settings.maxRows;
+    settingsMinRows.value = settings.limits.min;
+    settingsMaxRowsLimit.value = settings.limits.max;
+    backupKeepDays.value = settings.backupKeepDays;
+  } catch (error) {
+    ElMessage.error(errorMessage(error) || '读取日志设置失败');
+  } finally {
+    settingsLoading.value = false;
+  }
+}
+
+async function saveSettings(): Promise<void> {
+  const value = Math.round(Number(settingsMaxRows.value));
+  if (!Number.isFinite(value) || value < settingsMinRows.value || value > settingsMaxRowsLimit.value) {
+    ElMessage.warning(`保留条数需在 ${settingsMinRows.value} ~ ${settingsMaxRowsLimit.value} 之间`);
+    return;
+  }
+  if (settingsSaving.value) return;
+  settingsSaving.value = true;
+  try {
+    await updateLogSettingsApi(value);
+    settingsDialog.value = false;
+    ElMessage.success('日志设置已保存');
+    await Promise.all([refresh(), statsLoading.refresh()]);
+  } catch (error) {
+    ElMessage.error(errorMessage(error) || '保存日志设置失败');
+  } finally {
+    settingsSaving.value = false;
+  }
 }
 
 /** 顶部统计卡片 */
@@ -1352,6 +1405,12 @@ const errorOption = computed(() =>
 
           <ElButton @click="resetFilters">重置</ElButton>
 
+          <ElButton @click="openSettings">
+            <ElIcon><UIcon name="i-lucide-settings-2" class="h-3.5 w-3.5" /></ElIcon>
+
+            <span>日志设置</span>
+          </ElButton>
+
           <ElButton type="danger" plain @click="clearDialog = true">
             <ElIcon><UIcon name="i-lucide-trash-2" class="h-3.5 w-3.5" /></ElIcon>
 
@@ -1486,6 +1545,40 @@ const errorOption = computed(() =>
         />
       </div>
     </div>
+
+    <!-- 日志设置 -->
+
+    <AdminDialog v-model="settingsDialog" title="日志设置" width="470px">
+      <p class="text-[13px] text-(--el-text-color-regular)">
+        三张日志表（HTTP 请求 / 登录 / 操作）各自最多保留最新的 N 条记录，超出部分自动清理，避免日志被刷爆。
+      </p>
+
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <span class="text-[13px] text-(--el-text-color-secondary)">每张表最多保留</span>
+
+        <ElInputNumber
+          v-model="settingsMaxRows"
+          :min="settingsMinRows"
+          :max="settingsMaxRowsLimit"
+          :step="1000"
+          :disabled="settingsLoading"
+          size="small"
+        />
+
+        <span class="text-[13px] text-(--el-text-color-secondary)">条</span>
+      </div>
+
+      <p class="mt-4 text-[12px] leading-relaxed text-(--el-text-color-placeholder)">
+        每天 00:00 自动将昨日日志打包备份为 YYYY-MM-DD-logs.tar.gz（内含 runtime.log / request.log / operation.log /
+        login.log），备份只保留最近 {{ backupKeepDays }} 天。
+      </p>
+
+      <template #footer>
+        <ElButton @click="settingsDialog = false">取消</ElButton>
+
+        <ElButton type="primary" :loading="settingsSaving" @click="saveSettings">保存</ElButton>
+      </template>
+    </AdminDialog>
 
     <!-- 清理对话框 -->
 
