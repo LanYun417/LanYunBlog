@@ -176,7 +176,7 @@ const { data, refresh } = useGet<{
   actionSummary?: Array<{ action: string; count: number }>;
 
   averageDuration?: number;
-}>(() => `/api/admin/logs/${activeTab.value}`, {
+}>(() => `/api/admin/log-center/${activeTab.value}`, {
   key: 'admin-logs',
 
   server: false,

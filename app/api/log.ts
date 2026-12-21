@@ -9,21 +9,21 @@ export interface LogQuery {
 }
 
 export function useRequestLogsApi(query: LogQuery) {
-  return useGet<{ items: unknown[]; total: number }>('/admin/logs/request', { query });
+  return useGet<{ items: unknown[]; total: number }>('/admin/log-center/request', { query });
 }
 
 export function useLoginLogsApi(query: LogQuery) {
-  return useGet<{ items: unknown[]; total: number }>('/admin/logs/login', { query });
+  return useGet<{ items: unknown[]; total: number }>('/admin/log-center/login', { query });
 }
 
 export function useOperationLogsApi(query: LogQuery) {
-  return useGet<{ items: unknown[]; total: number }>('/admin/logs/operation', { query });
+  return useGet<{ items: unknown[]; total: number }>('/admin/log-center/operation', { query });
 }
 
 export function useLogStatsApi<T = unknown>(options: Record<string, unknown> = {}) {
-  return useGet<T>('/admin/logs/stats', options);
+  return useGet<T>('/admin/log-center/stats', options);
 }
 
 export function clearLogsApi(days: number, type?: string): Promise<{ ok: boolean; removed: number; keptDays: number }> {
-  return post('/admin/logs/clear', { days, type });
+  return post('/admin/log-center/clear', { days, type });
 }

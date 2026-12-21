@@ -12,8 +12,8 @@ node_modules
 # 运行期数据：SQLite 数据库与本地上传文件（需自行备份，不入库）
 /data
 
-# Logs
-logs
+# Logs（仅根目录 logs，避免误伤 server/api/.../logs 这类同名路由目录）
+/logs
 *.log
 
 # Misc
