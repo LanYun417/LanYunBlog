@@ -42,10 +42,11 @@ export default defineEventHandler(async (event) => {
     )
     .all() as Array<{ path: string; count: number }>;
 
-  // IP 归属地分布：排除内网与未知，否则本机访问会挤掉真实地域数据
+  // 访客归属地分布：按 IP 去重（一位访客多次请求只计 1）
+  // 排除内网与未知，否则本机访问会挤掉真实地域数据
   const locations = db
     .prepare(
-      `SELECT location, COUNT(*) AS count FROM request_logs
+      `SELECT location, COUNT(DISTINCT ip) AS count FROM request_logs
        WHERE location <> '' AND location <> '内网地址' AND location <> '未知'
        GROUP BY location ORDER BY count DESC LIMIT 200`,
     )

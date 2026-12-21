@@ -946,7 +946,7 @@ const locationOption = computed(() => {
 
                 .slice(0, 4)
 
-                .map((city) => `${city.name} ${city.value}`)
+                .map((city) => `${city.name} ${city.value} 位`)
 
                 .join('<br/>') +
               (info.cities.length > 4 ? `<br/>… 共 ${info.cities.length} 个地市` : '')
@@ -956,10 +956,10 @@ const locationOption = computed(() => {
 
           const hint = info.cities.length ? '<br/><span style="color:#5d8cba">点击下钻市级分布</span>' : '';
 
-          return `${info.full}<br/>访问 <b>${count}</b> 次${cityTip}${hint}`;
+          return `${info.full}<br/><b>${count}</b> 位访客${cityTip}${hint}`;
         }
 
-        return `${params.name}<br/>访问 <b>${count}</b> 次`;
+        return `${params.name}<br/><b>${count}</b> 位访客`;
       },
     },
 
