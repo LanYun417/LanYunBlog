@@ -8,6 +8,7 @@
  *   请求地址、Key、思考模式与输入/输出上限。
  */
 import {
+  applyThinkingEnabledPayload,
   applyThinkingPayload,
   describeUpstreamError,
   forceThinkingOffPayload,
@@ -467,10 +468,18 @@ function accumulateToolCalls(
 export async function streamChatCompletion(
   config: AiSettings,
   messages: ChatCompletionMessage[],
-  handlers: { signal: AbortSignal; onDelta: (delta: ChatStreamDelta) => void; tools?: unknown[] },
+  handlers: {
+    signal: AbortSignal;
+    onDelta: (delta: ChatStreamDelta) => void;
+    tools?: unknown[];
+    /** 深度思考开关：true 开启思考；false/未传沿用 AI 设置的关闭思考方案 */
+    thinking?: boolean;
+  },
 ): Promise<ChatStreamResult> {
   const endpoint = resolveEndpoint(config.baseUrl, config.fullUrl);
-  const maxTokens = Math.min(Math.max(64, config.maxOutputTokens ?? DEFAULT_CHAT_OUTPUT), 8192);
+  // 开启思考时思考内容也占输出预算，未显式配置最大输出时给更宽的默认值
+  const defaultOutput = handlers.thinking ? Math.max(DEFAULT_CHAT_OUTPUT, 4096) : DEFAULT_CHAT_OUTPUT;
+  const maxTokens = Math.min(Math.max(64, config.maxOutputTokens ?? defaultOutput), 8192);
   const payload: Record<string, unknown> = {
     model: config.model,
     messages,
@@ -480,7 +489,8 @@ export async function streamChatCompletion(
   if (typeof config.temperature === 'number') payload.temperature = config.temperature;
   if (typeof config.topP === 'number') payload.top_p = config.topP;
   if (handlers.tools?.length) payload.tools = handlers.tools;
-  applyThinkingPayload(payload, config);
+  if (handlers.thinking) applyThinkingEnabledPayload(payload, config);
+  else applyThinkingPayload(payload, config);
 
   const post = (body: Record<string, unknown>): Promise<Response> =>
     fetch(endpoint, {

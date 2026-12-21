@@ -179,6 +179,30 @@ export function applyThinkingPayload(payload: Record<string, unknown>, settings:
 }
 
 /** 读取完整 AI 配置（含 Key，仅服务端调用） */
+/**
+ * 「开启思考」参数（与 applyThinkingPayload 互逆），供聊天页深度思考开关使用。
+ * 对已知方案写入明确开启参数；custom / none 不注入，交给模型默认行为。
+ */
+export function applyThinkingEnabledPayload(payload: Record<string, unknown>, settings: ThinkingPayloadSettings): void {
+  switch (settings.thinkingMode) {
+    case 'chat_template_thinking_false':
+      payload.chat_template_kwargs = { thinking: true };
+      break;
+    case 'chat_template_enable_thinking_false':
+      payload.chat_template_kwargs = { enable_thinking: true };
+      break;
+    case 'enable_thinking_false':
+      payload.enable_thinking = true;
+      break;
+    case 'reasoning_effort_low':
+      payload.reasoning_effort = 'medium';
+      break;
+    default:
+      // custom / none：不注入，交给模型默认行为
+      break;
+  }
+}
+
 export function getAiSettings(): AiSettings {
   const saved = readSetting<Partial<AiSettings>>('ai', {});
   const d = DEFAULT_AI_SETTINGS;

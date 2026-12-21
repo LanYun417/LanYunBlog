@@ -35,6 +35,26 @@ const loadingConversations = ref(true);
 const loadingMessages = ref(false);
 const statusText = ref('');
 const sidebarOpen = ref(false);
+/** 深度思考开关：localStorage 记忆，刷新后保持 */
+const THINKING_KEY = 'lyblog-chat-thinking';
+const thinking = ref(false);
+
+function loadThinking(): void {
+  try {
+    thinking.value = localStorage.getItem(THINKING_KEY) === '1';
+  } catch {
+    /* 隐私模式等不可用时保持默认关闭 */
+  }
+}
+
+function toggleThinking(): void {
+  thinking.value = !thinking.value;
+  try {
+    localStorage.setItem(THINKING_KEY, thinking.value ? '1' : '0');
+  } catch {
+    /* 存储不可用时仅本次生效 */
+  }
+}
 const messageListRef = ref<HTMLElement | null>(null);
 let controller: AbortController | null = null;
 let localSeq = 0;
@@ -250,7 +270,7 @@ async function sendMessage(): Promise<void> {
 
   try {
     await streamChatApi(
-      { conversationId: currentId.value ?? undefined, content: text },
+      { conversationId: currentId.value ?? undefined, content: text, thinking: thinking.value },
       { signal: controller.signal, onEvent },
     );
   } catch (error: unknown) {
@@ -281,6 +301,7 @@ async function sendMessage(): Promise<void> {
 }
 
 onMounted(async () => {
+  loadThinking();
   loadingConversations.value = true;
   try {
     const list = await listChatConversationsApi();
@@ -463,6 +484,27 @@ onMounted(async () => {
       </div>
 
       <div class="shrink-0 border-t border-(--el-border-color-lighter) bg-(--el-bg-color) px-3 py-3 sm:px-6">
+        <div class="mx-auto mb-2 flex max-w-3xl items-center gap-2">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors"
+            :class="
+              thinking
+                ? 'border-(--el-color-primary) bg-(--el-color-primary-light-9) text-(--el-color-primary)'
+                : 'border-(--el-border-color) text-(--el-text-color-secondary) hover:text-(--el-text-color-primary)'
+            "
+            :aria-pressed="thinking"
+            :title="thinking ? '深度思考已开启：模型会先推理再作答' : '深度思考已关闭：直接作答'"
+            @click="toggleThinking"
+          >
+            <UIcon name="i-lucide-brain" class="h-3.5 w-3.5" />
+            深度思考
+            <span class="opacity-75">{{ thinking ? '已开启' : '已关闭' }}</span>
+          </button>
+          <span class="hidden text-[11px] text-(--el-text-color-placeholder) sm:inline">
+            {{ thinking ? '模型会先思考再回答，响应更慢、消耗更多 token' : '开启后模型会先思考再回答' }}
+          </span>
+        </div>
         <div
           class="mx-auto flex max-w-3xl items-end gap-2 border border-(--el-border-color) bg-(--el-bg-color) px-3 py-2 focus-within:border-(--el-color-primary)"
         >

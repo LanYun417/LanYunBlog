@@ -64,7 +64,7 @@ export function deleteChatConversationApi(id: number): Promise<{ ok: boolean }> 
  * HTTP 非 2xx（未配置、限流、对话不存在等）会解析统一错误体并抛出带 message 的 Error。
  */
 export async function streamChatApi(
-  input: { conversationId?: number; content: string },
+  input: { conversationId?: number; content: string; thinking?: boolean },
   options: { signal?: AbortSignal; onEvent: (event: ChatStreamEvent) => void },
 ): Promise<void> {
   const response = await fetch('/api/admin/chat/stream', {

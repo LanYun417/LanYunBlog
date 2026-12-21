@@ -20,6 +20,8 @@ import { sendStream } from 'h3';
 interface ChatSendBody {
   conversationId?: unknown;
   content?: unknown;
+  /** 深度思考开关：true 开启思考，false/缺省沿用 AI 设置的关闭思考方案 */
+  thinking?: unknown;
 }
 
 export default defineEventHandler(async (event) => {
@@ -30,6 +32,7 @@ export default defineEventHandler(async (event) => {
   const content = typeof body.content === 'string' ? body.content.trim() : '';
   if (!content) apiError('消息内容不能为空', 400);
   assertLength(content, 20000, '消息');
+  const thinking = body.thinking === true;
 
   const config = getAiSettings();
   if (!config.apiKey) apiError('请先在站点设置中配置 AI API Key', 400);
@@ -91,6 +94,7 @@ export default defineEventHandler(async (event) => {
         const result = await streamChatCompletion(config, messages, {
           signal: controller.signal,
           tools: allowTools ? ARTICLE_TOOLS : undefined,
+          thinking,
           onDelta: (delta) => {
             if (delta.reasoning) {
               partialReasoning += delta.reasoning;
