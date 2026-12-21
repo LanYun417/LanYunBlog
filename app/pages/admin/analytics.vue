@@ -6,6 +6,9 @@ definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '热门分析
 
 const { data, refresh } = await useAnalyticsApi();
 const { isDark } = useTheme();
+const { width } = useWindowSize();
+/** 窄屏下隐藏次要列，避免表格横向滚动 */
+const isMobile = computed(() => width.value < 640);
 const chartTheme = computed(() => readChartTheme(isDark.value));
 
 const duration = (seconds: number): string => {
@@ -134,7 +137,7 @@ const categoryOption = computed(() => ({
       <ElButton size="small" @click="() => refresh()">刷新数据</ElButton>
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div v-for="card in cards" :key="card.label" class="admin-card px-5 py-4">
         <div class="flex items-start justify-between">
           <div>
@@ -149,8 +152,8 @@ const categoryOption = computed(() => ({
       </div>
     </div>
 
-    <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      <div class="admin-card px-5 py-4">
+    <div class="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div class="admin-card min-w-0 px-5 py-4">
         <h2 class="mb-3 text-[14px] font-medium text-(--el-text-color-primary)">最近 7 天阅读趋势</h2>
         <ClientOnly>
           <div class="h-60 w-full">
@@ -164,7 +167,7 @@ const categoryOption = computed(() => ({
         </ClientOnly>
       </div>
 
-      <div class="admin-card px-5 py-4">
+      <div class="admin-card min-w-0 px-5 py-4">
         <h2 class="mb-3 text-[14px] font-medium text-(--el-text-color-primary)">阅读进度分布</h2>
         <ClientOnly>
           <div class="h-60 w-full">
@@ -179,43 +182,45 @@ const categoryOption = computed(() => ({
       </div>
     </div>
 
-    <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      <div class="admin-card px-5 py-4">
+    <div class="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div class="admin-card min-w-0 px-5 py-4">
         <h2 class="mb-3 text-[14px] font-medium text-(--el-text-color-primary)">热门文章 TOP 10</h2>
-        <ElTable :data="data?.topArticles ?? []" class="admin-table" size="small">
-          <ElTableColumn label="#" width="52">
-            <template #default="{ $index }">{{ $index + 1 }}</template>
-          </ElTableColumn>
-          <ElTableColumn label="标题" min-width="180" show-overflow-tooltip>
-            <template #default="{ row }">
-              <NuxtLink :to="`/articles/${row.slug}`" target="_blank" class="hover:text-(--el-color-primary)">
-                {{ row.title }}
-              </NuxtLink>
+        <div class="min-w-0 overflow-x-auto">
+          <ElTable :data="data?.topArticles ?? []" class="admin-table" size="small">
+            <ElTableColumn v-if="!isMobile" label="#" width="52">
+              <template #default="{ $index }">{{ $index + 1 }}</template>
+            </ElTableColumn>
+            <ElTableColumn label="标题" min-width="180" show-overflow-tooltip>
+              <template #default="{ row }">
+                <NuxtLink :to="`/articles/${row.slug}`" target="_blank" class="hover:text-(--el-color-primary)">
+                  {{ row.title }}
+                </NuxtLink>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="读者" width="64" prop="readers" />
+            <ElTableColumn v-if="!isMobile" label="平均进度" width="100">
+              <template #default="{ row }">
+                <div class="flex items-center gap-2">
+                  <ElProgress :percentage="row.avgProgress" :show-text="false" :stroke-width="6" style="width: 52px" />
+                  <span class="text-[12px] text-(--el-text-color-secondary)">{{ row.avgProgress }}%</span>
+                </div>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn v-if="!isMobile" label="完读率" width="76">
+              <template #default="{ row }">{{ row.completionRate }}%</template>
+            </ElTableColumn>
+            <ElTableColumn v-if="!isMobile" label="时长" width="86">
+              <template #default="{ row }">{{ durationShort(row.totalDuration) }}</template>
+            </ElTableColumn>
+            <ElTableColumn label="热度" width="64" prop="score" />
+            <template #empty>
+              <ElEmpty description="还没有阅读行为数据" :image-size="64" />
             </template>
-          </ElTableColumn>
-          <ElTableColumn label="读者" width="64" prop="readers" />
-          <ElTableColumn label="平均进度" width="100">
-            <template #default="{ row }">
-              <div class="flex items-center gap-2">
-                <ElProgress :percentage="row.avgProgress" :show-text="false" :stroke-width="6" style="width: 52px" />
-                <span class="text-[12px] text-(--el-text-color-secondary)">{{ row.avgProgress }}%</span>
-              </div>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn label="完读率" width="76">
-            <template #default="{ row }">{{ row.completionRate }}%</template>
-          </ElTableColumn>
-          <ElTableColumn label="时长" width="86">
-            <template #default="{ row }">{{ durationShort(row.totalDuration) }}</template>
-          </ElTableColumn>
-          <ElTableColumn label="热度" width="64" prop="score" />
-          <template #empty>
-            <ElEmpty description="还没有阅读行为数据" :image-size="64" />
-          </template>
-        </ElTable>
+          </ElTable>
+        </div>
       </div>
 
-      <div class="admin-card px-5 py-4">
+      <div class="admin-card min-w-0 px-5 py-4">
         <h2 class="mb-3 text-[14px] font-medium text-(--el-text-color-primary)">分类阅读占比</h2>
         <ClientOnly>
           <div class="h-72 w-full">
