@@ -27,6 +27,22 @@ const SQL: Record<Table, string> = {
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 };
 
+/**
+ * 访客归属地按 IP 去重独立记录（与请求日志解耦，清空日志后地域数据仍保留）。
+ * 内网/未知/空归属地不入库，避免本机访问污染地图数据。
+ */
+const UPSERT_VISITOR = `INSERT INTO visitor_locations (ip, location, isp, visits, first_seen, last_seen)
+  VALUES (?, ?, ?, 1, datetime('now', 'localtime'), datetime('now', 'localtime'))
+  ON CONFLICT(ip) DO UPDATE SET
+    visits = visitor_locations.visits + 1,
+    last_seen = datetime('now', 'localtime'),
+    location = excluded.location,
+    isp = excluded.isp`;
+
+function validVisitorLocation(location: string): boolean {
+  return Boolean(location) && location !== '内网地址' && location !== '未知';
+}
+
 const queues: Record<Table, Row[]> = {
   request_logs: [],
   login_logs: [],
@@ -70,6 +86,20 @@ export function flushLogs(): void {
       db.exec('BEGIN');
       const stmt = db.prepare(SQL[table]);
       for (const row of batch) stmt.run(...row);
+
+      // request_logs 每行 [method, path, status, duration, ip, location, isp, ua, size]
+      // 同步把有效归属地按 IP 去重写入 visitor_locations（同事务，失败一起回滚）
+      if (table === 'request_logs') {
+        const upsert = db.prepare(UPSERT_VISITOR);
+        for (const row of batch) {
+          const ip = String(row[4] ?? '');
+          const location = String(row[5] ?? '');
+          const isp = String(row[6] ?? '');
+          if (!ip || !validVisitorLocation(location)) continue;
+          upsert.run(ip, location, isp);
+        }
+      }
+
       db.exec('COMMIT');
     } catch (error) {
       try {

@@ -1,5 +1,15 @@
 <script setup lang="ts">
-import { clearLogsApi, getLogSettingsApi, updateLogSettingsApi, useGet, useLogStatsApi } from '~/api';
+import {
+  CLEAR_LOGS_CONFIRM,
+  CLEAR_LOCATIONS_CONFIRM,
+  clearLogsApi,
+  getLogSettingsApi,
+  purgeLocationsApi,
+  purgeLogsApi,
+  updateLogSettingsApi,
+  useGet,
+  useLogStatsApi,
+} from '~/api';
 import { errorMessage } from '~/utils/error';
 import { CHART_COLORS, GRID_STYLE, axisStyle, readChartTheme, tooltipStyle } from '~/utils/chart';
 
@@ -269,6 +279,53 @@ async function clearLogs(): Promise<void> {
   await Promise.all([refresh(), statsLoading.refresh()]);
 
   ElMessage.success('历史日志已清理');
+}
+
+/** 清空全部日志：需输入确认文本，前端校验 + 后端二次校对 */
+const purgeLogsDialog = ref(false);
+const purgeLogsConfirm = ref('');
+const purgeLogsSaving = ref(false);
+
+async function purgeLogs(): Promise<void> {
+  // 前端校对：与后端共用同一常量，不一致直接拦截
+  if (purgeLogsConfirm.value.trim() !== CLEAR_LOGS_CONFIRM) {
+    ElMessage.warning(`请输入「${CLEAR_LOGS_CONFIRM}」以确认`);
+    return;
+  }
+  if (purgeLogsSaving.value) return;
+  purgeLogsSaving.value = true;
+  try {
+    const result = await purgeLogsApi(purgeLogsConfirm.value.trim());
+    purgeLogsDialog.value = false;
+    purgeLogsConfirm.value = '';
+    ElMessage.success(`已清空 ${result.total} 条日志（访客归属地已保留）`);
+    await Promise.all([refresh(), statsLoading.refresh()]);
+  } finally {
+    purgeLogsSaving.value = false;
+  }
+}
+
+/** 清空访客归属地：需输入确认文本，前端校验 + 后端二次校对 */
+const purgeLocationsDialog = ref(false);
+const purgeLocationsConfirm = ref('');
+const purgeLocationsSaving = ref(false);
+
+async function purgeLocations(): Promise<void> {
+  if (purgeLocationsConfirm.value.trim() !== CLEAR_LOCATIONS_CONFIRM) {
+    ElMessage.warning(`请输入「${CLEAR_LOCATIONS_CONFIRM}」以确认`);
+    return;
+  }
+  if (purgeLocationsSaving.value) return;
+  purgeLocationsSaving.value = true;
+  try {
+    const result = await purgeLocationsApi(purgeLocationsConfirm.value.trim());
+    purgeLocationsDialog.value = false;
+    purgeLocationsConfirm.value = '';
+    ElMessage.success(`已清空 ${result.removed} 条访客归属地记录`);
+    await statsLoading.refresh();
+  } finally {
+    purgeLocationsSaving.value = false;
+  }
 }
 
 /** 日志设置：每张日志表最多保留条数（默认 10000，超出的按条数封顶清理） */
@@ -1202,13 +1259,21 @@ const errorOption = computed(() =>
           <ElTag v-if="mapLevel === 'city'" size="small" type="primary" effect="plain">地级市视图</ElTag>
         </div>
 
-        <span class="text-[11.5px] text-(--el-text-color-placeholder)">
-          {{
-            mapLevel === 'city'
-              ? '红点越大排名越前（TOP5） · Ctrl+滚轮缩放 / 拖拽平移'
-              : '按省份着色 · 红点越大排名越前（TOP5） · 点击省份下钻'
-          }}
-        </span>
+        <div class="flex items-center gap-3">
+          <ElButton v-if="mapLevel !== 'city'" type="danger" plain size="small" @click="purgeLocationsDialog = true">
+            <ElIcon><UIcon name="i-lucide-map-pinned-off" class="h-3.5 w-3.5" /></ElIcon>
+
+            <span>清空归属地</span>
+          </ElButton>
+
+          <span class="text-[11.5px] text-(--el-text-color-placeholder)">
+            {{
+              mapLevel === 'city'
+                ? '红点越大排名越前（TOP5） · Ctrl+滚轮缩放 / 拖拽平移'
+                : '按省份着色 · 红点越大排名越前（TOP5） · 点击省份下钻'
+            }}
+          </span>
+        </div>
       </div>
 
       <div class="relative w-full overflow-hidden rounded-lg h-80 sm:h-96 lg:h-112 xl:h-128">
@@ -1416,6 +1481,12 @@ const errorOption = computed(() =>
 
             <span>清理</span>
           </ElButton>
+
+          <ElButton type="danger" plain @click="purgeLogsDialog = true">
+            <ElIcon><UIcon name="i-lucide-eraser" class="h-3.5 w-3.5" /></ElIcon>
+
+            <span>清空日志</span>
+          </ElButton>
         </div>
       </div>
 
@@ -1597,6 +1668,69 @@ const errorOption = computed(() =>
         <ElButton @click="clearDialog = false">取消</ElButton>
 
         <ElButton type="danger" @click="clearLogs">确认清理</ElButton>
+      </template>
+    </AdminDialog>
+
+    <!-- 清空全部日志（需输入确认文本） -->
+    <AdminDialog v-model="purgeLogsDialog" title="清空全部日志" width="440px">
+      <p class="text-[13px] leading-relaxed text-(--el-text-color-regular)">
+        将删除 HTTP 请求 / 登录 / 操作三张日志表的<b>全部记录</b>，操作不可撤销。
+        <b>访客归属地分布不受影响</b>，会继续保留。
+      </p>
+
+      <p class="mt-3 text-[13px] text-(--el-text-color-secondary)">
+        请输入
+        <code class="rounded bg-(--el-fill-color-light) px-1.5 py-0.5 font-mono">{{ CLEAR_LOGS_CONFIRM }}</code>
+        以确认：
+      </p>
+
+      <ElInput v-model="purgeLogsConfirm" class="mt-2" size="small" :placeholder="CLEAR_LOGS_CONFIRM" clearable />
+
+      <template #footer>
+        <ElButton @click="purgeLogsDialog = false">取消</ElButton>
+
+        <ElButton
+          type="danger"
+          :disabled="purgeLogsConfirm.trim() !== CLEAR_LOGS_CONFIRM"
+          :loading="purgeLogsSaving"
+          @click="purgeLogs"
+        >
+          确认清空
+        </ElButton>
+      </template>
+    </AdminDialog>
+
+    <!-- 清空访客归属地（需输入确认文本） -->
+    <AdminDialog v-model="purgeLocationsDialog" title="清空访客归属地分布" width="440px">
+      <p class="text-[13px] leading-relaxed text-(--el-text-color-regular)">
+        将删除全部访客归属地记录，地图数据清空，操作不可撤销。<b>日志不受影响</b>。清空后新访客访问会重新记录。
+      </p>
+
+      <p class="mt-3 text-[13px] text-(--el-text-color-secondary)">
+        请输入
+        <code class="rounded bg-(--el-fill-color-light) px-1.5 py-0.5 font-mono">{{ CLEAR_LOCATIONS_CONFIRM }}</code>
+        以确认：
+      </p>
+
+      <ElInput
+        v-model="purgeLocationsConfirm"
+        class="mt-2"
+        size="small"
+        :placeholder="CLEAR_LOCATIONS_CONFIRM"
+        clearable
+      />
+
+      <template #footer>
+        <ElButton @click="purgeLocationsDialog = false">取消</ElButton>
+
+        <ElButton
+          type="danger"
+          :disabled="purgeLocationsConfirm.trim() !== CLEAR_LOCATIONS_CONFIRM"
+          :loading="purgeLocationsSaving"
+          @click="purgeLocations"
+        >
+          确认清空
+        </ElButton>
       </template>
     </AdminDialog>
   </div>

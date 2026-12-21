@@ -170,6 +170,17 @@ CREATE TABLE IF NOT EXISTS operation_logs (
 CREATE INDEX IF NOT EXISTS idx_operation_logs_time ON operation_logs (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_operation_logs_action ON operation_logs (action);
 
+/* 访客归属地：按 IP 去重独立记录，与请求日志解耦——清空日志后访客地域数据仍保留 */
+CREATE TABLE IF NOT EXISTS visitor_locations (
+  ip TEXT PRIMARY KEY,
+  location TEXT NOT NULL DEFAULT '',
+  isp TEXT NOT NULL DEFAULT '',
+  visits INTEGER NOT NULL DEFAULT 1,
+  first_seen TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  last_seen TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_visitor_locations_location ON visitor_locations (location);
+
 /* 查询热点补索引：相册照片列表、标签反查文章、友链前台过滤、置顶排序 */
 CREATE INDEX IF NOT EXISTS idx_photos_album ON photos (album_id, sort);
 CREATE INDEX IF NOT EXISTS idx_article_tags_tag ON article_tags (tag_id);

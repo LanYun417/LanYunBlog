@@ -42,13 +42,12 @@ export default defineEventHandler(async (event) => {
     )
     .all() as Array<{ path: string; count: number }>;
 
-  // 访客归属地分布：按 IP 去重（一位访客多次请求只计 1）
-  // 排除内网与未知，否则本机访问会挤掉真实地域数据
+  // 访客归属地分布：从独立表聚合（表已按 IP 去重，写入时已排除内网/未知）。
+  // 与请求日志解耦——清空日志后仍保留访客地域数据。
   const locations = db
     .prepare(
-      `SELECT location, COUNT(DISTINCT ip) AS count FROM request_logs
-       WHERE location <> '' AND location <> '内网地址' AND location <> '未知'
-       GROUP BY location ORDER BY count DESC LIMIT 200`,
+      `SELECT location, COUNT(*) AS count FROM visitor_locations
+       WHERE location <> '' GROUP BY location ORDER BY count DESC LIMIT 200`,
     )
     .all() as Array<{ location: string; count: number }>;
 
