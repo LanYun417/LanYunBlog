@@ -148,12 +148,17 @@ node scripts/seed-demo.mjs
 
 ## 环境变量
 
-| 变量                   | 说明                          | 默认                      |
-| ---------------------- | ----------------------------- | ------------------------- |
-| `NUXT_ADMIN_PASSWORD`  | 后台访问密码，留空则免密访问  | 空（免密，仅限本地/内网） |
-| `NUXT_SESSION_SECRET`  | Cookie 签名密钥               | 内置开发值，务必覆盖      |
-| `NUXT_DATA_DIR`        | 数据库与上传目录              | `./data`                  |
-| `NUXT_PUBLIC_SITE_URL` | 对外访问地址（SEO / sitemap） | `http://localhost:3000`   |
+| 变量                   | 说明                                                                                             | 默认                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------ | ------------------------- |
+| `NUXT_ADMIN_PASSWORD`  | 后台访问密码，留空则免密访问                                                                     | 空（免密，仅限本地/内网） |
+| `NUXT_SESSION_SECRET`  | Cookie 签名密钥                                                                                  | 内置开发值，务必覆盖      |
+| `NUXT_DATA_DIR`        | 数据库与上传目录                                                                                 | `./data`                  |
+| `NUXT_PUBLIC_SITE_URL` | 对外访问地址（SEO / sitemap）                                                                    | `http://localhost:3000`   |
+| `NUXT_TRUST_PROXY`     | 部署在 nginx 等可信反向代理后时设 `true`，才会从 `X-Forwarded-For` / `X-Real-IP` 取真实客户端 IP | `false`                   |
+
+> `NUXT_TRUST_PROXY` 默认关闭是出于安全考虑（代理头可被客户端伪造）。不开启时日志里的 IP 会是代理地址
+> （如同机 nginx 时全是 `127.0.0.1` / `::1`），登录失败限流也会按代理地址计数。开启后请按下方「反向代理」一节
+> 配置 nginx，务必用 `$remote_addr` **覆盖** `X-Forwarded-For`，而不是 `$proxy_add_x_forwarded_for` 追加。
 
 ## 常用脚本
 
@@ -230,12 +235,37 @@ pnpm build
 NUXT_ADMIN_PASSWORD='strong-password' \
 NUXT_SESSION_SECRET='random-long-string' \
 NUXT_PUBLIC_SITE_URL='https://your-domain.com' \
+NUXT_TRUST_PROXY=true \
 PORT=3000 node .output/server/index.mjs
 ```
 
-- `data/` 需挂载为持久卷；
+- `data/` 需挂载为持久卷（数据库、上传文件、geo 归属地库都在这里）；
 - 反向代理需放行 `/uploads/**` 与 `/api/**`；
-- 建议在反向代理层开启 HTTPS 与 gzip / brotli。
+- 建议在反向代理层开启 HTTPS 与 gzip / brotli；
+- 直接 `node` 启动不会自动读 `.env` 文件：可用 `node --env-file=.env .output/server/index.mjs`，
+  或通过 PM2 / systemd / 面板的环境变量传入。
+
+### 反向代理（nginx）
+
+部署在 nginx 等反向代理之后时，需同时做两件事，否则日志 / 限流里的客户端 IP 会全是代理地址（如 `127.0.0.1`）：
+
+1. **进程环境变量设 `NUXT_TRUST_PROXY=true`**（否则应用不信任任何代理头，只记 socket 来源地址）；
+2. **nginx 用 `$remote_addr` 覆盖 `X-Forwarded-For`**，不要用 `$proxy_add_x_forwarded_for` 追加——
+   应用取 `X-Forwarded-For` 第一段，追加写法会把客户端自带的伪造值留在最左边：
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    # 覆盖而非追加：防止客户端伪造 X-Forwarded-For 污染日志 / 绕过限流
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+> 只有在本机 / 内网可信代理后面才开启 `NUXT_TRUST_PROXY`；直接暴露 Node 端口时保持 `false`，
+> 否则任何人都能通过伪造 `X-Forwarded-For` 冒充任意 IP。
 
 ## 设计取舍
 
