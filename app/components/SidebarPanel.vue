@@ -11,11 +11,6 @@ const props = defineProps<{
 
 const router = useRouter();
 
-/** 跳转型社交链接（过滤 mailto，邮箱走下面的点击复制） */
-const socials = computed(
-  () => props.author?.socials?.filter((item) => item.url && !item.url.startsWith('mailto:')) ?? [],
-);
-
 /** 联系方式复制：公共 composable（Clipboard API + execCommand 降级） */
 const { copyContact } = useCopyContact();
 
@@ -64,18 +59,7 @@ const runtime = computed(() => formatRuntime(props.stats?.runningDays ?? 0));
           <h3 class="mt-3 text-[17px] font-semibold text-highlighted">{{ author.nickname }}</h3>
           <p class="mt-1 text-[12.5px] leading-relaxed text-muted">{{ author.bio }}</p>
 
-          <div v-if="socials.length || contacts.length" class="mt-3 flex flex-wrap justify-center gap-2">
-            <a
-              v-for="social in socials"
-              :key="social.name"
-              :href="social.url"
-              :title="social.name"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="flex h-8 w-8 items-center justify-center rounded-full bg-white/70 text-muted shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary hover:text-white dark:bg-white/10 dark:text-muted-foreground dark:hover:bg-primary"
-            >
-              <UIcon :name="social.icon" class="h-4 w-4" />
-            </a>
+          <div v-if="contacts.length" class="mt-3 flex flex-wrap justify-center gap-2">
             <button
               v-for="item in contacts"
               :key="item.key"

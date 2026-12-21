@@ -177,7 +177,7 @@ export function websiteJsonLd(abs: (path?: string) => string, site: SiteSettings
       url: abs('/about'),
       image: author?.avatar ? abs(author.avatar) : undefined,
       description: author?.bio,
-      sameAs: author?.socials?.filter((item) => item.url).map((item) => item.url) || undefined,
+      sameAs: authorSameAs(author),
     },
   ];
 }
@@ -237,7 +237,12 @@ export function galleryJsonLd(
   };
 }
 
-/** 关于页结构化数据 */
+/** 社交方式外链（GitHub / 微博 / X），全部为空时不输出 sameAs */
+function authorSameAs(author?: AuthorSettings): string[] | undefined {
+  const list = [author?.github, author?.twitter, author?.weibo].filter((item): item is string => !!item);
+  return list.length ? list : undefined;
+}
+
 export function profilePageJsonLd(abs: (path?: string) => string, author?: AuthorSettings, siteName?: string) {
   return {
     '@type': 'ProfilePage',
@@ -247,7 +252,7 @@ export function profilePageJsonLd(abs: (path?: string) => string, author?: Autho
       image: author?.avatar ? abs(author.avatar) : undefined,
       description: author?.bio,
       email: author?.email || undefined,
-      sameAs: author?.socials?.filter((item) => item.url).map((item) => item.url) || undefined,
+      sameAs: authorSameAs(author),
     },
     inLanguage: 'zh-CN',
   };

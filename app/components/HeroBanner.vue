@@ -7,10 +7,6 @@ const props = defineProps<{
   banner?: string;
 }>();
 
-const socials = computed(
-  () => props.author?.socials?.filter((item) => item.url && !item.url.startsWith('mailto:')) ?? [],
-);
-
 /** 联系方式复制：公共 composable（Clipboard API + execCommand 降级） */
 const { copyContact } = useCopyContact();
 
@@ -142,22 +138,7 @@ function scrollToContent(): void {
         </template>
       </div>
 
-      <div
-        v-if="socials.length || contacts.length"
-        class="hero-fade hero-fade-4 mt-8 flex items-center justify-center space-x-4"
-      >
-        <UTooltip v-for="item in socials" :key="item.url" :text="item.name">
-          <!-- 原生 a + flex 居中：UButton 的 gap-2/p-2 + 两个空 slot 会把图标推离圆心 -->
-          <a
-            :href="item.url"
-            target="_blank"
-            rel="noopener"
-            class="hero-social flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-all duration-300 hover:scale-110 hover:bg-white/30"
-            :aria-label="item.name"
-          >
-            <UIcon :name="item.icon || 'i-lucide-link'" class="size-5 shrink-0" />
-          </a>
-        </UTooltip>
+      <div v-if="contacts.length" class="hero-fade hero-fade-4 mt-8 flex items-center justify-center space-x-4">
         <UTooltip v-for="item in contacts" :key="item.key" :text="`点击复制${item.label}`">
           <button
             type="button"

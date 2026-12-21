@@ -4,8 +4,6 @@ const site = computed(() => data.value?.site);
 const author = computed(() => data.value?.author);
 const stats = computed(() => data.value?.stats);
 
-const socials = computed(() => author.value?.socials?.filter((item) => item.url) ?? []);
-
 interface Contact {
   label: string;
   value: string;
@@ -14,7 +12,7 @@ interface Contact {
   copy?: boolean;
 }
 
-/** 联系方式：邮箱与微信点击复制，社交账号跳转外链 */
+/** 联系方式：邮箱与微信点击复制，GitHub / 微博 / X 跳转外链 */
 const contacts = computed<Contact[]>(() =>
   [
     { label: '邮箱', value: author.value?.email ?? '', icon: 'i-lucide-mail', copy: true },
@@ -129,23 +127,6 @@ usePageSeo({
             <p class="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed text-muted lg:mx-0">
               {{ author?.bio || '这个人很懒，什么都没写' }}
             </p>
-
-            <div v-if="socials.length" class="mt-6 flex flex-wrap justify-center gap-2 lg:justify-start">
-              <UButton
-                v-for="item in socials"
-                :key="item.url"
-                :to="item.url"
-                target="_blank"
-                rel="noopener"
-                :icon="item.icon || 'i-lucide-link'"
-                color="neutral"
-                variant="soft"
-                size="sm"
-                :aria-label="item.name"
-              >
-                {{ item.name }}
-              </UButton>
-            </div>
           </div>
         </div>
 
@@ -214,7 +195,7 @@ usePageSeo({
             <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <UIcon name="i-lucide-send" class="h-4 w-4" />
             </span>
-            联系方式
+            社交方式
           </h2>
 
           <ul class="mt-4 space-y-2.5">

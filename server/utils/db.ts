@@ -551,10 +551,6 @@ db.exec('PRAGMA journal_mode = WAL;');</code></pre>
     github: 'https://github.com',
     twitter: '',
     weibo: '',
-    socials: [
-      { name: 'GitHub', icon: 'i-lucide-github', url: 'https://github.com' },
-      { name: 'Mail', icon: 'i-lucide-mail', url: 'mailto:hi@example.com' },
-    ],
   };
 
   const insertSetting = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)');

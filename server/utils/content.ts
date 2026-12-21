@@ -47,7 +47,6 @@ const DEFAULT_AUTHOR: AuthorSettings = {
   github: '',
   twitter: '',
   weibo: '',
-  socials: [],
 };
 
 interface ArticleRow {
@@ -117,7 +116,11 @@ export function getSiteSettings(): SiteSettings {
 }
 
 export function getAuthor(): AuthorSettings {
-  return { ...DEFAULT_AUTHOR, ...readSetting<Partial<AuthorSettings>>('author', {}) };
+  const { socials: _legacySocials, ...stored } = readSetting<Partial<AuthorSettings> & { socials?: unknown }>(
+    'author',
+    {},
+  );
+  return { ...DEFAULT_AUTHOR, ...stored };
 }
 
 export function getSiteStats(): SiteStats {

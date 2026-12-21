@@ -129,12 +129,6 @@ export interface SiteSettings {
   typewriterSpeed: number;
 }
 
-export interface AuthorSocial {
-  name: string;
-  icon: string;
-  url: string;
-}
-
 export interface AuthorSettings {
   nickname: string;
   avatar: string;
@@ -144,7 +138,6 @@ export interface AuthorSettings {
   github: string;
   twitter: string;
   weibo: string;
-  socials: AuthorSocial[];
 }
 
 export interface SiteStats {

@@ -16,7 +16,6 @@ const form = reactive<AuthorSettings>({
   github: '',
   twitter: '',
   weibo: '',
-  socials: [],
 });
 
 watch(
@@ -48,14 +47,6 @@ async function uploadAvatar(event: Event): Promise<void> {
     uploading.value = false;
     if (avatarInput.value) avatarInput.value.value = '';
   }
-}
-
-function addSocial(): void {
-  form.socials.push({ name: '', icon: 'i-lucide-link', url: '' });
-}
-
-function removeSocial(index: number): void {
-  form.socials.splice(index, 1);
 }
 
 async function save(): Promise<void> {
@@ -125,7 +116,7 @@ async function save(): Promise<void> {
         </div>
 
         <div class="admin-card px-5 py-5">
-          <p class="mb-4 text-[13.5px] font-medium text-(--el-text-color-primary)">联系方式</p>
+          <p class="mb-4 text-[13.5px] font-medium text-(--el-text-color-primary)">社交方式</p>
           <ElForm label-width="80px">
             <ElFormItem label="邮箱">
               <ElInput v-model="form.email" placeholder="hi@example.com" maxlength="120" />
@@ -143,30 +134,6 @@ async function save(): Promise<void> {
               <ElInput v-model="form.twitter" placeholder="https://x.com/用户名" maxlength="300" />
             </ElFormItem>
           </ElForm>
-        </div>
-
-        <div class="admin-card px-5 py-5">
-          <div class="mb-4 flex items-center justify-between">
-            <p class="text-[13.5px] font-medium text-(--el-text-color-primary)">社交图标</p>
-            <ElButton text class="text-blue-600!" @click="addSocial">
-              <ElIcon><UIcon name="i-lucide-plus" class="h-3.5 w-3.5" /></ElIcon>
-              <span>添加</span>
-            </ElButton>
-          </div>
-
-          <div v-if="form.socials.length" class="space-y-2">
-            <div v-for="(item, index) in form.socials" :key="index" class="flex flex-wrap items-center gap-2">
-              <ElInput v-model="item.name" placeholder="名称" class="w-24!" maxlength="40" />
-              <ElInput v-model="item.icon" placeholder="图标，如 i-lucide-github" class="w-36!" />
-              <ElInput v-model="item.url" placeholder="链接地址" class="min-w-45 flex-1" maxlength="300" />
-              <ElButton text class="text-red-500!" @click="removeSocial(index)">
-                <ElIcon><UIcon name="i-lucide-trash-2" class="h-3.5 w-3.5" /></ElIcon>
-              </ElButton>
-            </div>
-          </div>
-          <p v-else class="text-[12.5px] text-(--el-text-color-placeholder)">
-            还没有社交图标，前台 hero 会隐藏图标区。
-          </p>
         </div>
       </div>
     </div>

@@ -21,7 +21,7 @@ const SITE_TEXT_FIELDS: Array<Exclude<keyof SiteSettings, 'articleTypewriter' | 
   'globalCss',
 ];
 
-const AUTHOR_TEXT_FIELDS: Array<Exclude<keyof AuthorSettings, 'socials'>> = [
+const AUTHOR_TEXT_FIELDS: Array<keyof AuthorSettings> = [
   'nickname',
   'avatar',
   'bio',
@@ -51,12 +51,6 @@ function pickAuthor(input: Partial<AuthorSettings>, base: AuthorSettings): Autho
   for (const field of AUTHOR_TEXT_FIELDS) {
     const value = input[field];
     if (typeof value === 'string') next[field] = value;
-  }
-  if (Array.isArray(input.socials)) {
-    next.socials = input.socials
-      .filter((item) => item && typeof item.url === 'string' && typeof item.name === 'string')
-      .slice(0, 12)
-      .map((item) => ({ name: item.name, icon: item.icon ?? '', url: item.url }));
   }
   return next;
 }
@@ -100,10 +94,6 @@ export default defineEventHandler(async (event) => {
       ['weibo', 300, '微博地址'],
     ];
     for (const [field, max, label] of authorLimits) assertLength(String(author[field] ?? ''), max, label);
-    for (const item of author.socials) {
-      assertLength(item.name, 40, '社交名称');
-      assertLength(item.url, 300, '社交链接');
-    }
     writeSetting('author', author);
   }
 
