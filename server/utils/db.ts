@@ -81,6 +81,8 @@ CREATE TABLE IF NOT EXISTS links (
   url TEXT NOT NULL,
   avatar TEXT NOT NULL DEFAULT '',
   description TEXT NOT NULL DEFAULT '',
+  -- 申请联系邮箱：仅后台可见，前台接口不返回，避免公开泄露
+  email TEXT NOT NULL DEFAULT '',
   sort INTEGER NOT NULL DEFAULT 0,
   visible INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
@@ -245,10 +247,36 @@ export function useDb(): DatabaseSync {
   holder.db = db;
   seedIfEmpty(db);
   normalizeSingleAlbum(db);
+  migrateLinksEmail(db);
   migrateFilesColumns(db);
   // 兼容「列已加但哈希是猜的」中间态：补算真实 sha1（无脏数据时为空转）
   backfillFileHashes(db);
   return db;
+}
+
+/**
+ * links 表增量迁移（幂等）：补齐 email 列（早期表结构无此列）。
+ * 老申请曾把邮箱拼在 description 尾部，这里顺带把「联系邮箱：xxx」抽出来，
+ * 并从 description 移除，避免审核通过后邮箱在前台随描述公开。
+ */
+function migrateLinksEmail(db: DatabaseSync): void {
+  const columns = (db.prepare('PRAGMA table_info(links)').all() as Array<{ name: string }>).map((c) => c.name);
+  if (!columns.includes('email')) {
+    db.exec("ALTER TABLE links ADD COLUMN email TEXT NOT NULL DEFAULT ''");
+  }
+  // 把历史 description 里的「联系邮箱：xxx」抽到 email 列
+  const rows = db.prepare("SELECT id, description FROM links WHERE description LIKE '%联系邮箱：%'").all() as Array<{
+    id: number;
+    description: string;
+  }>;
+  const update = db.prepare('UPDATE links SET email = ?, description = ? WHERE id = ?');
+  for (const row of rows) {
+    const match = row.description.match(/^(.*?)\s*·\s*联系邮箱：(\S+)$/);
+    const email = match?.[2];
+    const description = match?.[1];
+    if (!email || description === undefined) continue;
+    update.run(email, description, row.id);
+  }
 }
 
 /**

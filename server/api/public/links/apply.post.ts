@@ -51,19 +51,21 @@ export default defineEventHandler(async (event) => {
   }
   assertLength(avatar, 300, '图标链接');
   assertLength(description, 100, '站点描述');
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  // 邮箱必填且必须可联系：站长审核通过后据此主动发邮件，7 天未回复视为放弃
+  if (!email) throw apiError('联系邮箱不能为空', 400);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw apiError('邮箱格式不正确', 400);
   }
+  assertLength(email, 120, '联系邮箱');
 
   const db = useDb();
   const exists = db.prepare('SELECT id FROM links WHERE url = ?').get(url);
   if (exists) throw apiError('该网址已在友链列表中', 409);
 
-  // 邮箱写进 description 尾部，便于管理员审核时联系（后台可见、前台不展示）
-  const note = email ? `${description}${description ? ' · ' : ''}联系邮箱：${email}` : description;
+  // 邮箱独立存入 email 列（仅后台可见），不再拼进 description（避免前台泄露）
   db.prepare(
-    'INSERT INTO links (name, url, avatar, description, sort, visible) VALUES (?, ?, ?, ?, 0, 0)',
-  ).run(name, url, avatar, note);
+    'INSERT INTO links (name, url, avatar, description, email, sort, visible) VALUES (?, ?, ?, ?, ?, 0, 0)',
+  ).run(name, url, avatar, description, email);
 
   return ok({ ok: true, message: '申请已提交，等待站长审核' });
 });

@@ -438,7 +438,7 @@ export function listPublishedArticleIndex(): PublishedArticleIndex[] {
 export function listLinks(options: { includeHidden?: boolean } = {}): Link[] {
   const rows = useDb()
     .prepare(
-      `SELECT id, name, url, avatar, description, sort, visible, created_at
+      `SELECT id, name, url, avatar, description, email, sort, visible, created_at
        FROM links ${options.includeHidden ? '' : 'WHERE visible = 1'}
        ORDER BY sort ASC, id ASC`,
     )
@@ -448,6 +448,7 @@ export function listLinks(options: { includeHidden?: boolean } = {}): Link[] {
     url: string;
     avatar: string;
     description: string;
+    email: string;
     sort: number;
     visible: number;
     created_at: string;
@@ -459,6 +460,7 @@ export function listLinks(options: { includeHidden?: boolean } = {}): Link[] {
     url: row.url,
     avatar: row.avatar,
     description: row.description,
+    email: row.email ?? '',
     sort: row.sort,
     visible: row.visible === 1,
     createdAt: row.created_at,

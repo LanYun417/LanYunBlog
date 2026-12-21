@@ -13,11 +13,11 @@ const editingId = ref<number | null>(null);
 const avatarInput = ref<HTMLInputElement>();
 const uploading = ref(false);
 
-const form = reactive({ name: '', url: '', avatar: '', description: '', sort: 0, visible: true });
+const form = reactive({ name: '', url: '', avatar: '', description: '', email: '', sort: 0, visible: true });
 
 function openCreate(): void {
   editingId.value = null;
-  Object.assign(form, { name: '', url: '', avatar: '', description: '', sort: 0, visible: true });
+  Object.assign(form, { name: '', url: '', avatar: '', description: '', email: '', sort: 0, visible: true });
   dialogVisible.value = true;
 }
 
@@ -70,6 +70,18 @@ async function submit(): Promise<void> {
   }
 }
 
+/** 申请时间展示：便于人工判断「7 天内未回复视为放弃」——显示日期与距今天数 */
+function formatAppliedAt(createdAt: string): string {
+  if (!createdAt) return '-';
+  const ms = new Date(createdAt.replace(' ', 'T')).getTime();
+  if (Number.isNaN(ms)) return createdAt;
+  const date = new Date(ms);
+  const md = `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const days = Math.floor((Date.now() - ms) / 86_400_000);
+  const ago = days <= 0 ? '今天' : days === 1 ? '昨天' : `${days} 天前`;
+  return `${md} · ${ago}`;
+}
+
 async function toggleVisible(link: Link): Promise<void> {
   try {
     await updateLinkApi(link.id, { ...link, visible: !link.visible });
@@ -103,7 +115,7 @@ async function remove(link: Link): Promise<void> {
         <div class="flex min-w-0 items-center gap-2">
           <span class="text-[15px] font-semibold text-(--el-text-color-primary)">友链管理</span>
           <span class="hidden text-[12px] text-(--el-text-color-placeholder) sm:inline"
-            >关闭「显示」后仍保留记录，前台不再展示</span
+            >审核通过（打开「显示」）后请主动发邮件联系，7 天内未回复视为放弃</span
           >
         </div>
         <ElButton type="primary" @click="openCreate">
@@ -142,7 +154,24 @@ async function remove(link: Link): Promise<void> {
               </div>
             </template>
           </ElTableColumn>
-          <ElTableColumn prop="description" label="描述" min-width="220" show-overflow-tooltip />
+          <ElTableColumn prop="description" label="描述" min-width="180" show-overflow-tooltip />
+          <ElTableColumn label="联系邮箱" min-width="180">
+            <template #default="{ row }">
+              <a
+                v-if="row.email"
+                :href="`mailto:${row.email}`"
+                class="block truncate text-[12px] text-slate-500 hover:text-blue-600"
+                :title="row.email"
+                >{{ row.email }}</a
+              >
+              <span v-else class="text-[12px] text-slate-400">-</span>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="申请时间" width="150">
+            <template #default="{ row }">
+              <span class="text-[12px] text-slate-500">{{ formatAppliedAt(row.createdAt) }}</span>
+            </template>
+          </ElTableColumn>
           <ElTableColumn prop="sort" label="排序" width="80" />
           <ElTableColumn label="显示" width="90">
             <template #default="{ row }">
@@ -194,6 +223,9 @@ async function remove(link: Link): Promise<void> {
         </ElFormItem>
         <ElFormItem label="描述">
           <ElInput v-model="form.description" type="textarea" :rows="2" maxlength="120" show-word-limit />
+        </ElFormItem>
+        <ElFormItem label="联系邮箱">
+          <ElInput v-model="form.email" placeholder="审核通过后用于发邮件联系" maxlength="120" />
         </ElFormItem>
         <ElFormItem label="排序">
           <ElInputNumber v-model="form.sort" :min="0" :max="999" controls-position="right" class="w-32!" />

@@ -45,6 +45,14 @@ watch(open, (value) => {
 
 async function submit(): Promise<void> {
   if (submitting.value) return;
+  if (!form.name.trim() || !form.url.trim() || !form.email.trim()) {
+    toast.add({ title: '请填写完整', description: '站点名称、网址与联系邮箱均为必填', color: 'error' });
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+    toast.add({ title: '邮箱格式不正确', description: '请填写可正常联系的有效邮箱', color: 'error' });
+    return;
+  }
   submitting.value = true;
   try {
     await applyLinkApi({
@@ -136,8 +144,11 @@ async function submit(): Promise<void> {
             />
           </label>
           <label class="block">
-            <span class="mb-1 block text-[13px] text-muted">联系邮箱（选填，仅站长可见）</span>
+            <span class="mb-1 block text-[13px] text-muted">联系邮箱 <span class="text-error">*</span></span>
             <UInput v-model="form.email" placeholder="you@example.com" class="w-full" type="email" />
+            <span class="mt-1 block text-[11px] text-dimmed">
+              邮箱必须真实可联系，仅站长可见；审核通过后站长会主动发邮件联系你
+            </span>
           </label>
           <label class="block">
             <span class="mb-1 block text-[13px] text-muted">验证码 <span class="text-error">*</span></span>
@@ -165,6 +176,16 @@ async function submit(): Promise<void> {
           </label>
         </div>
 
+        <div class="mt-4 rounded-md bg-primary/5 px-3 py-2 text-[11.5px] leading-relaxed text-muted">
+          <p class="flex items-start gap-1.5">
+            <UIcon name="i-lucide-info" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+            <span>
+              审核通过后，站长会通过上述邮箱主动与你联系。请留意查收（含垃圾邮件）；<b>7 天内未回复邮件视为放弃申请</b
+              >。
+            </span>
+          </p>
+        </div>
+
         <div class="mt-5 flex justify-end gap-2">
           <UButton variant="ghost" color="neutral" label="取消" @click="open = false" />
           <UButton
@@ -172,7 +193,9 @@ async function submit(): Promise<void> {
             label="提交申请"
             icon="i-lucide-send"
             :loading="submitting"
-            :disabled="submitting || !form.name.trim() || !form.url.trim() || !form.captchaCode.trim()"
+            :disabled="
+              submitting || !form.name.trim() || !form.url.trim() || !form.email.trim() || !form.captchaCode.trim()
+            "
           />
         </div>
       </form>

@@ -62,6 +62,8 @@ export interface Link {
   url: string;
   avatar: string;
   description: string;
+  /** 申请联系邮箱（仅后台可见） */
+  email: string;
   sort: number;
   visible: boolean;
   createdAt: string;
