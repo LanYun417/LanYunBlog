@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { errorMessage } from '~/utils/error';
 import {
+  classifyArticleApi,
   createArticleApi,
   createTagApi,
   generateCoverApi,
@@ -23,7 +24,7 @@ const coverInput = ref<HTMLInputElement>();
 const uploadingCover = ref(false);
 const generatingCover = ref(false);
 
-const { data: categoryData } = await useAdminCategoriesApi();
+const { data: categoryData, refresh: refreshCategories } = await useAdminCategoriesApi();
 const { data: tags, refresh: refreshTags } = await useAdminTagsApi();
 
 const form = reactive({
@@ -177,6 +178,42 @@ function aiGenerateSummary(): void {
       form.summary = result;
     },
   );
+}
+
+/** AI：自动分类与标签（优先匹配现有分类/标签，没有合适的自动创建） */
+const classifying = ref(false);
+
+async function aiClassify(): Promise<void> {
+  if (!form.title.trim()) {
+    ElMessage.warning('请先填写文章标题');
+    return;
+  }
+  if (classifying.value) return;
+  classifying.value = true;
+  try {
+    const result = await classifyArticleApi({ title: form.title, content: form.content });
+    const parts: string[] = [];
+    if (result.category) {
+      form.categoryId = result.category.id;
+      parts.push(`分类「${result.category.name}」${result.category.created ? '（新建）' : ''}`);
+    }
+    if (result.tags.length) {
+      const ids = new Set<number>(form.tags);
+      for (const tag of result.tags) ids.add(tag.id);
+      form.tags = [...ids];
+      const created = result.tags.filter((tag) => tag.created).map((tag) => tag.name);
+      parts.push(
+        `标签 ${result.tags.map((tag) => tag.name).join('、')}${created.length ? `（新建：${created.join('、')}）` : ''}`,
+      );
+    }
+    // 新建的分类/标签要刷新下拉选项才能显示
+    await Promise.all([refreshCategories(), refreshTags()]);
+    ElMessage.success(parts.length ? `AI 已自动分类：${parts.join('；')}` : 'AI 未给出分类建议');
+  } catch (error: unknown) {
+    ElMessage.error(errorMessage(error) || 'AI 自动分类失败');
+  } finally {
+    classifying.value = false;
+  }
 }
 
 function pickCover(): void {
@@ -339,7 +376,12 @@ async function save(status?: 'draft' | 'published'): Promise<void> {
         </div>
 
         <div class="admin-card px-4 py-4">
-          <h2 class="mb-3 text-[13.5px] font-medium text-(--el-text-color-primary)">分类与标签</h2>
+          <div class="mb-3 flex items-center justify-between">
+            <h2 class="text-[13.5px] font-medium text-(--el-text-color-primary)">分类与标签</h2>
+            <ElButton text class="text-blue-600!" :loading="classifying" :disabled="classifying" @click="aiClassify"
+              >AI 自动分类</ElButton
+            >
+          </div>
           <div class="space-y-3">
             <!-- 分类：树形下拉，保留多级层级；check-strictly 允许直接选父级 -->
             <ElTreeSelect

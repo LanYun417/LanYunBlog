@@ -101,3 +101,13 @@ export async function generateAiTextApi(input: AiGenerateInput): Promise<string>
 export function generateCoverApi(input: { title: string; content: string }): Promise<{ url: string; prompt: string }> {
   return post<{ url: string; prompt: string }>('/admin/ai/cover', input);
 }
+
+export interface AiClassifyResult {
+  category: { id: number; name: string; created: boolean } | null;
+  tags: Array<{ id: number; name: string; created: boolean }>;
+}
+
+/** AI 自动分类与标签：匹配现有分类/标签，没有合适的自动创建 */
+export function classifyArticleApi(input: { title: string; content?: string }): Promise<AiClassifyResult> {
+  return post<AiClassifyResult>('/admin/ai/classify', input);
+}
