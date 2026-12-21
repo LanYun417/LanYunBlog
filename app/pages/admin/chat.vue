@@ -10,6 +10,7 @@ import {
   type ChatStreamEvent,
 } from '~/api';
 import { errorMessage } from '~/utils/error';
+import { isThinkingOffMode } from '#shared/utils/aiThinking';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: 'AI 对话', group: 'AI' });
 
@@ -35,9 +36,10 @@ const loadingConversations = ref(true);
 const loadingMessages = ref(false);
 const statusText = ref('');
 const sidebarOpen = ref(false);
-/** 深度思考开关：localStorage 记忆，刷新后保持 */
+/** 深度思考开关：localStorage 记忆，刷新后保持；全局为关闭思考类方案时不支持开关（视为模型不支持思考） */
 const THINKING_KEY = 'lyblog-chat-thinking';
 const thinking = ref(false);
+const thinkingSupported = ref(false);
 
 function loadThinking(): void {
   try {
@@ -270,7 +272,11 @@ async function sendMessage(): Promise<void> {
 
   try {
     await streamChatApi(
-      { conversationId: currentId.value ?? undefined, content: text, thinking: thinking.value },
+      {
+        conversationId: currentId.value ?? undefined,
+        content: text,
+        thinking: thinkingSupported.value && thinking.value,
+      },
       { signal: controller.signal, onEvent },
     );
   } catch (error: unknown) {
@@ -316,8 +322,10 @@ onMounted(async () => {
   try {
     const config = await getAiSettingsApi();
     modelLabel.value = config.modelName || config.model || 'AI 助手';
+    // 全局「思考模式」为关闭思考类方案时视为模型不支持思考，聊天页不提供开关
+    thinkingSupported.value = !isThinkingOffMode(config.thinkingMode);
   } catch {
-    /* 模型名称仅作展示，读取失败保持默认 */
+    /* 模型名称仅作展示，读取失败保持默认；思考开关保持隐藏（安全默认） */
   }
 });
 </script>
@@ -484,7 +492,7 @@ onMounted(async () => {
       </div>
 
       <div class="shrink-0 border-t border-(--el-border-color-lighter) bg-(--el-bg-color) px-3 py-3 sm:px-6">
-        <div class="mx-auto mb-2 flex max-w-3xl items-center gap-2">
+        <div v-if="thinkingSupported" class="mx-auto mb-2 flex max-w-3xl items-center gap-2">
           <button
             type="button"
             class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors"

@@ -16,6 +16,7 @@
  */
 import { PassThrough } from 'node:stream';
 import { sendStream } from 'h3';
+import { isThinkingOffMode } from '#shared/utils/aiThinking';
 
 interface ChatSendBody {
   conversationId?: unknown;
@@ -32,12 +33,13 @@ export default defineEventHandler(async (event) => {
   const content = typeof body.content === 'string' ? body.content.trim() : '';
   if (!content) apiError('消息内容不能为空', 400);
   assertLength(content, 20000, '消息');
-  const thinking = body.thinking === true;
 
   const config = getAiSettings();
   if (!config.apiKey) apiError('请先在站点设置中配置 AI API Key', 400);
   if (!config.model) apiError('请先在站点设置中配置 AI 模型 ID', 400);
   if (!config.baseUrl) apiError('请先在站点设置中配置 AI 请求地址', 400);
+  // 全局「思考模式」为关闭思考类时视为模型不支持思考：忽略开关，始终按关闭思考方案请求
+  const thinking = body.thinking === true && !isThinkingOffMode(config.thinkingMode);
 
   let conversationId = Number(body.conversationId);
   if (!Number.isInteger(conversationId) || conversationId <= 0) conversationId = 0;
