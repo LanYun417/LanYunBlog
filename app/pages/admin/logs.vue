@@ -1261,7 +1261,7 @@ const errorOption = computed(() =>
 
         <div class="flex items-center gap-3">
           <ElButton v-if="mapLevel !== 'city'" type="danger" plain size="small" @click="purgeLocationsDialog = true">
-            <ElIcon><UIcon name="i-lucide-map-pinned-off" class="h-3.5 w-3.5" /></ElIcon>
+            <ElIcon><UIcon name="i-lucide-map-pin-off" class="h-3.5 w-3.5" /></ElIcon>
 
             <span>清空归属地</span>
           </ElButton>
