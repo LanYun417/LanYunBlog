@@ -92,6 +92,33 @@ async function normalizeImage(buffer: Buffer, mime: string): Promise<{ buffer: B
   return { buffer, mime };
 }
 
+/** 单个图片地址转 OpenAI 兼容的 image_url 部件；本地 /uploads 图片读盘压缩为 WebP data URL */
+export async function buildImagePartFromUrl(src: string): Promise<AiImagePart | null> {
+  let url = '';
+
+  if (src.startsWith('data:image/')) {
+    url = src.length <= MAX_IMAGE_URL_LENGTH ? src : '';
+  } else if (/^https?:\/\//i.test(src)) {
+    url = src.length <= 2000 ? src : '';
+  } else if (src.startsWith('/')) {
+    const file = localFile(src);
+    if (!file) return null;
+    try {
+      if (statSync(file).size > MAX_SOURCE_BYTES) return null;
+      const original = readFileSync(file);
+      const mime = MIME[extname(file).toLowerCase()] ?? '';
+      if (!mime.startsWith('image/')) return null;
+      const normalized = await normalizeImage(original, mime);
+      url = `data:${normalized.mime};base64,${normalized.buffer.toString('base64')}`;
+    } catch {
+      return null;
+    }
+  }
+
+  if (!url || url.length > MAX_TOTAL_LENGTH) return null;
+  return { type: 'image_url', image_url: { url } };
+}
+
 /** 构造 OpenAI 兼容的 image_url 部件；非多模态或没有图片时返回空数组 */
 export async function buildAiImageParts(html: string, multimodal: boolean): Promise<AiImagePart[]> {
   if (!multimodal || !html) return [];
@@ -100,32 +127,54 @@ export async function buildAiImageParts(html: string, multimodal: boolean): Prom
   let budget = MAX_TOTAL_LENGTH;
 
   for (const src of extractImageUrls(html).slice(0, MAX_IMAGES)) {
-    let url = '';
-
-    if (src.startsWith('data:image/')) {
-      url = src.length <= MAX_IMAGE_URL_LENGTH ? src : '';
-    } else if (/^https?:\/\//i.test(src)) {
-      url = src.length <= 2000 ? src : '';
-    } else if (src.startsWith('/')) {
-      const file = localFile(src);
-      if (!file) continue;
-      try {
-        if (statSync(file).size > MAX_SOURCE_BYTES) continue;
-        const original = readFileSync(file);
-        const mime = MIME[extname(file).toLowerCase()] ?? '';
-        if (!mime.startsWith('image/')) continue;
-        const normalized = await normalizeImage(original, mime);
-        url = `data:${normalized.mime};base64,${normalized.buffer.toString('base64')}`;
-      } catch {
-        continue;
-      }
-    }
-
-    if (!url || url.length > budget) continue;
-    parts.push({ type: 'image_url', image_url: { url } });
-    budget -= url.length;
+    const part = await buildImagePartFromUrl(src);
+    if (!part || part.image_url.url.length > budget) continue;
+    parts.push(part);
+    budget -= part.image_url.url.length;
     if (parts.length >= MAX_IMAGES) break;
   }
 
   return parts;
+}
+
+/** 可当作文本读取的附件扩展名（代码/纯文本类） */
+const TEXT_ATTACHMENT_EXTENSIONS = new Set([
+  'txt',
+  'md',
+  'markdown',
+  'csv',
+  'json',
+  'log',
+  'yaml',
+  'yml',
+  'xml',
+  'html',
+  'htm',
+  'css',
+  'js',
+  'ts',
+  'vue',
+  'py',
+  'java',
+  'go',
+  'rs',
+  'sql',
+  'sh',
+  'ini',
+  'toml',
+]);
+
+/** 读取文本类附件的正文（截断到 maxChars）；非文本、超限或不存在返回空串 */
+export function readAttachmentText(src: string, maxChars = 4000): string {
+  if (!src.startsWith('/uploads/')) return '';
+  const file = localFile(src);
+  if (!file) return '';
+  const extension = extname(file).slice(1).toLowerCase();
+  if (!TEXT_ATTACHMENT_EXTENSIONS.has(extension)) return '';
+  try {
+    if (statSync(file).size > 1024 * 1024) return '';
+    return readFileSync(file, 'utf8').slice(0, maxChars);
+  } catch {
+    return '';
+  }
 }

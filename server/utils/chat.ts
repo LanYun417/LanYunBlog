@@ -15,6 +15,7 @@ import {
   resolveEndpoint,
   type AiSettings,
 } from './ai';
+import { buildImagePartFromUrl, readAttachmentText, type AiImagePart } from './aiImages';
 import { useDb } from './db';
 
 export interface ChatConversation {
@@ -35,6 +36,14 @@ export interface ChatConversationSummary {
   createdAt: string;
 }
 
+/** 对话附件：图片走 image_url 部件，文件转文本摘要注入；url 为站内 /uploads/* 路径 */
+export interface ChatAttachment {
+  url: string;
+  name: string;
+  mime: string;
+  size: number;
+}
+
 export interface ChatMessage {
   id: number;
   conversationId: number;
@@ -49,6 +58,8 @@ export interface ChatMessage {
   completionTokens: number;
   /** 用量来源：upstream（上游回传）/ estimated（本地估算）/ 空字符串（未知） */
   usageSource: string;
+  /** 用户消息携带的附件（JSON 存库，读取时解析） */
+  attachments: ChatAttachment[];
   createdAt: string;
 }
 
@@ -58,9 +69,13 @@ export interface ChatToolCall {
   arguments: string;
 }
 
+/** 多模态消息内容部件：文本或图片 */
+export type ChatContentPart = { type: 'text'; text: string } | AiImagePart;
+
 export interface ChatCompletionMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
-  content: string;
+  /** 普通消息为字符串；带图片的用户消息为 parts 数组 */
+  content: string | ChatContentPart[];
   /** assistant 发起的工具调用（回填历史时原样带回上游） */
   tool_calls?: Array<{
     id: string;
@@ -98,6 +113,7 @@ interface MessageRow {
   prompt_tokens: number;
   completion_tokens: number;
   usage_source: string;
+  attachments?: string;
   created_at: string;
 }
 
@@ -171,8 +187,23 @@ function mapMessage(row: MessageRow): ChatMessage {
     promptTokens: row.prompt_tokens ?? 0,
     completionTokens: row.completion_tokens ?? 0,
     usageSource: row.usage_source ?? '',
+    attachments: parseAttachments(row.attachments),
     createdAt: row.created_at,
   };
+}
+
+/** 解析库里的附件 JSON，脏数据一律按空数组处理 */
+function parseAttachments(raw?: string): ChatAttachment[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is ChatAttachment => !!item && typeof item === 'object' && typeof item.url === 'string')
+      .slice(0, 10);
+  } catch {
+    return [];
+  }
 }
 
 export function makeConversationTitle(content: string): string {
@@ -235,12 +266,18 @@ export function addMessage(
   role: 'user' | 'assistant',
   content: string,
   reasoning = '',
-  meta: { durationMs?: number; promptTokens?: number; completionTokens?: number; usageSource?: string } = {},
+  meta: {
+    durationMs?: number;
+    promptTokens?: number;
+    completionTokens?: number;
+    usageSource?: string;
+    attachments?: ChatAttachment[];
+  } = {},
 ): ChatMessage {
   const db = useDb();
   const result = db
     .prepare(
-      'INSERT INTO chat_messages (conversation_id, role, content, reasoning, duration_ms, prompt_tokens, completion_tokens, usage_source) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO chat_messages (conversation_id, role, content, reasoning, duration_ms, prompt_tokens, completion_tokens, usage_source, attachments) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     .run(
       conversationId,
@@ -251,6 +288,7 @@ export function addMessage(
       Math.max(0, Math.round(meta.promptTokens ?? 0)),
       Math.max(0, Math.round(meta.completionTokens ?? 0)),
       meta.usageSource === 'upstream' || meta.usageSource === 'estimated' ? meta.usageSource : '',
+      JSON.stringify((meta.attachments ?? []).slice(0, 10)),
     );
   db.prepare("UPDATE chat_conversations SET updated_at = datetime('now', 'localtime') WHERE id = ?").run(
     conversationId,
@@ -290,8 +328,18 @@ function withMessageTime(message: ChatMessage): string {
   return message.createdAt ? `[${message.createdAt}] ${message.content}` : message.content;
 }
 
+/** 附件对上下文的粗略 token 开销：图片约 1000，文本文件按截断后长度估算 */
+function attachmentTokens(message: ChatMessage): number {
+  let total = 0;
+  for (const attachment of message.attachments ?? []) {
+    if (attachment.mime.startsWith('image/')) total += 1000;
+    else total += 400;
+  }
+  return total;
+}
+
 function messageTokens(message: ChatMessage): number {
-  return estimateTokens(withMessageTime(message)) + MESSAGE_OVERHEAD;
+  return estimateTokens(withMessageTime(message)) + MESSAGE_OVERHEAD + attachmentTokens(message);
 }
 
 function buildSystemPrompt(summary: string, now: Date): string {
@@ -299,11 +347,64 @@ function buildSystemPrompt(summary: string, now: Date): string {
   return summary ? `${base}\n\n[较早对话摘要（自动压缩）]\n${summary}` : base;
 }
 
-function toTurnsMessages(summary: string, turns: ChatMessage[], now: Date): ChatCompletionMessage[] {
+/**
+ * 把待发送历史里的用户图片附件转成 data URL（仅多模态开启时调用）。
+ * 只取最近 4 张，避免请求体过大与上下文膨胀。
+ */
+async function buildAttachmentImageMap(turns: ChatMessage[]): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  const urls: string[] = [];
+  for (const turn of turns) {
+    if (turn.role !== 'user') continue;
+    for (const attachment of turn.attachments ?? []) {
+      if (!attachment.mime.startsWith('image/') || map.has(attachment.url) || urls.includes(attachment.url)) continue;
+      urls.push(attachment.url);
+    }
+  }
+  for (const url of urls.slice(-4)) {
+    const part = await buildImagePartFromUrl(url);
+    if (part) map.set(url, part.image_url.url);
+  }
+  return map;
+}
+
+function toTurnsMessages(
+  summary: string,
+  turns: ChatMessage[],
+  now: Date,
+  imageMap: Map<string, string>,
+): ChatCompletionMessage[] {
   const messages: ChatCompletionMessage[] = [{ role: 'system', content: buildSystemPrompt(summary, now) }];
   for (const turn of turns) {
-    if (!turn.content.trim()) continue;
-    messages.push({ role: turn.role, content: withMessageTime(turn) });
+    const attachments = turn.attachments ?? [];
+    if (!turn.content.trim() && !attachments.length) continue;
+    let text = turn.content.trim()
+      ? withMessageTime(turn)
+      : `${turn.createdAt ? `[${turn.createdAt}] ` : ''}（用户发送了附件）`;
+    // 文本类附件：截取正文附在消息末尾，任何文本模型都能读到
+    for (const attachment of attachments) {
+      if (attachment.mime.startsWith('image/')) continue;
+      const excerpt = readAttachmentText(attachment.url);
+      if (excerpt) text += `\n\n[附件：${attachment.name}]\n${excerpt}`;
+    }
+    const imageUrls =
+      turn.role === 'user'
+        ? attachments
+            .filter((attachment) => attachment.mime.startsWith('image/'))
+            .map((attachment) => imageMap.get(attachment.url))
+            .filter((url): url is string => Boolean(url))
+        : [];
+    if (imageUrls.length) {
+      messages.push({
+        role: 'user',
+        content: [
+          { type: 'text', text },
+          ...imageUrls.map((url) => ({ type: 'image_url' as const, image_url: { url } })),
+        ],
+      });
+    } else {
+      messages.push({ role: turn.role, content: text });
+    }
   }
   return messages;
 }
@@ -401,6 +502,8 @@ export async function buildChatContext(
   const now = new Date();
   const all = listMessages(conversation.id);
   const pending = all.filter((message) => message.id > conversation.summarizedUntil);
+  // 图片附件只在多模态开启时转成 image_url 部件；未开启时仅保留文本与文件内容
+  const imageMap = config.multimodal ? await buildAttachmentImageMap(pending) : new Map<string, string>();
   const inputLimit = resolveContextLimit(config);
   /*
    * 输出预算只为「上下文压缩阈值」服务，不下发给上游：
@@ -417,7 +520,7 @@ export async function buildChatContext(
 
   if (contextTokens(conversation.summary, pending, now) <= threshold) {
     return {
-      messages: toTurnsMessages(conversation.summary, pending, now),
+      messages: toTurnsMessages(conversation.summary, pending, now, imageMap),
       compressed: false,
       summary: conversation.summary,
     };
@@ -443,7 +546,7 @@ export async function buildChatContext(
   if (!oldMessages.length) {
     // 仅有一条超大消息，无法压缩更早内容，原样返回
     return {
-      messages: toTurnsMessages(conversation.summary, pending, now),
+      messages: toTurnsMessages(conversation.summary, pending, now, imageMap),
       compressed: false,
       summary: conversation.summary,
     };
@@ -485,7 +588,7 @@ export async function buildChatContext(
       .prepare('UPDATE chat_conversations SET summary = ?, summarized_until = ? WHERE id = ?')
       .run(summary, lastOld?.id ?? conversation.summarizedUntil, conversation.id);
     return {
-      messages: toTurnsMessages(summary, keepMessages, now),
+      messages: toTurnsMessages(summary, keepMessages, now, imageMap),
       compressed: true,
       summary,
     };
@@ -495,7 +598,7 @@ export async function buildChatContext(
   const trimmed = [...pending];
   while (trimmed.length > 1 && contextTokens(conversation.summary, trimmed, now) > threshold) trimmed.shift();
   return {
-    messages: toTurnsMessages(conversation.summary, trimmed, now),
+    messages: toTurnsMessages(conversation.summary, trimmed, now, imageMap),
     compressed: false,
     summary: conversation.summary,
   };
@@ -562,8 +665,14 @@ function mapUpstreamUsage(usage?: {
  * 估算本轮 token 用量：上游未回传 usage（网关不支持 include_usage）时的兜底。
  * 上下文 token = 各条消息估算值 + 协议开销；输出 token = 生成正文估算值。
  */
+/** 估算单条上下文消息的 token：字符串直接估算，多模态 parts 按文本累加、每张图片计 1000 */
+function contentTokens(content: ChatCompletionMessage['content']): number {
+  if (typeof content === 'string') return estimateTokens(content);
+  return content.reduce((sum, part) => sum + (part.type === 'text' ? estimateTokens(part.text) : 1000), 0);
+}
+
 export function estimateUsage(messages: ChatCompletionMessage[], content: string): ChatUsage {
-  const promptTokens = messages.reduce((sum, message) => sum + estimateTokens(message.content) + MESSAGE_OVERHEAD, 0);
+  const promptTokens = messages.reduce((sum, message) => sum + contentTokens(message.content) + MESSAGE_OVERHEAD, 0);
   const completionTokens = estimateTokens(content);
   return { promptTokens, completionTokens, totalTokens: promptTokens + completionTokens };
 }

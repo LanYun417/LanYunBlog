@@ -225,6 +225,7 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   prompt_tokens INTEGER NOT NULL DEFAULT 0,
   completion_tokens INTEGER NOT NULL DEFAULT 0,
   usage_source TEXT NOT NULL DEFAULT '',
+  attachments TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 CREATE INDEX IF NOT EXISTS idx_chat_conversations_time ON chat_conversations (updated_at DESC);
@@ -304,6 +305,9 @@ function migrateChatMessageColumns(db: DatabaseSync): void {
   }
   if (!columns.includes('usage_source')) {
     db.exec("ALTER TABLE chat_messages ADD COLUMN usage_source TEXT NOT NULL DEFAULT ''");
+  }
+  if (!columns.includes('attachments')) {
+    db.exec("ALTER TABLE chat_messages ADD COLUMN attachments TEXT NOT NULL DEFAULT '[]'");
   }
 }
 

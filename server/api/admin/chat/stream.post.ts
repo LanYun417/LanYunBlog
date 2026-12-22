@@ -24,6 +24,30 @@ interface ChatSendBody {
   content?: unknown;
   /** 深度思考开关：true 开启思考，false/缺省沿用 AI 设置的关闭思考方案 */
   thinking?: unknown;
+  /** 联网搜索开关：false 禁用本轮 web_search 工具，缺省启用（需已配置搜索 Key） */
+  webSearch?: unknown;
+  /** 本轮附件：图片/文本文件，须先经上传接口落到 /uploads/ */
+  attachments?: unknown;
+}
+
+const MAX_ATTACHMENTS = 5;
+
+/** 校验并收敛附件列表：只接受站内 /uploads/ 路径，非法项静默丢弃 */
+function normalizeAttachments(raw: unknown): ChatAttachment[] {
+  if (!Array.isArray(raw)) return [];
+  const result: ChatAttachment[] = [];
+  for (const item of raw.slice(0, MAX_ATTACHMENTS)) {
+    if (!item || typeof item !== 'object') continue;
+    const entry = item as { url?: unknown; name?: unknown; mime?: unknown; size?: unknown };
+    const url = typeof entry.url === 'string' ? entry.url.trim() : '';
+    if (!url.startsWith('/uploads/') || url.includes('..') || url.length > 300) continue;
+    const name = (typeof entry.name === 'string' ? entry.name.trim() : '').slice(0, 120) || '附件';
+    const mime = (typeof entry.mime === 'string' ? entry.mime.trim() : '').slice(0, 100);
+    const size =
+      typeof entry.size === 'number' && Number.isFinite(entry.size) ? Math.max(0, Math.round(entry.size)) : 0;
+    result.push({ url, name, mime, size });
+  }
+  return result;
 }
 
 export default defineEventHandler(async (event) => {
@@ -31,9 +55,10 @@ export default defineEventHandler(async (event) => {
   assertRateLimit(event, 'ai-chat', 60_000, 30);
 
   const body = await readJson<ChatSendBody>(event);
+  const attachments = normalizeAttachments(body.attachments);
   const content = typeof body.content === 'string' ? body.content.trim() : '';
-  if (!content) apiError('消息内容不能为空', 400);
-  assertLength(content, 20000, '消息');
+  if (!content && !attachments.length) apiError('消息内容不能为空', 400);
+  if (content) assertLength(content, 20000, '消息');
 
   const config = getAiSettings();
   if (!config.apiKey) apiError('请先在站点设置中配置 AI API Key', 400);
@@ -47,13 +72,14 @@ export default defineEventHandler(async (event) => {
   let conversation = conversationId > 0 ? getConversation(conversationId) : null;
   if (conversationId > 0 && !conversation) notFound('对话不存在或已被删除');
 
+  const fallbackTitle = content || attachments[0]?.name || '新对话';
   if (!conversation) {
-    conversation = createConversation(makeConversationTitle(content), config.model);
+    conversation = createConversation(makeConversationTitle(fallbackTitle), config.model);
     conversationId = conversation.id;
   }
 
-  const userMessage = addMessage(conversationId, 'user', content);
-  const title = ensureConversationTitle(conversationId, content);
+  const userMessage = addMessage(conversationId, 'user', content, '', { attachments });
+  const title = ensureConversationTitle(conversationId, fallbackTitle);
 
   const stream = new PassThrough();
   const sendEvent = (payload: Record<string, unknown>): void => {
@@ -99,7 +125,9 @@ export default defineEventHandler(async (event) => {
 
       // 工具调用循环：模型按需检索文章知识库与联网搜索，最多执行若干轮后强制收尾
       const messages = context.messages;
-      const tools = config.searchApiKey ? [...ARTICLE_TOOLS, WEB_SEARCH_TOOL] : ARTICLE_TOOLS;
+      // 联网搜索开关：请求显式关闭或未配置搜索 Key 时不挂载 web_search 工具
+      const webSearchEnabled = Boolean(config.searchApiKey) && body.webSearch !== false;
+      const tools = webSearchEnabled ? [...ARTICLE_TOOLS, WEB_SEARCH_TOOL] : ARTICLE_TOOLS;
       const MAX_TOOL_ROUNDS = 4;
       let rounds = 0;
       /** 最后一轮上游回传的上下文占用；网关不支持 include_usage 时为空 */

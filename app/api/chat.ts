@@ -14,6 +14,13 @@ export interface ChatConversation extends ChatConversationSummary {
   summarizedUntil: number;
 }
 
+export interface ChatAttachment {
+  url: string;
+  name: string;
+  mime: string;
+  size: number;
+}
+
 export interface ChatMessage {
   id: number;
   conversationId: number;
@@ -28,6 +35,8 @@ export interface ChatMessage {
   completionTokens: number;
   /** 用量来源：upstream / estimated / 空字符串（历史记录未知） */
   usageSource: string;
+  /** 用户消息携带的附件 */
+  attachments: ChatAttachment[];
   createdAt: string;
 }
 
@@ -94,7 +103,13 @@ export function deleteChatConversationApi(id: number): Promise<{ ok: boolean }> 
  * HTTP 非 2xx（未配置、限流、对话不存在等）会解析统一错误体并抛出带 message 的 Error。
  */
 export async function streamChatApi(
-  input: { conversationId?: number; content: string; thinking?: boolean },
+  input: {
+    conversationId?: number;
+    content: string;
+    thinking?: boolean;
+    webSearch?: boolean;
+    attachments?: ChatAttachment[];
+  },
   options: { signal?: AbortSignal; onEvent: (event: ChatStreamEvent) => void },
 ): Promise<void> {
   const response = await fetch('/api/admin/chat/stream', {

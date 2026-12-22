@@ -6,7 +6,9 @@ import {
   listChatConversationsApi,
   renameChatConversationApi,
   streamChatApi,
+  uploadDirectApi,
   useSiteApi,
+  type ChatAttachment,
   type ChatConversationSummary,
   type ChatStreamEvent,
   type ChatUsage,
@@ -24,6 +26,8 @@ interface UiMessage {
   createdAt?: string;
   streaming?: boolean;
   error?: string;
+  /** 用户消息携带的附件 */
+  attachments?: ChatAttachment[];
   /** 发送时间（毫秒时间戳） */
   sentAt?: number;
   /** 回答完成时间（毫秒时间戳） */
@@ -51,12 +55,19 @@ const sidebarOpen = ref(false);
 const THINKING_KEY = 'lyblog-chat-thinking';
 const thinking = ref(false);
 const thinkingSupported = ref(false);
+/** 联网搜索开关：localStorage 记忆；未配置 LangSearch Key 时不显示 */
+const SEARCH_KEY = 'lyblog-chat-websearch';
+const webSearch = ref(true);
+const searchSupported = ref(false);
+/** 当前模型是否开启多模态（决定能否发送图片附件） */
+const multimodal = ref(false);
 
 function loadThinking(): void {
   try {
     thinking.value = localStorage.getItem(THINKING_KEY) === '1';
+    webSearch.value = localStorage.getItem(SEARCH_KEY) !== '0';
   } catch {
-    /* 隐私模式等不可用时保持默认关闭 */
+    /* 隐私模式等不可用时保持默认值 */
   }
 }
 
@@ -68,6 +79,82 @@ function toggleThinking(): void {
     /* 存储不可用时仅本次生效 */
   }
 }
+
+function toggleSearch(): void {
+  webSearch.value = !webSearch.value;
+  try {
+    localStorage.setItem(SEARCH_KEY, webSearch.value ? '1' : '0');
+  } catch {
+    /* 存储不可用时仅本次生效 */
+  }
+}
+
+/** 待发送附件（先上传拿 URL，发送时随消息一并提交） */
+const pendingAttachments = ref<ChatAttachment[]>([]);
+const uploadingAttachment = ref(false);
+const fileInput = ref<HTMLInputElement | null>(null);
+const MAX_ATTACHMENTS = 5;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_FILE_BYTES = 2 * 1024 * 1024;
+const FILE_EXTENSIONS =
+  '.txt,.md,.csv,.json,.log,.yaml,.yml,.xml,.html,.css,.js,.ts,.vue,.py,.java,.go,.rs,.sql,.sh,.ini,.toml';
+/** 文件选择器的 accept：多模态开启时才允许选图片 */
+const fileAccept = computed(() => (multimodal.value ? `image/*,${FILE_EXTENSIONS}` : FILE_EXTENSIONS));
+
+function removeAttachment(index: number): void {
+  pendingAttachments.value.splice(index, 1);
+}
+
+async function onFilesSelected(event: Event): Promise<void> {
+  const inputEl = event.target as HTMLInputElement;
+  const files = Array.from(inputEl.files ?? []);
+  inputEl.value = '';
+  if (!files.length) return;
+
+  for (const file of files) {
+    if (pendingAttachments.value.length >= MAX_ATTACHMENTS) {
+      ElMessage.warning(`最多添加 ${MAX_ATTACHMENTS} 个附件`);
+      break;
+    }
+    const isImage = file.type.startsWith('image/');
+    if (isImage && !multimodal.value) {
+      ElMessage.warning('当前模型未开启多模态，请先在「AI 助手」配置中开启');
+      continue;
+    }
+    if (isImage && file.size > MAX_IMAGE_BYTES) {
+      ElMessage.warning(`图片「${file.name}」超过 10MB 限制`);
+      continue;
+    }
+    if (!isImage && file.size > MAX_FILE_BYTES) {
+      ElMessage.warning(`文件「${file.name}」超过 2MB 限制`);
+      continue;
+    }
+    uploadingAttachment.value = true;
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('purpose', 'content');
+      const result = await uploadDirectApi(form);
+      pendingAttachments.value.push({
+        url: result.file.url,
+        name: result.file.originalName || file.name,
+        mime: result.file.mime || file.type,
+        size: result.file.size ?? file.size,
+      });
+    } catch (error: unknown) {
+      ElMessage.error(errorMessage(error, `上传「${file.name}」失败`));
+    } finally {
+      uploadingAttachment.value = false;
+    }
+  }
+}
+
+const canSend = computed(
+  () =>
+    !sending.value &&
+    !uploadingAttachment.value &&
+    (input.value.trim().length > 0 || pendingAttachments.value.length > 0),
+);
 const messageListRef = ref<HTMLElement | null>(null);
 const inputRef = ref<{ focus: () => void } | null>(null);
 let controller: AbortController | null = null;
@@ -177,6 +264,7 @@ async function selectConversation(item: ChatConversationSummary): Promise<void> 
       role: message.role,
       content: message.content,
       reasoning: message.reasoning || '',
+      attachments: message.attachments ?? [],
       createdAt: message.createdAt,
       sentAt: parseServerTime(message.createdAt),
       // 助手消息的落库时间即回答完成时间
@@ -217,6 +305,7 @@ function newChat(): void {
   showSummary.value = false;
   input.value = '';
   statusText.value = '';
+  pendingAttachments.value = [];
   sidebarOpen.value = false;
 }
 
@@ -294,14 +383,17 @@ function stopGenerate(): void {
 
 async function sendMessage(): Promise<void> {
   const text = input.value.trim();
-  if (!text || sending.value) return;
+  const pending = pendingAttachments.value.map((item) => ({ ...item }));
+  if ((!text && !pending.length) || sending.value || uploadingAttachment.value) return;
 
   input.value = '';
+  pendingAttachments.value = [];
   const userMessage: UiMessage = {
     id: `u-${++localSeq}`,
     role: 'user',
     content: text,
     reasoning: '',
+    attachments: pending,
     sentAt: Date.now(),
   };
   const assistantMessage: UiMessage = {
@@ -382,6 +474,8 @@ async function sendMessage(): Promise<void> {
         conversationId: currentId.value ?? undefined,
         content: text,
         thinking: thinkingSupported.value && thinking.value,
+        webSearch: searchSupported.value && webSearch.value,
+        attachments: pending.length ? pending : undefined,
       },
       { signal: controller.signal, onEvent },
     );
@@ -446,6 +540,8 @@ onMounted(async () => {
     contextLimit.value = config.maxInputTokens ?? 32768;
     // 全局「思考模式」为关闭思考类方案时视为模型不支持思考，聊天页不提供开关
     thinkingSupported.value = !isThinkingOffMode(config.thinkingMode);
+    searchSupported.value = config.hasSearchApiKey;
+    multimodal.value = config.multimodal;
   } catch {
     /* 模型名称仅作展示，读取失败保持默认；思考开关保持隐藏（安全默认） */
   }
@@ -621,6 +717,7 @@ onBeforeUnmount(() => {
                 :role="message.role"
                 :content="message.content"
                 :reasoning="message.reasoning"
+                :attachments="message.attachments"
                 :created-at="message.createdAt"
                 :streaming="message.streaming"
                 :error="message.error"
@@ -660,59 +757,112 @@ onBeforeUnmount(() => {
         </Transition>
       </div>
 
-      <div class="shrink-0 border-t border-(--el-border-color-lighter) bg-(--el-bg-color) px-3 py-3 sm:px-6">
-        <div v-if="thinkingSupported" class="mx-auto mb-2 flex max-w-5xl items-center gap-2">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors"
-            :class="
-              thinking
-                ? 'border-(--el-color-primary) bg-(--el-color-primary-light-9) text-(--el-color-primary)'
-                : 'border-(--el-border-color) text-(--el-text-color-secondary) hover:text-(--el-text-color-primary)'
-            "
-            :aria-pressed="thinking"
-            :title="thinking ? '深度思考已开启：模型会先推理再作答' : '深度思考已关闭：直接作答'"
-            @click="toggleThinking"
-          >
-            <UIcon name="i-lucide-brain" class="h-3.5 w-3.5" />
-            深度思考
-            <span class="opacity-75">{{ thinking ? '已开启' : '已关闭' }}</span>
-          </button>
-          <span class="hidden text-[11px] text-(--el-text-color-placeholder) sm:inline">
-            {{ thinking ? '模型会先思考再回答，响应更慢、消耗更多 token' : '开启后模型会先思考再回答' }}
-          </span>
+      <div class="shrink-0 bg-(--el-bg-color) px-3 pb-3 pt-2 sm:px-6">
+        <div class="mx-auto w-full max-w-3xl">
+          <div class="chat-composer">
+            <div v-if="pendingAttachments.length" class="mb-2 flex flex-wrap gap-2">
+              <div v-for="(att, index) in pendingAttachments" :key="`${att.url}-${index}`" class="chat-att-chip">
+                <img
+                  v-if="att.mime.startsWith('image/')"
+                  :src="att.url"
+                  :alt="att.name"
+                  class="h-14 w-14 object-cover"
+                />
+                <span
+                  v-else
+                  class="flex h-14 max-w-44 items-center gap-1.5 px-2.5 text-[11.5px] text-(--el-text-color-secondary)"
+                >
+                  <UIcon name="i-lucide-file-text" class="h-4 w-4 shrink-0" />
+                  <span class="truncate">{{ att.name }}</span>
+                </span>
+                <button
+                  type="button"
+                  class="chat-att-remove"
+                  :aria-label="`移除 ${att.name}`"
+                  title="移除"
+                  @click="removeAttachment(index)"
+                >
+                  <UIcon name="i-lucide-x" class="h-3 w-3" />
+                </button>
+              </div>
+            </div>
+
+            <ElInput
+              ref="inputRef"
+              v-model="input"
+              type="textarea"
+              :autosize="{ minRows: 1, maxRows: 6 }"
+              resize="none"
+              placeholder="给 AI 助手发送消息，Enter 发送，Shift + Enter 换行"
+              class="chat-input"
+              :disabled="sending"
+              @keydown="onInputKeydown"
+            />
+
+            <div class="mt-2 flex items-center gap-1.5">
+              <button
+                v-if="thinkingSupported"
+                type="button"
+                class="chat-pill"
+                :class="{ 'is-active': thinking }"
+                :aria-pressed="thinking"
+                :title="thinking ? '深度思考已开启：模型会先推理再作答' : '深度思考已关闭：直接作答'"
+                @click="toggleThinking"
+              >
+                <UIcon name="i-lucide-brain" class="h-3.5 w-3.5" />
+                深度思考
+              </button>
+              <button
+                v-if="searchSupported"
+                type="button"
+                class="chat-pill"
+                :class="{ 'is-active': webSearch }"
+                :aria-pressed="webSearch"
+                :title="webSearch ? '联网搜索已开启：需要时自动检索网页' : '联网搜索已关闭：仅用站内知识库'"
+                @click="toggleSearch"
+              >
+                <UIcon name="i-lucide-globe" class="h-3.5 w-3.5" />
+                联网搜索
+              </button>
+              <span class="flex-1" />
+              <button
+                type="button"
+                class="chat-icon-btn"
+                :disabled="sending || uploadingAttachment"
+                title="上传图片或文件"
+                aria-label="上传图片或文件"
+                @click="fileInput?.click()"
+              >
+                <UIcon name="i-lucide-paperclip" class="h-[18px] w-[18px]" />
+              </button>
+              <button
+                v-if="sending"
+                type="button"
+                class="chat-send-btn is-stop"
+                title="停止生成"
+                aria-label="停止生成"
+                @click="stopGenerate"
+              >
+                <UIcon name="i-lucide-square" class="h-3.5 w-3.5" />
+              </button>
+              <button
+                v-else
+                type="button"
+                class="chat-send-btn"
+                :disabled="!canSend"
+                title="发送"
+                aria-label="发送"
+                @click="sendMessage"
+              >
+                <UIcon name="i-lucide-arrow-up" class="h-[18px] w-[18px]" />
+              </button>
+            </div>
+            <input ref="fileInput" type="file" multiple class="hidden" :accept="fileAccept" @change="onFilesSelected" />
+          </div>
+          <p class="mt-2 text-center text-[11px] text-(--el-text-color-placeholder)">
+            AI 生成内容仅供参考，请自行核实关键信息
+          </p>
         </div>
-        <div
-          class="mx-auto flex max-w-5xl items-end gap-2 border border-(--el-border-color) bg-(--el-bg-color) px-3 py-2 focus-within:border-(--el-color-primary)"
-        >
-          <ElInput
-            ref="inputRef"
-            v-model="input"
-            type="textarea"
-            :autosize="{ minRows: 1, maxRows: 6 }"
-            resize="none"
-            placeholder="输入消息，Enter 发送，Shift + Enter 换行"
-            class="chat-input flex-1"
-            :disabled="sending"
-            @keydown="onInputKeydown"
-          />
-          <ElButton v-if="sending" type="danger" plain class="shrink-0!" aria-label="停止生成" @click="stopGenerate">
-            <UIcon name="i-lucide-square" class="mr-1 h-3.5 w-3.5" />停止
-          </ElButton>
-          <ElButton
-            v-else
-            type="primary"
-            class="shrink-0!"
-            :disabled="!input.trim()"
-            aria-label="发送"
-            @click="sendMessage"
-          >
-            <UIcon name="i-lucide-send-horizontal" class="mr-1 h-4 w-4" />发送
-          </ElButton>
-        </div>
-        <p class="mx-auto mt-2 max-w-5xl text-center text-[11px] text-(--el-text-color-placeholder)">
-          AI 生成内容仅供参考，请自行核实关键信息
-        </p>
       </div>
     </section>
   </div>
@@ -720,12 +870,132 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .chat-input :deep(.el-textarea__inner) {
-  padding: 3px 0;
+  padding: 2px 0;
   border: 0;
   background: transparent;
   box-shadow: none !important;
-  font-size: 13.5px;
-  line-height: 1.65;
+  font-size: 14px;
+  line-height: 1.7;
   resize: none;
+}
+
+.chat-composer {
+  padding: 12px 14px 10px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 16px;
+  background: var(--el-bg-color);
+  transition: border-color 0.15s;
+}
+
+.chat-composer:focus-within {
+  border-color: var(--el-color-primary);
+}
+
+.chat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 999px;
+  background: var(--el-fill-color-lighter);
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.chat-pill:hover {
+  color: var(--el-text-color-primary);
+}
+
+.chat-pill.is-active {
+  border-color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+}
+
+.chat-icon-btn {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--el-text-color-secondary);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.chat-icon-btn:hover:not(:disabled) {
+  background: var(--el-fill-color);
+  color: var(--el-text-color-primary);
+}
+
+.chat-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.chat-send-btn {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--el-color-primary);
+  color: #fff;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
+}
+
+.chat-send-btn:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.chat-send-btn:disabled {
+  background: var(--el-fill-color-darker);
+  color: var(--el-text-color-placeholder);
+  cursor: not-allowed;
+}
+
+.chat-send-btn.is-stop {
+  background: var(--el-color-danger);
+}
+
+.chat-att-chip {
+  position: relative;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 10px;
+  background: var(--el-fill-color-lighter);
+}
+
+.chat-att-chip img {
+  display: block;
+  border-radius: 9px;
+}
+
+.chat-att-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--el-text-color-secondary);
+  color: #fff;
+}
+
+.chat-att-remove:hover {
+  background: var(--el-color-danger);
 }
 </style>

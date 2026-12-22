@@ -3,10 +3,14 @@ import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/common';
 import { marked } from 'marked';
 
+import type { ChatAttachment } from '~/api';
+
 const props = defineProps<{
   role: 'user' | 'assistant';
   content: string;
   reasoning?: string;
+  /** 用户消息携带的附件（图片缩略图 / 文件卡片） */
+  attachments?: ChatAttachment[];
   createdAt?: string;
   streaming?: boolean;
   error?: string;
@@ -200,7 +204,25 @@ watch(
         </details>
       </div>
 
-      <div v-if="role === 'user'" class="chat-bubble-user">{{ content }}</div>
+      <div v-if="role === 'user' && attachments?.length" class="chat-attachments">
+        <template v-for="(att, index) in attachments" :key="`${att.url}-${index}`">
+          <a
+            v-if="att.mime.startsWith('image/')"
+            :href="att.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="chat-att-image"
+            :title="att.name"
+          >
+            <img :src="att.url" :alt="att.name" />
+          </a>
+          <a v-else :href="att.url" target="_blank" rel="noopener noreferrer" class="chat-att-file" :title="att.name">
+            <UIcon name="i-lucide-file-text" class="h-4 w-4 shrink-0" />
+            <span class="truncate">{{ att.name }}</span>
+          </a>
+        </template>
+      </div>
+      <div v-if="role === 'user' && content" class="chat-bubble-user">{{ content }}</div>
       <span v-if="role === 'user' && createdAt" class="chat-msg-time" :title="createdAt">
         {{ formatMessageTime(createdAt) }}
       </span>
@@ -292,6 +314,46 @@ watch(
   line-height: 1.7;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.chat-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.chat-att-image {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+}
+
+.chat-att-image img {
+  display: block;
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+}
+
+.chat-att-file {
+  display: inline-flex;
+  max-width: 220px;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  background: var(--el-fill-color-lighter);
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.chat-att-file:hover {
+  border-color: var(--el-color-primary);
+  color: var(--el-color-primary);
 }
 
 .chat-assistant-body {
