@@ -61,6 +61,11 @@ function toggleThinking(): void {
 const messageListRef = ref<HTMLElement | null>(null);
 let controller: AbortController | null = null;
 let localSeq = 0;
+let contentResizeObserver: ResizeObserver | null = null;
+/** 距底部小于该值视为「已在底部」，此时内容增长自动跟随，否则显示回到底部按钮 */
+const BOTTOM_THRESHOLD = 160;
+const atBottom = ref(true);
+const showScrollBottom = ref(false);
 
 const hasMessages = computed(() => messages.value.length > 0);
 
@@ -74,11 +79,31 @@ function formatTime(value: string): string {
   return `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
+function isNearBottom(el: HTMLElement): boolean {
+  return el.scrollHeight - el.scrollTop - el.clientHeight < BOTTOM_THRESHOLD;
+}
+
+function syncScrollState(): void {
+  const el = messageListRef.value;
+  if (!el) return;
+  atBottom.value = isNearBottom(el);
+  showScrollBottom.value = el.scrollHeight > el.clientHeight + BOTTOM_THRESHOLD && !atBottom.value;
+}
+
+/**
+ * 滚动到底部。force 用于切换会话/发送新消息，此时无视当前位置强制贴底。
+ * 连续两帧执行：Markdown 渲染、代码高亮会延迟撑高容器，单帧可能仍停在半途。
+ */
 function scrollToBottom(force = false): void {
   void nextTick(() => {
-    const el = messageListRef.value;
-    if (!el) return;
-    if (force || el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight;
+    const apply = (): void => {
+      const el = messageListRef.value;
+      if (!el) return;
+      if (force || isNearBottom(el)) el.scrollTop = el.scrollHeight;
+      syncScrollState();
+    };
+    apply();
+    requestAnimationFrame(apply);
   });
 }
 
@@ -111,6 +136,8 @@ async function selectConversation(item: ChatConversationSummary): Promise<void> 
       reasoning: message.reasoning || '',
       createdAt: message.createdAt,
     }));
+    // 先结束 loading 让消息列表真正渲染，再滚到底部；否则滚动时容器几乎是空的
+    loadingMessages.value = false;
     await nextTick();
     scrollToBottom(true);
   } catch (error: unknown) {
@@ -313,6 +340,18 @@ async function sendMessage(): Promise<void> {
 
 onMounted(async () => {
   loadThinking();
+  // 消息内容因 Markdown 渲染、代码高亮或图片加载而撑高时，若用户本来就在底部就自动跟随
+  const container = messageListRef.value;
+  const content = container?.firstElementChild;
+  if (content && typeof ResizeObserver !== 'undefined') {
+    contentResizeObserver = new ResizeObserver(() => {
+      const el = messageListRef.value;
+      if (!el) return;
+      if (atBottom.value) el.scrollTop = el.scrollHeight;
+      syncScrollState();
+    });
+    contentResizeObserver.observe(content);
+  }
   loadingConversations.value = true;
   try {
     const list = await listChatConversationsApi();
@@ -332,6 +371,11 @@ onMounted(async () => {
   } catch {
     /* 模型名称仅作展示，读取失败保持默认；思考开关保持隐藏（安全默认） */
   }
+});
+
+onBeforeUnmount(() => {
+  contentResizeObserver?.disconnect();
+  contentResizeObserver = null;
 });
 </script>
 
@@ -439,62 +483,82 @@ onMounted(async () => {
         </ElButton>
       </header>
 
-      <div ref="messageListRef" class="min-h-0 flex-1 overflow-y-auto">
-        <div class="mx-auto w-full max-w-3xl px-3 py-4 sm:px-6">
-          <div
-            v-if="!hasMessages && !loadingMessages"
-            class="flex flex-col items-center justify-center py-16 text-center sm:py-24"
-          >
-            <span
-              class="flex h-12 w-12 items-center justify-center bg-(--el-color-primary-light-9) text-(--el-color-primary)"
-            >
-              <UIcon name="i-lucide-sparkles" class="h-6 w-6" />
-            </span>
-            <h2 class="mt-4 text-[17px] font-semibold text-(--el-text-color-primary)">有什么可以帮你？</h2>
-            <p class="mt-2 max-w-md text-[12.5px] leading-relaxed text-(--el-text-color-placeholder)">
-              支持 Markdown、代码高亮与多轮对话；输入/输出上限与模型在「站点设置 → AI 文本模型」中配置。
-            </p>
-          </div>
-
-          <p v-if="loadingMessages" class="py-10 text-center text-[12.5px] text-(--el-text-color-placeholder)">
-            正在加载对话…
-          </p>
-
-          <template v-else>
+      <div class="relative min-h-0 flex-1">
+        <div ref="messageListRef" class="h-full overflow-y-auto" @scroll.passive="syncScrollState">
+          <div class="mx-auto w-full max-w-3xl px-3 py-4 sm:px-6">
             <div
-              v-if="summary"
-              class="mb-4 border border-(--el-border-color-lighter) bg-(--el-fill-color-lighter) px-3 py-2 text-[12px] text-(--el-text-color-secondary)"
+              v-if="!hasMessages && !loadingMessages"
+              class="flex flex-col items-center justify-center py-16 text-center sm:py-24"
             >
-              <div class="flex items-center justify-between gap-2">
-                <span class="inline-flex items-center gap-1.5">
-                  <UIcon name="i-lucide-minimize-2" class="h-3.5 w-3.5" />较早的对话已自动压缩为摘要参与上下文
-                </span>
-                <button type="button" class="shrink-0 text-(--el-color-primary)" @click="showSummary = !showSummary">
-                  {{ showSummary ? '收起' : '查看摘要' }}
-                </button>
-              </div>
-              <p v-if="showSummary" class="mt-2 whitespace-pre-wrap leading-relaxed">{{ summary }}</p>
+              <span
+                class="flex h-12 w-12 items-center justify-center bg-(--el-color-primary-light-9) text-(--el-color-primary)"
+              >
+                <UIcon name="i-lucide-sparkles" class="h-6 w-6" />
+              </span>
+              <h2 class="mt-4 text-[17px] font-semibold text-(--el-text-color-primary)">有什么可以帮你？</h2>
+              <p class="mt-2 max-w-md text-[12.5px] leading-relaxed text-(--el-text-color-placeholder)">
+                支持 Markdown、代码高亮与多轮对话；输入/输出上限与模型在「站点设置 → AI 文本模型」中配置。
+              </p>
             </div>
 
-            <AdminChatMessage
-              v-for="message in messages"
-              :key="message.id"
-              :role="message.role"
-              :content="message.content"
-              :reasoning="message.reasoning"
-              :created-at="message.createdAt"
-              :streaming="message.streaming"
-              :error="message.error"
-            />
-
-            <p v-if="statusText" class="mt-2 flex items-center gap-2 text-[12px] text-(--el-text-color-placeholder)">
-              <span
-                class="inline-block h-3 w-3 animate-spin rounded-full border-2 border-(--el-color-primary) border-t-transparent"
-              />
-              {{ statusText }}
+            <p v-if="loadingMessages" class="py-10 text-center text-[12.5px] text-(--el-text-color-placeholder)">
+              正在加载对话…
             </p>
-          </template>
+
+            <template v-else>
+              <div
+                v-if="summary"
+                class="mb-4 border border-(--el-border-color-lighter) bg-(--el-fill-color-lighter) px-3 py-2 text-[12px] text-(--el-text-color-secondary)"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="inline-flex items-center gap-1.5">
+                    <UIcon name="i-lucide-minimize-2" class="h-3.5 w-3.5" />较早的对话已自动压缩为摘要参与上下文
+                  </span>
+                  <button type="button" class="shrink-0 text-(--el-color-primary)" @click="showSummary = !showSummary">
+                    {{ showSummary ? '收起' : '查看摘要' }}
+                  </button>
+                </div>
+                <p v-if="showSummary" class="mt-2 whitespace-pre-wrap leading-relaxed">{{ summary }}</p>
+              </div>
+
+              <AdminChatMessage
+                v-for="message in messages"
+                :key="message.id"
+                :role="message.role"
+                :content="message.content"
+                :reasoning="message.reasoning"
+                :created-at="message.createdAt"
+                :streaming="message.streaming"
+                :error="message.error"
+              />
+
+              <p v-if="statusText" class="mt-2 flex items-center gap-2 text-[12px] text-(--el-text-color-placeholder)">
+                <span
+                  class="inline-block h-3 w-3 animate-spin rounded-full border-2 border-(--el-color-primary) border-t-transparent"
+                />
+                {{ statusText }}
+              </p>
+            </template>
+          </div>
         </div>
+
+        <Transition
+          enter-active-class="transition duration-150 ease-out"
+          enter-from-class="translate-y-1.5 opacity-0"
+          leave-active-class="transition duration-100 ease-in"
+          leave-to-class="translate-y-1.5 opacity-0"
+        >
+          <ElButton
+            v-if="showScrollBottom"
+            class="absolute right-5 bottom-4 shadow-md!"
+            circle
+            title="滚动到底部"
+            aria-label="滚动到底部"
+            @click="scrollToBottom(true)"
+          >
+            <UIcon name="i-lucide-arrow-down" class="h-4 w-4" />
+          </ElButton>
+        </Transition>
       </div>
 
       <div class="shrink-0 border-t border-(--el-border-color-lighter) bg-(--el-bg-color) px-3 py-3 sm:px-6">
