@@ -288,7 +288,7 @@ async function clearSearchKey(): Promise<void> {
           文本模型、生图模型与联网搜索；所有 API Key 仅保存在服务端，接口不回显明文
         </p>
       </div>
-      <ElCollapse v-model="activeAiPanels" accordion>
+      <ElCollapse v-model="activeAiPanels" accordion class="ai-collapse">
         <ElCollapseItem name="text">
           <template #title>
             <div class="flex w-full items-center justify-between gap-3 py-1">
@@ -298,9 +298,9 @@ async function clearSearchKey(): Promise<void> {
                 >
                   <UIcon name="i-lucide-brain" class="h-[18px] w-[18px]" />
                 </span>
-                <div class="text-left">
-                  <p class="text-[14px] font-medium text-(--el-text-color-primary)">AI 文本模型</p>
-                  <p class="mt-0.5 text-[11.5px] text-(--el-text-color-placeholder)">slug、摘要、润色与 AI 对话</p>
+                <div class="flex items-baseline gap-2 text-left">
+                  <span class="text-[14px] font-medium text-(--el-text-color-primary)">AI 文本模型</span>
+                  <span class="text-[11.5px] text-(--el-text-color-placeholder)">slug / 摘要 / 润色 / AI 对话</span>
                 </div>
               </div>
               <ElTag effect="light" :type="aiHasKey ? 'success' : 'info'" class="shrink-0">{{
@@ -511,9 +511,9 @@ async function clearSearchKey(): Promise<void> {
                 >
                   <UIcon name="i-lucide-image" class="h-[18px] w-[18px]" />
                 </span>
-                <div class="text-left">
-                  <p class="text-[14px] font-medium text-(--el-text-color-primary)">AI 生图模型</p>
-                  <p class="mt-0.5 text-[11.5px] text-(--el-text-color-placeholder)">文章封面自动生成</p>
+                <div class="flex items-baseline gap-2 text-left">
+                  <span class="text-[14px] font-medium text-(--el-text-color-primary)">AI 生图模型</span>
+                  <span class="text-[11.5px] text-(--el-text-color-placeholder)">文章封面自动生成</span>
                 </div>
               </div>
               <ElTag effect="light" :type="aiHasImageKey ? 'success' : 'info'" class="shrink-0">{{
@@ -583,9 +583,9 @@ async function clearSearchKey(): Promise<void> {
                 >
                   <UIcon name="i-lucide-globe" class="h-[18px] w-[18px]" />
                 </span>
-                <div class="text-left">
-                  <p class="text-[14px] font-medium text-(--el-text-color-primary)">联网搜索</p>
-                  <p class="mt-0.5 text-[11.5px] text-(--el-text-color-placeholder)">AI 对话联网检索并标注来源</p>
+                <div class="flex items-baseline gap-2 text-left">
+                  <span class="text-[14px] font-medium text-(--el-text-color-primary)">联网搜索</span>
+                  <span class="text-[11.5px] text-(--el-text-color-placeholder)">AI 对话联网检索并标注来源</span>
                 </div>
               </div>
               <ElTag effect="light" :type="aiHasSearchKey ? 'success' : 'info'" class="shrink-0">{{
@@ -627,3 +627,11 @@ async function clearSearchKey(): Promise<void> {
     </div>
   </div>
 </template>
+
+<style scoped>
+.ai-collapse :deep(.el-collapse-item__header) {
+  height: auto;
+  min-height: 52px;
+  padding: 10px 0;
+}
+</style>
