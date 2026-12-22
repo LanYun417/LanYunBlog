@@ -138,6 +138,8 @@ export interface AuthorSettings {
   github: string;
   twitter: string;
   weibo: string;
+  /** 社交方式展示顺序（逗号分隔的 key：email,wechat,github,weibo,twitter）；缺省项按默认顺序追加 */
+  socialOrder: string;
 }
 
 export interface SiteStats {

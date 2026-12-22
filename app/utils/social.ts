@@ -39,11 +39,34 @@ const SOCIAL_DEFINITIONS: Array<{
   { key: 'twitter', label: 'X', icon: 'i-lucide-at-sign', copy: false },
 ];
 
-/** 按作者设置生成社交方式列表（未填写的自动跳过） */
+/** 社交方式 key 集合（校验后台顺序配置用） */
+export const SOCIAL_KEYS = SOCIAL_DEFINITIONS.map((item) => item.key);
+
+/** 解析后台顺序配置：只认已知 key、去重，未列出的按默认顺序补在后面 */
+export function resolveSocialOrder(order?: string): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const key of (order ?? '').split(',')) {
+    const clean = key.trim();
+    if (SOCIAL_KEYS.includes(clean as (typeof SOCIAL_KEYS)[number]) && !seen.has(clean)) {
+      seen.add(clean);
+      result.push(clean);
+    }
+  }
+  for (const key of SOCIAL_KEYS) {
+    if (!seen.has(key)) result.push(key);
+  }
+  return result;
+}
+
+/** 按作者设置生成社交方式列表（未填写的自动跳过，顺序由后台 socialOrder 决定） */
 export function buildSocialContacts(author?: AuthorSettings | null): SocialContact[] {
   if (!author) return [];
+  const byKey = new Map(SOCIAL_DEFINITIONS.map((item) => [item.key, item]));
   const list: SocialContact[] = [];
-  for (const definition of SOCIAL_DEFINITIONS) {
+  for (const key of resolveSocialOrder(author.socialOrder)) {
+    const definition = byKey.get(key as (typeof SOCIAL_KEYS)[number]);
+    if (!definition) continue;
     const value = (author[definition.key] ?? '').trim();
     if (!value) continue;
     list.push({

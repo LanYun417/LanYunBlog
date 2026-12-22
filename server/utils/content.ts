@@ -47,6 +47,7 @@ const DEFAULT_AUTHOR: AuthorSettings = {
   github: '',
   twitter: '',
   weibo: '',
+  socialOrder: '',
 };
 
 interface ArticleRow {

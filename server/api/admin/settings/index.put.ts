@@ -30,6 +30,7 @@ const AUTHOR_TEXT_FIELDS: Array<keyof AuthorSettings> = [
   'github',
   'twitter',
   'weibo',
+  'socialOrder',
 ];
 
 /** 只接受白名单字段，避免前端把任意键写进设置表 */
@@ -92,6 +93,7 @@ export default defineEventHandler(async (event) => {
       ['github', 300, 'GitHub 地址'],
       ['twitter', 300, 'Twitter 地址'],
       ['weibo', 300, '微博地址'],
+      ['socialOrder', 200, '社交方式顺序'],
     ];
     for (const [field, max, label] of authorLimits) assertLength(String(author[field] ?? ''), max, label);
     writeSetting('author', author);
