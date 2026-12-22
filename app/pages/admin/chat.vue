@@ -758,7 +758,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="shrink-0 bg-(--el-bg-color) px-3 pb-3 pt-2 sm:px-6">
-        <div class="mx-auto w-full max-w-3xl">
+        <div class="mx-auto w-full max-w-5xl">
           <div class="chat-composer">
             <div v-if="pendingAttachments.length" class="mb-2 flex flex-wrap gap-2">
               <div v-for="(att, index) in pendingAttachments" :key="`${att.url}-${index}`" class="chat-att-chip">
