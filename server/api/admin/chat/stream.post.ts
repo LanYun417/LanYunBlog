@@ -94,15 +94,16 @@ export default defineEventHandler(async (event) => {
       sendEvent({ type: 'status', text: '' });
       if (context.compressed) sendEvent({ type: 'compressed', summary: context.summary });
 
-      // 工具调用循环：模型在需要时自行检索文章知识库，最多执行若干轮后强制收尾
+      // 工具调用循环：模型按需检索文章知识库与联网搜索，最多执行若干轮后强制收尾
       const messages = context.messages;
+      const tools = config.searchApiKey ? [...ARTICLE_TOOLS, WEB_SEARCH_TOOL] : ARTICLE_TOOLS;
       const MAX_TOOL_ROUNDS = 4;
       let rounds = 0;
       for (;;) {
         const allowTools = rounds < MAX_TOOL_ROUNDS;
         const result = await streamChatCompletion(config, messages, {
           signal: controller.signal,
-          tools: allowTools ? ARTICLE_TOOLS : undefined,
+          tools: allowTools ? tools : undefined,
           thinking,
           onDelta: (delta) => {
             if (delta.reasoning) {
@@ -129,8 +130,11 @@ export default defineEventHandler(async (event) => {
           })),
         });
         for (const call of result.toolCalls) {
-          sendEvent({ type: 'status', text: '正在检索文章知识库…' });
-          const output = executeArticleTool(call.name, call.arguments);
+          const isWebSearch = call.name === 'web_search';
+          sendEvent({ type: 'status', text: isWebSearch ? '正在联网搜索…' : '正在检索文章知识库…' });
+          const output = isWebSearch
+            ? await executeWebSearch(config.searchApiKey, call.arguments)
+            : executeArticleTool(call.name, call.arguments);
           messages.push({ role: 'tool', tool_call_id: call.id, content: output });
         }
         rounds += 1;

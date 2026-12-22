@@ -257,9 +257,11 @@ const aiForm = reactive({
   imageModel: 'agnes-image-2.5-flash',
   imageSize: '1K',
   imageRatio: '16:9',
+  searchApiKey: '',
 });
 const aiHasKey = ref(false);
 const aiHasImageKey = ref(false);
+const aiHasSearchKey = ref(false);
 const aiSaving = ref(false);
 const aiTesting = ref(false);
 const aiTestResult = ref('');
@@ -399,6 +401,7 @@ function aiPayload(): AiSettingsInput {
     imageModel: aiForm.imageModel,
     imageSize: aiForm.imageSize,
     imageRatio: aiForm.imageRatio,
+    searchApiKey: aiForm.searchApiKey || undefined,
   };
 }
 
@@ -424,6 +427,7 @@ onMounted(async () => {
     aiForm.imageRatio = config.imageRatio;
     aiHasKey.value = config.hasApiKey;
     aiHasImageKey.value = config.hasImageApiKey;
+    aiHasSearchKey.value = config.hasSearchApiKey;
   } catch {
     // 配置读取失败不阻塞设置页其余功能
   }
@@ -435,8 +439,10 @@ async function saveAi(): Promise<void> {
     const config = await updateAiSettingsApi(aiPayload());
     aiHasKey.value = config.hasApiKey;
     aiHasImageKey.value = config.hasImageApiKey;
+    aiHasSearchKey.value = config.hasSearchApiKey;
     aiForm.apiKey = '';
     aiForm.imageApiKey = '';
+    aiForm.searchApiKey = '';
     ElMessage.success('AI 配置已保存');
   } catch (error: unknown) {
     ElMessage.error(errorMessage(error) || '保存失败');
@@ -475,6 +481,16 @@ async function clearImageKey(): Promise<void> {
     const config = await updateAiSettingsApi({ imageApiKey: '' });
     aiHasImageKey.value = config.hasImageApiKey;
     ElMessage.success('已清除生图 API Key');
+  } catch (error: unknown) {
+    ElMessage.error(errorMessage(error) || '操作失败');
+  }
+}
+
+async function clearSearchKey(): Promise<void> {
+  try {
+    const config = await updateAiSettingsApi({ searchApiKey: '' });
+    aiHasSearchKey.value = config.hasSearchApiKey;
+    ElMessage.success('已清除联网搜索 API Key');
   } catch (error: unknown) {
     ElMessage.error(errorMessage(error) || '操作失败');
   }
@@ -955,6 +971,50 @@ async function save(): Promise<void> {
                   <ElButton type="primary" size="small" :loading="aiSaving" @click="saveAi">保存生图配置</ElButton>
                   <ElButton v-if="aiHasImageKey" text size="small" class="text-red-500!" @click="clearImageKey"
                     >清除生图 Key</ElButton
+                  >
+                </div>
+              </div>
+            </ElCollapseItem>
+
+            <!-- 联网搜索配置（LangSearch Web Search API） -->
+            <ElCollapseItem name="search">
+              <template #title>
+                <div class="flex items-center justify-between gap-2 w-full">
+                  <div class="flex items-center gap-2">
+                    <UIcon name="i-lucide-globe" class="h-4 w-4 text-(--el-color-primary)" />
+                    <span class="text-[13.5px] font-medium text-(--el-text-color-primary)">联网搜索（AI 对话）</span>
+                  </div>
+                  <ElTag size="small" effect="light" :type="aiHasSearchKey ? 'success' : 'info'" class="shrink-0">{{
+                    aiHasSearchKey ? '已启用' : '未启用'
+                  }}</ElTag>
+                </div>
+              </template>
+              <p class="mt-2 text-[12px] text-(--el-text-color-placeholder)">
+                接入 LangSearch 免费 Web Search API：配置 Key 后，AI
+                对话会在需要最新信息或站外资料时自动联网检索并标注来源。
+                <a
+                  href="https://langsearch.com/dashboard"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-(--el-color-primary)"
+                  >获取 API Key</a
+                >
+              </p>
+              <div class="space-y-3 mt-3">
+                <div>
+                  <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">LangSearch API 密钥</label>
+                  <ElInput
+                    v-model="aiForm.searchApiKey"
+                    type="password"
+                    show-password
+                    size="small"
+                    :placeholder="aiHasSearchKey ? '已配置，留空则不修改；输入新值覆盖' : '请输入 LangSearch API Key'"
+                  />
+                </div>
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  <ElButton type="primary" size="small" :loading="aiSaving" @click="saveAi">保存联网搜索配置</ElButton>
+                  <ElButton v-if="aiHasSearchKey" text size="small" class="text-red-500!" @click="clearSearchKey"
+                    >清除联网搜索 Key</ElButton
                   >
                 </div>
               </div>

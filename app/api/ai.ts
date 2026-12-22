@@ -32,6 +32,7 @@ export interface AiSettings {
   imageRatio: string;
   hasApiKey: boolean;
   hasImageApiKey: boolean;
+  hasSearchApiKey: boolean;
 }
 
 /** 表单可提交的配置子集（Key 可选：留空表示不修改） */
@@ -55,6 +56,7 @@ export interface AiSettingsInput {
   imageModel?: string;
   imageSize?: string;
   imageRatio?: string;
+  searchApiKey?: string;
 }
 
 export type AiGenerateType = 'slug' | 'summary' | 'polish' | 'polish-article';

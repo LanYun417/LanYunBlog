@@ -55,6 +55,8 @@ export interface AiSettings {
   imageSize: string;
   /** 生图宽高比：16:9 等 */
   imageRatio: string;
+  /** LangSearch 联网搜索 API Key（仅服务端使用，留空则不启用联网搜索） */
+  searchApiKey: string;
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
@@ -79,6 +81,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   imageModel: 'agnes-image-2.5-flash',
   imageSize: '1K',
   imageRatio: '16:9',
+  searchApiKey: '',
 };
 
 const MAX_KEY_LENGTH = 512;
@@ -238,16 +241,23 @@ export function getAiSettings(): AiSettings {
     imageModel: typeof saved.imageModel === 'string' && saved.imageModel.trim() ? saved.imageModel : d.imageModel,
     imageSize: typeof saved.imageSize === 'string' && saved.imageSize ? saved.imageSize : d.imageSize,
     imageRatio: typeof saved.imageRatio === 'string' && saved.imageRatio ? saved.imageRatio : d.imageRatio,
+    searchApiKey: typeof saved.searchApiKey === 'string' ? saved.searchApiKey : d.searchApiKey,
   };
 }
 
 /** 对外暴露的安全视图：不含 Key 明文 */
-export function publicAiSettings(): Omit<AiSettings, 'apiKey' | 'imageApiKey'> & {
+export function publicAiSettings(): Omit<AiSettings, 'apiKey' | 'imageApiKey' | 'searchApiKey'> & {
   hasApiKey: boolean;
   hasImageApiKey: boolean;
+  hasSearchApiKey: boolean;
 } {
-  const { apiKey, imageApiKey, ...rest } = getAiSettings();
-  return { ...rest, hasApiKey: Boolean(apiKey), hasImageApiKey: Boolean(imageApiKey) };
+  const { apiKey, imageApiKey, searchApiKey, ...rest } = getAiSettings();
+  return {
+    ...rest,
+    hasApiKey: Boolean(apiKey),
+    hasImageApiKey: Boolean(imageApiKey),
+    hasSearchApiKey: Boolean(searchApiKey),
+  };
 }
 
 /** 更新配置：只接受白名单字段并做校验；apiKey 传空字符串表示清空 Key */
@@ -344,6 +354,11 @@ export function updateAiSettings(input: Record<string, unknown>): void {
   if (typeof input.imageRatio === 'string') {
     if (!IMAGE_RATIOS.has(input.imageRatio)) throw new Error('无效的生图宽高比');
     next.imageRatio = input.imageRatio;
+  }
+  if (typeof input.searchApiKey === 'string') {
+    const key = input.searchApiKey.trim();
+    if (key.length > MAX_KEY_LENGTH) throw new Error('联网搜索 API Key 过长');
+    next.searchApiKey = key;
   }
 
   writeSetting('ai', next);
