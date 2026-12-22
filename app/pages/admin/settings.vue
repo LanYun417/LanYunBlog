@@ -526,337 +526,353 @@ async function save(): Promise<void> {
             <li>打字机效果：仅影响文章详情页正文的呈现方式</li>
           </ul>
         </div>
+      </div>
+    </div>
 
-        <!-- AI 文本模型配置 -->
-        <div class="admin-card px-5 py-5">
-          <ElCollapse v-model="activeAiPanels" accordion>
-            <ElCollapseItem name="text">
-              <template #title>
-                <div class="flex items-center justify-between gap-2 w-full">
-                  <div class="flex items-center gap-2">
-                    <UIcon name="i-lucide-brain" class="h-4 w-4 text-(--el-color-primary)" />
-                    <span class="text-[13.5px] font-medium text-(--el-text-color-primary)">AI 文本模型</span>
-                  </div>
-                  <ElTag size="small" effect="light" :type="aiHasKey ? 'success' : 'info'" class="shrink-0">{{
-                    aiHasKey ? '已配置' : '未配置'
-                  }}</ElTag>
+    <!-- AI 助手配置：全宽展示，避免挤在右栏 320px 窄列里看不清 -->
+    <div class="admin-card px-5 py-6">
+      <div class="mb-5">
+        <p class="text-[15px] font-semibold text-(--el-text-color-primary)">AI 助手配置</p>
+        <p class="mt-1 text-[12.5px] text-(--el-text-color-placeholder)">
+          文本模型、生图模型与联网搜索；所有 API Key 仅保存在服务端，接口不回显明文
+        </p>
+      </div>
+      <ElCollapse v-model="activeAiPanels" accordion>
+        <ElCollapseItem name="text">
+          <template #title>
+            <div class="flex w-full items-center justify-between gap-3 py-1">
+              <div class="flex items-center gap-3">
+                <span
+                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--el-color-primary-light-9) text-(--el-color-primary)"
+                >
+                  <UIcon name="i-lucide-brain" class="h-[18px] w-[18px]" />
+                </span>
+                <div class="text-left">
+                  <p class="text-[14px] font-medium text-(--el-text-color-primary)">AI 文本模型</p>
+                  <p class="mt-0.5 text-[11.5px] text-(--el-text-color-placeholder)">slug、摘要、润色与 AI 对话</p>
                 </div>
-              </template>
-              <p class="mt-2 text-[12px] text-(--el-text-color-placeholder)">
-                用于分类/标签/文章的 slug、摘要生成、全文润色与后台 AI 对话，Key 仅保存在服务端
-              </p>
-              <div class="mt-3 space-y-3">
-                <div>
-                  <div class="mb-1 flex items-center justify-between gap-2">
-                    <label class="text-[12px] text-(--el-text-color-secondary)">常用预设</label>
-                    <span class="text-[11px] text-(--el-text-color-placeholder)">只填充参数，不覆盖已填 Key</span>
-                  </div>
-                  <ElSelect
-                    v-model="aiPreset"
-                    size="small"
-                    class="w-full!"
-                    placeholder="选择常见模型快速填入（可再手动修改）"
-                    @change="applyAiPreset"
-                  >
-                    <ElOption
-                      v-for="preset in aiPresets"
-                      :key="preset.value"
-                      :label="preset.label"
-                      :value="preset.value"
-                    />
-                  </ElSelect>
+              </div>
+              <ElTag effect="light" :type="aiHasKey ? 'success' : 'info'" class="shrink-0">{{
+                aiHasKey ? '已配置' : '未配置'
+              }}</ElTag>
+            </div>
+          </template>
+          <p class="mt-2 text-[12.5px] text-(--el-text-color-placeholder)">
+            支持任意 OpenAI Chat Completions 兼容网关，Key 仅保存在服务端
+          </p>
+          <div class="mt-3 space-y-3">
+            <div class="grid grid-cols-1 gap-x-5 gap-y-3 md:grid-cols-2">
+              <div>
+                <div class="mb-1 flex items-center justify-between gap-2">
+                  <label class="text-[12px] text-(--el-text-color-secondary)">常用预设</label>
+                  <span class="text-[11px] text-(--el-text-color-placeholder)">只填充参数，不覆盖已填 Key</span>
                 </div>
-                <div>
-                  <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">API 格式</label>
-                  <ElInput size="small" model-value="OpenAI Chat Completions 格式" disabled />
+                <ElSelect
+                  v-model="aiPreset"
+                  size="small"
+                  class="w-full!"
+                  placeholder="选择常见模型快速填入（可再手动修改）"
+                  @change="applyAiPreset"
+                >
+                  <ElOption
+                    v-for="preset in aiPresets"
+                    :key="preset.value"
+                    :label="preset.label"
+                    :value="preset.value"
+                  />
+                </ElSelect>
+              </div>
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">API 格式</label>
+                <ElInput size="small" model-value="OpenAI Chat Completions 格式" disabled />
+              </div>
+              <div>
+                <div class="mb-1 flex items-center justify-between">
+                  <label class="text-[12px] text-(--el-text-color-secondary)">请求地址</label>
+                  <label class="flex cursor-pointer items-center gap-1.5 text-[11px] text-(--el-text-color-secondary)">
+                    <ElSwitch v-model="aiForm.fullUrl" size="small" />
+                    完整 URL
+                  </label>
                 </div>
-                <div>
-                  <div class="mb-1 flex items-center justify-between">
-                    <label class="text-[12px] text-(--el-text-color-secondary)">请求地址</label>
-                    <label
-                      class="flex cursor-pointer items-center gap-1.5 text-[11px] text-(--el-text-color-secondary)"
-                    >
-                      <ElSwitch v-model="aiForm.fullUrl" size="small" />
-                      完整 URL
-                    </label>
-                  </div>
-                  <ElInput v-model="aiForm.baseUrl" size="small" placeholder="例如 https://api.openai.com/v1" />
-                  <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">
-                    {{
-                      aiForm.fullUrl ? '按完整 URL 原样请求，不要以斜杠结尾' : '服务端点将自动补全 /chat/completions'
-                    }}
+                <ElInput v-model="aiForm.baseUrl" size="small" placeholder="例如 https://api.openai.com/v1" />
+                <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">
+                  {{ aiForm.fullUrl ? '按完整 URL 原样请求，不要以斜杠结尾' : '服务端点将自动补全 /chat/completions' }}
+                </p>
+              </div>
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">API 密钥</label>
+                <ElInput
+                  v-model="aiForm.apiKey"
+                  type="password"
+                  show-password
+                  size="small"
+                  :placeholder="aiHasKey ? '已配置，留空则不修改；输入新值覆盖' : '请输入 API Key'"
+                />
+              </div>
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">模型 ID</label>
+                <ElInput v-model="aiForm.model" size="small" placeholder="输入模型 ID（以所用服务商文档为准）" />
+              </div>
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">
+                  模型展示名称<span class="ml-1 font-normal text-(--el-text-color-placeholder)">（可选）</span>
+                </label>
+                <ElInput v-model="aiForm.modelName" size="small" placeholder="未设置时默认显示模型 ID" />
+              </div>
+            </div>
+
+            <ElDivider class="my-2!" />
+            <p class="text-[12px] font-medium text-(--el-text-color-secondary)">高级配置</p>
+
+            <div>
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">思考模式</label>
+              <ElSelect v-model="aiForm.thinkingMode" size="small" class="w-full!">
+                <ElOption
+                  v-for="item in thinkingModeOptions"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                />
+              </ElSelect>
+              <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">{{ currentThinkingHint }}</p>
+            </div>
+            <div v-if="aiForm.thinkingMode === 'custom'" class="grid grid-cols-2 gap-x-3 gap-y-2.5">
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">参数路径</label>
+                <ElInput
+                  v-model="aiForm.thinkingParam"
+                  size="small"
+                  class="w-full!"
+                  placeholder="如 chat_template_kwargs.enable_thinking"
+                />
+              </div>
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">参数值</label>
+                <ElInput v-model="aiForm.thinkingValue" size="small" class="w-full!" placeholder="true / false / low" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-x-5 gap-y-3 lg:grid-cols-3">
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">Temperature</label>
+                <ElInputNumber
+                  v-model="aiForm.temperature"
+                  size="small"
+                  :min="0"
+                  :max="2"
+                  :step="0.1"
+                  :precision="1"
+                  controls-position="right"
+                  class="w-full!"
+                  placeholder="默认"
+                />
+              </div>
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">Top P</label>
+                <ElInputNumber
+                  v-model="aiForm.topP"
+                  size="small"
+                  :min="0"
+                  :max="1"
+                  :step="0.05"
+                  :precision="2"
+                  controls-position="right"
+                  class="w-full!"
+                  placeholder="默认"
+                />
+              </div>
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">输入上限（Token）</label>
+                <ElInputNumber
+                  v-model="aiForm.maxInputTokens"
+                  size="small"
+                  :min="1024"
+                  :max="2000000"
+                  :step="1024"
+                  controls-position="right"
+                  class="w-full!"
+                  placeholder="32768"
+                />
+              </div>
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">输出上限（Token）</label>
+                <ElInputNumber
+                  v-model="aiForm.maxOutputTokens"
+                  size="small"
+                  :min="16"
+                  :max="65536"
+                  :step="64"
+                  controls-position="right"
+                  class="w-full!"
+                  placeholder="留空 = 模型自身最大输出"
+                />
+              </div>
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">slug 最大长度</label>
+                <ElInputNumber
+                  v-model="aiForm.maxResultSlug"
+                  size="small"
+                  :min="20"
+                  :max="120"
+                  :step="5"
+                  controls-position="right"
+                  class="w-full!"
+                  placeholder="60"
+                />
+              </div>
+            </div>
+            <p class="text-[11px] leading-relaxed text-(--el-text-color-placeholder)">
+              采样参数留空使用服务端最佳配置；输入上限用于 AI 对话自动压缩上下文（默认 32768）；输出上限留空时 AI
+              对话完全按模型自身最大输出（slug/摘要等短任务留空按任务默认）； slug 最大长度指 AI 生成 slug
+              时的字符上限（默认 60）
+            </p>
+
+            <div
+              class="rounded-lg border border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/60 px-3 py-2.5"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <label class="block text-[12.5px] font-medium text-(--el-text-color-primary)">多模态模型</label>
+                  <p class="mt-1 text-[11px] leading-relaxed text-(--el-text-color-placeholder)">
+                    开启后，"全文润色"会把正文中的图片一起发给模型，模型可结合图片理解上下文；非多模态模型请保持关闭。
                   </p>
                 </div>
-                <div>
-                  <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">API 密钥</label>
-                  <ElInput
-                    v-model="aiForm.apiKey"
-                    type="password"
-                    show-password
-                    size="small"
-                    :placeholder="aiHasKey ? '已配置，留空则不修改；输入新值覆盖' : '请输入 API Key'"
-                  />
-                </div>
-                <div>
-                  <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">模型 ID</label>
-                  <ElInput v-model="aiForm.model" size="small" placeholder="输入模型 ID（以所用服务商文档为准）" />
-                </div>
-                <div>
-                  <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">
-                    模型展示名称<span class="ml-1 font-normal text-(--el-text-color-placeholder)">（可选）</span>
-                  </label>
-                  <ElInput v-model="aiForm.modelName" size="small" placeholder="未设置时默认显示模型 ID" />
-                </div>
+                <ElSwitch v-model="aiForm.multimodal" size="small" />
+              </div>
+            </div>
 
-                <ElDivider class="my-2!" />
-                <p class="text-[12px] font-medium text-(--el-text-color-secondary)">高级配置</p>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <ElButton type="primary" size="small" :loading="aiSaving" @click="saveAi">保存文本模型配置</ElButton>
+              <ElButton size="small" :loading="aiTesting" @click="testAi">测试连通性</ElButton>
+              <ElButton v-if="aiHasKey" text size="small" class="text-red-500!" @click="clearAiKey">清除 Key</ElButton>
+            </div>
+            <p v-if="aiTestResult" class="text-[11px] text-(--el-color-success)">{{ aiTestResult }}</p>
+          </div>
+        </ElCollapseItem>
 
-                <div>
-                  <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">思考模式</label>
-                  <ElSelect v-model="aiForm.thinkingMode" size="small" class="w-full!">
-                    <ElOption
-                      v-for="item in thinkingModeOptions"
-                      :key="item.value"
-                      :label="item.label"
-                      :value="item.value"
-                    />
-                  </ElSelect>
-                  <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">{{ currentThinkingHint }}</p>
-                </div>
-                <div v-if="aiForm.thinkingMode === 'custom'" class="grid grid-cols-2 gap-x-3 gap-y-2.5">
-                  <div>
-                    <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">参数路径</label>
-                    <ElInput
-                      v-model="aiForm.thinkingParam"
-                      size="small"
-                      class="w-full!"
-                      placeholder="如 chat_template_kwargs.enable_thinking"
-                    />
-                  </div>
-                  <div>
-                    <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">参数值</label>
-                    <ElInput
-                      v-model="aiForm.thinkingValue"
-                      size="small"
-                      class="w-full!"
-                      placeholder="true / false / low"
-                    />
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-x-3 gap-y-2.5">
-                  <div>
-                    <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">Temperature</label>
-                    <ElInputNumber
-                      v-model="aiForm.temperature"
-                      size="small"
-                      :min="0"
-                      :max="2"
-                      :step="0.1"
-                      :precision="1"
-                      controls-position="right"
-                      class="w-full!"
-                      placeholder="默认"
-                    />
-                  </div>
-                  <div>
-                    <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">Top P</label>
-                    <ElInputNumber
-                      v-model="aiForm.topP"
-                      size="small"
-                      :min="0"
-                      :max="1"
-                      :step="0.05"
-                      :precision="2"
-                      controls-position="right"
-                      class="w-full!"
-                      placeholder="默认"
-                    />
-                  </div>
-                  <div>
-                    <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">输入上限（Token）</label>
-                    <ElInputNumber
-                      v-model="aiForm.maxInputTokens"
-                      size="small"
-                      :min="1024"
-                      :max="2000000"
-                      :step="1024"
-                      controls-position="right"
-                      class="w-full!"
-                      placeholder="32768"
-                    />
-                  </div>
-                  <div>
-                    <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">输出上限（Token）</label>
-                    <ElInputNumber
-                      v-model="aiForm.maxOutputTokens"
-                      size="small"
-                      :min="16"
-                      :max="65536"
-                      :step="64"
-                      controls-position="right"
-                      class="w-full!"
-                      placeholder="留空 = 模型自身最大输出"
-                    />
-                  </div>
-                  <div>
-                    <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">slug 最大长度</label>
-                    <ElInputNumber
-                      v-model="aiForm.maxResultSlug"
-                      size="small"
-                      :min="20"
-                      :max="120"
-                      :step="5"
-                      controls-position="right"
-                      class="w-full!"
-                      placeholder="60"
-                    />
-                  </div>
-                </div>
-                <p class="text-[11px] leading-relaxed text-(--el-text-color-placeholder)">
-                  采样参数留空使用服务端最佳配置；输入上限用于 AI 对话自动压缩上下文（默认 32768）；输出上限留空时 AI
-                  对话完全按模型自身最大输出（slug/摘要等短任务留空按任务默认）； slug 最大长度指 AI 生成 slug
-                  时的字符上限（默认 60）
-                </p>
-
-                <div
-                  class="rounded-lg border border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/60 px-3 py-2.5"
+        <!-- AI 生图模型配置 -->
+        <ElCollapseItem name="image">
+          <template #title>
+            <div class="flex w-full items-center justify-between gap-3 py-1">
+              <div class="flex items-center gap-3">
+                <span
+                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--el-color-primary-light-9) text-(--el-color-primary)"
                 >
-                  <div class="flex items-start justify-between gap-3">
-                    <div class="min-w-0">
-                      <label class="block text-[12.5px] font-medium text-(--el-text-color-primary)">多模态模型</label>
-                      <p class="mt-1 text-[11px] leading-relaxed text-(--el-text-color-placeholder)">
-                        开启后，"全文润色"会把正文中的图片一起发给模型，模型可结合图片理解上下文；非多模态模型请保持关闭。
-                      </p>
-                    </div>
-                    <ElSwitch v-model="aiForm.multimodal" size="small" />
-                  </div>
+                  <UIcon name="i-lucide-image" class="h-[18px] w-[18px]" />
+                </span>
+                <div class="text-left">
+                  <p class="text-[14px] font-medium text-(--el-text-color-primary)">AI 生图模型</p>
+                  <p class="mt-0.5 text-[11.5px] text-(--el-text-color-placeholder)">文章封面自动生成</p>
                 </div>
-
-                <div class="flex flex-wrap items-center gap-2 pt-1">
-                  <ElButton type="primary" size="small" :loading="aiSaving" @click="saveAi">保存文本模型配置</ElButton>
-                  <ElButton size="small" :loading="aiTesting" @click="testAi">测试连通性</ElButton>
-                  <ElButton v-if="aiHasKey" text size="small" class="text-red-500!" @click="clearAiKey"
-                    >清除 Key</ElButton
-                  >
-                </div>
-                <p v-if="aiTestResult" class="text-[11px] text-(--el-color-success)">{{ aiTestResult }}</p>
               </div>
-            </ElCollapseItem>
-
-            <!-- AI 生图模型配置 -->
-            <ElCollapseItem name="image">
-              <template #title>
-                <div class="flex items-center justify-between gap-2 w-full">
-                  <div class="flex items-center gap-2">
-                    <UIcon name="i-lucide-image" class="h-4 w-4 text-(--el-color-primary)" />
-                    <span class="text-[13.5px] font-medium text-(--el-text-color-primary)"
-                      >AI 生图模型（文章封面）</span
-                    >
-                  </div>
-                  <ElTag size="small" effect="light" :type="aiHasImageKey ? 'success' : 'info'" class="shrink-0">{{
-                    aiHasImageKey ? '已配置' : '未配置'
-                  }}</ElTag>
-                </div>
-              </template>
-              <p class="mt-2 text-[12px] text-(--el-text-color-placeholder)">
-                文本模型根据文章内容写提示词，再交给生图模型出图，服务端自动转为 1600×900 WebP 封面
-              </p>
-              <div class="space-y-3 mt-3">
-                <div>
-                  <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">生图 API 密钥</label>
-                  <ElInput
-                    v-model="aiForm.imageApiKey"
-                    type="password"
-                    show-password
-                    size="small"
-                    :placeholder="aiHasImageKey ? '已配置，留空则不修改；输入新值覆盖' : '请输入 Agnes API Key'"
+              <ElTag effect="light" :type="aiHasImageKey ? 'success' : 'info'" class="shrink-0">{{
+                aiHasImageKey ? '已配置' : '未配置'
+              }}</ElTag>
+            </div>
+          </template>
+          <p class="mt-2 text-[12.5px] text-(--el-text-color-placeholder)">
+            文本模型根据文章内容写提示词，再交给生图模型出图，服务端自动转为 1600×900 WebP 封面
+          </p>
+          <div class="mt-3 grid grid-cols-1 gap-x-5 gap-y-3 md:grid-cols-2">
+            <div>
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">生图 API 密钥</label>
+              <ElInput
+                v-model="aiForm.imageApiKey"
+                type="password"
+                show-password
+                size="small"
+                :placeholder="aiHasImageKey ? '已配置，留空则不修改；输入新值覆盖' : '请输入 Agnes API Key'"
+              />
+            </div>
+            <div>
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">生图地址</label>
+              <ElInput v-model="aiForm.imageBaseUrl" size="small" placeholder="https://api.agnes-ai.cn/v1" />
+              <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">自动补全 /images/generations</p>
+            </div>
+            <div>
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">生图模型</label>
+              <ElInput v-model="aiForm.imageModel" size="small" placeholder="agnes-image-2.5-flash" />
+            </div>
+            <div class="grid grid-cols-2 gap-2 md:col-span-2">
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">尺寸档位</label>
+                <ElSelect v-model="aiForm.imageSize" size="small" class="w-full!">
+                  <ElOption v-for="size in ['1K', '2K', '3K', '4K']" :key="size" :label="size" :value="size" />
+                </ElSelect>
+              </div>
+              <div>
+                <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">宽高比</label>
+                <ElSelect v-model="aiForm.imageRatio" size="small" class="w-full!">
+                  <ElOption
+                    v-for="ratio in ['16:9', '4:3', '3:2', '1:1', '3:4', '9:16']"
+                    :key="ratio"
+                    :label="ratio"
+                    :value="ratio"
                   />
-                </div>
-                <div>
-                  <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">生图地址</label>
-                  <ElInput v-model="aiForm.imageBaseUrl" size="small" placeholder="https://api.agnes-ai.cn/v1" />
-                  <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">自动补全 /images/generations</p>
-                </div>
-                <div>
-                  <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">生图模型</label>
-                  <ElInput v-model="aiForm.imageModel" size="small" placeholder="agnes-image-2.5-flash" />
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <div>
-                    <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">尺寸档位</label>
-                    <ElSelect v-model="aiForm.imageSize" size="small" class="w-full!">
-                      <ElOption v-for="size in ['1K', '2K', '3K', '4K']" :key="size" :label="size" :value="size" />
-                    </ElSelect>
-                  </div>
-                  <div>
-                    <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">宽高比</label>
-                    <ElSelect v-model="aiForm.imageRatio" size="small" class="w-full!">
-                      <ElOption
-                        v-for="ratio in ['16:9', '4:3', '3:2', '1:1', '3:4', '9:16']"
-                        :key="ratio"
-                        :label="ratio"
-                        :value="ratio"
-                      />
-                    </ElSelect>
-                  </div>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2 pt-1">
-                  <ElButton type="primary" size="small" :loading="aiSaving" @click="saveAi">保存生图配置</ElButton>
-                  <ElButton v-if="aiHasImageKey" text size="small" class="text-red-500!" @click="clearImageKey"
-                    >清除生图 Key</ElButton
-                  >
-                </div>
+                </ElSelect>
               </div>
-            </ElCollapseItem>
+            </div>
 
-            <!-- 联网搜索配置（LangSearch Web Search API） -->
-            <ElCollapseItem name="search">
-              <template #title>
-                <div class="flex items-center justify-between gap-2 w-full">
-                  <div class="flex items-center gap-2">
-                    <UIcon name="i-lucide-globe" class="h-4 w-4 text-(--el-color-primary)" />
-                    <span class="text-[13.5px] font-medium text-(--el-text-color-primary)">联网搜索（AI 对话）</span>
-                  </div>
-                  <ElTag size="small" effect="light" :type="aiHasSearchKey ? 'success' : 'info'" class="shrink-0">{{
-                    aiHasSearchKey ? '已启用' : '未启用'
-                  }}</ElTag>
-                </div>
-              </template>
-              <p class="mt-2 text-[12px] text-(--el-text-color-placeholder)">
-                接入 LangSearch 免费 Web Search API：配置 Key 后，AI
-                对话会在需要最新信息或站外资料时自动联网检索并标注来源。
-                <a
-                  href="https://langsearch.com/dashboard"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-(--el-color-primary)"
-                  >获取 API Key</a
+            <div class="col-span-full flex flex-wrap items-center gap-2 pt-1">
+              <ElButton type="primary" size="small" :loading="aiSaving" @click="saveAi">保存生图配置</ElButton>
+              <ElButton v-if="aiHasImageKey" text size="small" class="text-red-500!" @click="clearImageKey"
+                >清除生图 Key</ElButton
+              >
+            </div>
+          </div>
+        </ElCollapseItem>
+
+        <!-- 联网搜索配置（LangSearch Web Search API） -->
+        <ElCollapseItem name="search">
+          <template #title>
+            <div class="flex w-full items-center justify-between gap-3 py-1">
+              <div class="flex items-center gap-3">
+                <span
+                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--el-color-primary-light-9) text-(--el-color-primary)"
                 >
-              </p>
-              <div class="space-y-3 mt-3">
-                <div>
-                  <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">LangSearch API 密钥</label>
-                  <ElInput
-                    v-model="aiForm.searchApiKey"
-                    type="password"
-                    show-password
-                    size="small"
-                    :placeholder="aiHasSearchKey ? '已配置，留空则不修改；输入新值覆盖' : '请输入 LangSearch API Key'"
-                  />
-                </div>
-                <div class="flex flex-wrap items-center gap-2 pt-1">
-                  <ElButton type="primary" size="small" :loading="aiSaving" @click="saveAi">保存联网搜索配置</ElButton>
-                  <ElButton v-if="aiHasSearchKey" text size="small" class="text-red-500!" @click="clearSearchKey"
-                    >清除联网搜索 Key</ElButton
-                  >
+                  <UIcon name="i-lucide-globe" class="h-[18px] w-[18px]" />
+                </span>
+                <div class="text-left">
+                  <p class="text-[14px] font-medium text-(--el-text-color-primary)">联网搜索</p>
+                  <p class="mt-0.5 text-[11.5px] text-(--el-text-color-placeholder)">AI 对话联网检索并标注来源</p>
                 </div>
               </div>
-            </ElCollapseItem>
-          </ElCollapse>
-        </div>
-      </div>
+              <ElTag effect="light" :type="aiHasSearchKey ? 'success' : 'info'" class="shrink-0">{{
+                aiHasSearchKey ? '已启用' : '未启用'
+              }}</ElTag>
+            </div>
+          </template>
+          <p class="mt-2 text-[12px] text-(--el-text-color-placeholder)">
+            接入 LangSearch 免费 Web Search API：配置 Key 后，AI
+            对话会在需要最新信息或站外资料时自动联网检索并标注来源。
+            <a
+              href="https://langsearch.com/dashboard"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-(--el-color-primary)"
+              >获取 API Key</a
+            >
+          </p>
+          <div class="space-y-3 mt-3">
+            <div>
+              <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">LangSearch API 密钥</label>
+              <ElInput
+                v-model="aiForm.searchApiKey"
+                type="password"
+                show-password
+                size="small"
+                :placeholder="aiHasSearchKey ? '已配置，留空则不修改；输入新值覆盖' : '请输入 LangSearch API Key'"
+              />
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <ElButton type="primary" size="small" :loading="aiSaving" @click="saveAi">保存联网搜索配置</ElButton>
+              <ElButton v-if="aiHasSearchKey" text size="small" class="text-red-500!" @click="clearSearchKey"
+                >清除联网搜索 Key</ElButton
+              >
+            </div>
+          </div>
+        </ElCollapseItem>
+      </ElCollapse>
     </div>
   </div>
 </template>
