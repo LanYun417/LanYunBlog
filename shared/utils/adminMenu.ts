@@ -73,6 +73,7 @@ export const DEFAULT_ADMIN_MENU: AdminMenuGroup[] = [
       { path: '/admin/links', title: '友链管理', icon: 'i-lucide-link' },
       { path: '/admin/about', title: '关于我', icon: 'i-lucide-user-round' },
       { path: '/admin/settings', title: '站点设置', icon: 'i-lucide-settings' },
+      { path: '/admin/ai', title: 'AI 助手', icon: 'i-lucide-bot' },
       { path: '/admin/menus', title: '菜单管理', icon: 'i-lucide-list-tree' },
     ],
   },
