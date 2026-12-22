@@ -130,6 +130,7 @@ export default defineEventHandler(async (event) => {
       const tools = webSearchEnabled ? [...ARTICLE_TOOLS, WEB_SEARCH_TOOL] : ARTICLE_TOOLS;
       const MAX_TOOL_ROUNDS = 4;
       let rounds = 0;
+      const contentFilter = createLeadingTimeFilter();
       /** 最后一轮上游回传的上下文占用；网关不支持 include_usage 时为空 */
       let upstreamUsage: ChatUsage | undefined;
       /** 累计输出 token（多轮工具调用时逐轮累加） */
@@ -146,8 +147,11 @@ export default defineEventHandler(async (event) => {
               sendEvent({ type: 'reasoning', content: delta.reasoning });
             }
             if (delta.content) {
-              partialContent += delta.content;
-              sendEvent({ type: 'content', content: delta.content });
+              const visible = contentFilter.push(delta.content);
+              if (visible) {
+                partialContent += visible;
+                sendEvent({ type: 'content', content: visible });
+              }
             }
           },
         });
@@ -178,6 +182,13 @@ export default defineEventHandler(async (event) => {
           messages.push({ role: 'tool', tool_call_id: call.id, content: output });
         }
         rounds += 1;
+      }
+
+      // 放出开头缓冲里剩余的正文（不足时间前缀长度或根本不是前缀的情况）
+      const tail = contentFilter.flush();
+      if (tail) {
+        partialContent += tail;
+        sendEvent({ type: 'content', content: tail });
       }
 
       if (!partialContent.trim() && !partialReasoning.trim()) {

@@ -118,7 +118,9 @@ watch(
 const rendered = computed(() => {
   if (props.role !== 'assistant' || !props.content) return '';
   const html = marked.parse(props.content, { gfm: true, breaks: true, async: false }) as string;
-  return DOMPurify.sanitize(html, { USE_PROFILES: { html: true }, ADD_ATTR: ['target', 'rel'] });
+  const sanitized = DOMPurify.sanitize(html, { USE_PROFILES: { html: true }, ADD_ATTR: ['target', 'rel'] });
+  // 回答里的链接一律新标签页打开，避免点开来源链接后覆盖当前对话
+  return sanitized.replace(/<a\s+(?![^>]*\btarget=)/gi, '<a target="_blank" rel="noopener noreferrer" ');
 });
 
 /** 流式结束后再给代码块做高亮与复制按钮（流式过程中反复重渲染，不做重活） */
