@@ -96,7 +96,33 @@ const CHAT_SYSTEM_PROMPT =
   '先检索再回答，并注明引用的文章标题与链接（/articles/<slug>）。知识库里没有相关内容时如实说明。';
 
 const SUMMARY_SYSTEM_PROMPT =
-  '你是对话摘要压缩器。把给出的较早对话压缩为简洁摘要，保留关键事实、用户偏好、已给结论与未完成事项；不要编造，不要输出开场白或解释，直接输出摘要正文。';
+  '你是对话摘要压缩器。把给出的较早对话压缩为简洁摘要，保留关键事实、用户偏好、已给结论、未完成事项与关键时间点；不要编造，不要输出开场白或解释，直接输出摘要正文。';
+
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+
+/** 与数据库 datetime('now','localtime') 对齐的本地时间字符串，附星期便于模型判断 */
+function formatChatTime(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())} 星期${WEEKDAYS[date.getDay()]}`;
+}
+
+/** 服务器本地时区标签（如 UTC+8），帮助模型把本地时间换算到绝对时间 */
+function localTimezoneLabel(date: Date): string {
+  const offset = -date.getTimezoneOffset();
+  const sign = offset >= 0 ? '+' : '-';
+  const hours = Math.floor(Math.abs(offset) / 60);
+  const minutes = Math.abs(offset) % 60;
+  return `UTC${sign}${hours}${minutes ? `:${String(minutes).padStart(2, '0')}` : ''}`;
+}
+
+/** 注入此刻时间与时区，并说明历史消息时间前缀的含义，让模型区分提问、回答与当前时刻 */
+function timeContext(now: Date): string {
+  return (
+    `当前时间：${formatChatTime(now)}（${localTimezoneLabel(now)}，服务器本地时间）。` +
+    '历史消息前的 [YYYY-MM-DD HH:MM:SS] 为该条消息的发送时间（用户提问或助手回答的时间）；' +
+    '回答涉及「现在 / 今天 / 此刻」时，以此处「当前时间」为准。'
+  );
+}
 
 const DEFAULT_MAX_INPUT = 32768;
 const DEFAULT_CHAT_OUTPUT = 2048;
@@ -224,31 +250,38 @@ export function estimateTokens(text: string): number {
   return Math.ceil(wide * 1.05 + ascii / 3.8);
 }
 
+/** 给历史消息正文加上发送时间前缀；同时用于 token 估算，保证预算一致 */
+function withMessageTime(message: ChatMessage): string {
+  return message.createdAt ? `[${message.createdAt}] ${message.content}` : message.content;
+}
+
 function messageTokens(message: ChatMessage): number {
-  return estimateTokens(message.content) + MESSAGE_OVERHEAD;
+  return estimateTokens(withMessageTime(message)) + MESSAGE_OVERHEAD;
 }
 
-function buildSystemPrompt(summary: string): string {
-  return summary ? `${CHAT_SYSTEM_PROMPT}\n\n[较早对话摘要（自动压缩）]\n${summary}` : CHAT_SYSTEM_PROMPT;
+function buildSystemPrompt(summary: string, now: Date): string {
+  const base = `${CHAT_SYSTEM_PROMPT}\n\n${timeContext(now)}`;
+  return summary ? `${base}\n\n[较早对话摘要（自动压缩）]\n${summary}` : base;
 }
 
-function toTurnsMessages(summary: string, turns: ChatMessage[]): ChatCompletionMessage[] {
-  const messages: ChatCompletionMessage[] = [{ role: 'system', content: buildSystemPrompt(summary) }];
+function toTurnsMessages(summary: string, turns: ChatMessage[], now: Date): ChatCompletionMessage[] {
+  const messages: ChatCompletionMessage[] = [{ role: 'system', content: buildSystemPrompt(summary, now) }];
   for (const turn of turns) {
     if (!turn.content.trim()) continue;
-    messages.push({ role: turn.role, content: turn.content });
+    messages.push({ role: turn.role, content: withMessageTime(turn) });
   }
   return messages;
 }
 
-function contextTokens(summary: string, turns: ChatMessage[]): number {
-  return estimateTokens(buildSystemPrompt(summary)) + turns.reduce((sum, turn) => sum + messageTokens(turn), 0);
+function contextTokens(summary: string, turns: ChatMessage[], now: Date): number {
+  return estimateTokens(buildSystemPrompt(summary, now)) + turns.reduce((sum, turn) => sum + messageTokens(turn), 0);
 }
 
-/** 省略文中的 code 块结构保留，长消息用于摘要时截断到合理长度 */
+/** 省略文中的 code 块结构保留，长消息用于摘要时截断到合理长度；保留时间便于摘要延续时间线 */
 function messageForSummary(message: ChatMessage): string {
   const label = message.role === 'user' ? '用户' : '助手';
-  return `${label}：${message.content.slice(0, 6000)}`;
+  const time = message.createdAt ? `（${message.createdAt}）` : '';
+  return `${label}${time}：${message.content.slice(0, 6000)}`;
 }
 
 /** 请求上游把一段较早对话压缩成摘要；失败返回空字符串，由调用方决定降级 */
@@ -330,6 +363,7 @@ export async function buildChatContext(
   config: AiSettings,
   onCompressing?: () => void,
 ): Promise<ChatContextResult> {
+  const now = new Date();
   const all = listMessages(conversation.id);
   const pending = all.filter((message) => message.id > conversation.summarizedUntil);
   const inputLimit = config.maxInputTokens ?? DEFAULT_MAX_INPUT;
@@ -340,9 +374,9 @@ export async function buildChatContext(
   const budget = Math.max(1024, inputLimit - outputTokens);
   const threshold = Math.floor(budget * 0.85);
 
-  if (contextTokens(conversation.summary, pending) <= threshold) {
+  if (contextTokens(conversation.summary, pending, now) <= threshold) {
     return {
-      messages: toTurnsMessages(conversation.summary, pending),
+      messages: toTurnsMessages(conversation.summary, pending, now),
       compressed: false,
       summary: conversation.summary,
     };
@@ -368,7 +402,7 @@ export async function buildChatContext(
   if (!oldMessages.length) {
     // 仅有一条超大消息，无法压缩更早内容，原样返回
     return {
-      messages: toTurnsMessages(conversation.summary, pending),
+      messages: toTurnsMessages(conversation.summary, pending, now),
       compressed: false,
       summary: conversation.summary,
     };
@@ -410,7 +444,7 @@ export async function buildChatContext(
       .prepare('UPDATE chat_conversations SET summary = ?, summarized_until = ? WHERE id = ?')
       .run(summary, lastOld?.id ?? conversation.summarizedUntil, conversation.id);
     return {
-      messages: toTurnsMessages(summary, keepMessages),
+      messages: toTurnsMessages(summary, keepMessages, now),
       compressed: true,
       summary,
     };
@@ -418,9 +452,9 @@ export async function buildChatContext(
 
   // 压缩失败：不持久化，本次丢弃最旧消息直到回到预算内（始终保留最后一条）
   const trimmed = [...pending];
-  while (trimmed.length > 1 && contextTokens(conversation.summary, trimmed) > threshold) trimmed.shift();
+  while (trimmed.length > 1 && contextTokens(conversation.summary, trimmed, now) > threshold) trimmed.shift();
   return {
-    messages: toTurnsMessages(conversation.summary, trimmed),
+    messages: toTurnsMessages(conversation.summary, trimmed, now),
     compressed: false,
     summary: conversation.summary,
   };

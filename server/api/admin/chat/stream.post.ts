@@ -2,14 +2,14 @@
  * 后台 AI 对话：发送消息并流式返回（SSE）。
  *
  * 事件体（data: JSON）：
- * - start      { conversationId, title, model }
+ * - start      { conversationId, title, model, userMessageId, userCreatedAt }
  * - status     { text }              压缩上下文等阶段提示，空串表示结束
  * - compressed { summary }           本轮触发了上下文自动压缩
  * - reasoning  { content }           思考型模型的思考增量
  * - content    { content }           正文增量
- * - done       { conversationId, title, messageId, content, reasoning }
+ * - done       { conversationId, title, messageId, createdAt, content, reasoning }
  * - error      { message }
- * - aborted    { conversationId }    用户主动停止，已保存已生成的片段
+ * - aborted    { conversationId, createdAt? }  用户主动停止，已保存已生成的片段
  *
  * 校验/配置错误在建立流之前以正常 JSON 响应返回（HTTP 4xx），
  * 建立流后上游或压缩失败走 error 事件。
@@ -75,7 +75,14 @@ export default defineEventHandler(async (event) => {
     }
   });
 
-  sendEvent({ type: 'start', conversationId, title, model: config.model, userMessageId: userMessage.id });
+  sendEvent({
+    type: 'start',
+    conversationId,
+    title,
+    model: config.model,
+    userMessageId: userMessage.id,
+    userCreatedAt: userMessage.createdAt,
+  });
 
   void (async () => {
     let partialContent = '';
@@ -139,20 +146,22 @@ export default defineEventHandler(async (event) => {
         conversationId,
         title,
         messageId: saved.id,
+        createdAt: saved.createdAt,
         content: partialContent,
         reasoning: partialReasoning,
         compressed: context.compressed,
       });
     } catch (error: unknown) {
+      let partialCreatedAt = '';
       if (partialContent || partialReasoning) {
         try {
-          addMessage(conversationId, 'assistant', partialContent, partialReasoning);
+          partialCreatedAt = addMessage(conversationId, 'assistant', partialContent, partialReasoning).createdAt;
         } catch {
           // 部分结果保存失败不影响通知客户端
         }
       }
       if (aborted) {
-        sendEvent({ type: 'aborted', conversationId });
+        sendEvent({ type: 'aborted', conversationId, createdAt: partialCreatedAt || undefined });
       } else {
         sendEvent({
           type: 'error',

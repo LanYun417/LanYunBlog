@@ -7,9 +7,20 @@ const props = defineProps<{
   role: 'user' | 'assistant';
   content: string;
   reasoning?: string;
+  createdAt?: string;
   streaming?: boolean;
   error?: string;
 }>();
+
+/** 消息时间：当天显示 HH:mm，跨天显示 MM-DD HH:mm，title 保留完整时间 */
+function formatMessageTime(value: string): string {
+  const date = new Date(value.replace(' ', 'T'));
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const hm = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const sameDay = date.toDateString() === new Date().toDateString();
+  return sameDay ? hm : `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${hm}`;
+}
 
 const contentRef = ref<HTMLElement | null>(null);
 const reasoningRef = ref<HTMLElement | null>(null);
@@ -136,6 +147,9 @@ watch(
       </div>
 
       <div v-if="role === 'user'" class="chat-bubble-user">{{ content }}</div>
+      <span v-if="role === 'user' && createdAt" class="chat-msg-time" :title="createdAt">
+        {{ formatMessageTime(createdAt) }}
+      </span>
 
       <div v-else class="chat-assistant-body">
         <!-- eslint-disable vue/no-v-html -- Markdown 已由 DOMPurify 清洗 -->
@@ -157,8 +171,11 @@ watch(
           <span>{{ error }}</span>
         </div>
 
-        <div v-if="!streaming && content" class="chat-msg-actions">
-          <button type="button" class="chat-action" @click="copyAll">{{ copied ? '已复制' : '复制' }}</button>
+        <div v-if="!streaming && (content || createdAt)" class="chat-msg-actions">
+          <button v-if="content" type="button" class="chat-action" @click="copyAll">
+            {{ copied ? '已复制' : '复制' }}
+          </button>
+          <span v-if="createdAt" class="chat-msg-time" :title="createdAt">{{ formatMessageTime(createdAt) }}</span>
         </div>
       </div>
     </div>
@@ -307,7 +324,16 @@ watch(
 }
 
 .chat-msg-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-top: 4px;
+}
+
+.chat-msg-time {
+  color: var(--el-text-color-placeholder);
+  font-size: 11px;
+  line-height: 1;
 }
 
 .chat-action {

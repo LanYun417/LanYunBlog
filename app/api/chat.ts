@@ -24,7 +24,14 @@ export interface ChatMessage {
 }
 
 export type ChatStreamEvent =
-  | { type: 'start'; conversationId: number; title: string; model: string; userMessageId?: number }
+  | {
+      type: 'start';
+      conversationId: number;
+      title: string;
+      model: string;
+      userMessageId?: number;
+      userCreatedAt?: string;
+    }
   | { type: 'status'; text: string }
   | { type: 'compressed'; summary: string }
   | { type: 'reasoning'; content: string }
@@ -34,12 +41,13 @@ export type ChatStreamEvent =
       conversationId: number;
       title: string;
       messageId: number;
+      createdAt?: string;
       content: string;
       reasoning: string;
       compressed: boolean;
     }
   | { type: 'error'; message: string }
-  | { type: 'aborted'; conversationId: number };
+  | { type: 'aborted'; conversationId: number; createdAt?: string };
 
 export function listChatConversationsApi(): Promise<ChatConversationSummary[]> {
   return get<ChatConversationSummary[]>('/admin/chat/conversations');

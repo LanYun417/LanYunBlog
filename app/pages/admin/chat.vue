@@ -19,6 +19,7 @@ interface UiMessage {
   role: 'user' | 'assistant';
   content: string;
   reasoning: string;
+  createdAt?: string;
   streaming?: boolean;
   error?: string;
 }
@@ -108,6 +109,7 @@ async function selectConversation(item: ChatConversationSummary): Promise<void> 
       role: message.role,
       content: message.content,
       reasoning: message.reasoning || '',
+      createdAt: message.createdAt,
     }));
     await nextTick();
     scrollToBottom(true);
@@ -232,6 +234,7 @@ async function sendMessage(): Promise<void> {
       case 'start':
         currentId.value = event.conversationId;
         if (event.title) activeTitle.value = event.title;
+        if (event.userCreatedAt) userMessage.createdAt = event.userCreatedAt;
         break;
       case 'status':
         statusText.value = event.text || '';
@@ -251,6 +254,7 @@ async function sendMessage(): Promise<void> {
       case 'done':
         assistant.content = event.content;
         assistant.reasoning = event.reasoning || assistant.reasoning;
+        assistant.createdAt = event.createdAt;
         assistant.streaming = false;
         if (event.title) activeTitle.value = event.title;
         statusText.value = '';
@@ -264,6 +268,7 @@ async function sendMessage(): Promise<void> {
         break;
       case 'aborted':
         assistant.streaming = false;
+        assistant.createdAt = event.createdAt;
         statusText.value = '';
         if (!assistant.content && !assistant.reasoning) assistant.error = '已停止生成';
         break;
@@ -477,6 +482,7 @@ onMounted(async () => {
               :role="message.role"
               :content="message.content"
               :reasoning="message.reasoning"
+              :created-at="message.createdAt"
               :streaming="message.streaming"
               :error="message.error"
             />
