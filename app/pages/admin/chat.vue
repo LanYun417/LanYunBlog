@@ -6,8 +6,10 @@ import {
   listChatConversationsApi,
   renameChatConversationApi,
   streamChatApi,
+  useSiteApi,
   type ChatConversationSummary,
   type ChatStreamEvent,
+  type ChatUsage,
 } from '~/api';
 import { errorMessage } from '~/utils/error';
 import { isThinkingOffMode } from '#shared/utils/aiThinking';
@@ -22,6 +24,14 @@ interface UiMessage {
   createdAt?: string;
   streaming?: boolean;
   error?: string;
+  /** 发送时间（毫秒时间戳） */
+  sentAt?: number;
+  /** 回答完成时间（毫秒时间戳） */
+  completedAt?: number;
+  /** 本轮回答耗时（毫秒） */
+  durationMs?: number;
+  /** 本轮 token 用量 */
+  usage?: ChatUsage;
 }
 
 const conversations = ref<ChatConversationSummary[]>([]);
@@ -59,6 +69,7 @@ function toggleThinking(): void {
   }
 }
 const messageListRef = ref<HTMLElement | null>(null);
+const inputRef = ref<{ focus: () => void } | null>(null);
 let controller: AbortController | null = null;
 let localSeq = 0;
 let contentResizeObserver: ResizeObserver | null = null;
@@ -67,7 +78,39 @@ const BOTTOM_THRESHOLD = 160;
 const atBottom = ref(true);
 const showScrollBottom = ref(false);
 
+/** 上下文（输入）上限：用于展示上下文占用比例 */
+const contextLimit = ref(32768);
+/** 作者头像：用户消息头像跟随「关于我」里的头像 */
+const { data: siteData } = await useSiteApi();
+const authorAvatar = computed(() => siteData.value?.author?.avatar || '');
+
 const hasMessages = computed(() => messages.value.length > 0);
+
+/** 最近一轮的上下文占用（token 数与百分比） */
+const contextUsage = computed(() => {
+  const last = [...messages.value].reverse().find((message) => message.usage?.promptTokens);
+  if (!last?.usage) return null;
+  const limit = last.usage.contextLimit || contextLimit.value;
+  return {
+    tokens: last.usage.promptTokens,
+    limit,
+    percent: limit ? Math.min(100, Math.round((last.usage.promptTokens / limit) * 100)) : 0,
+  };
+});
+
+/** token 数：过万折成 k */
+function formatTokens(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '0';
+  if (value >= 1000) return `${(value / 1000).toFixed(1)}k`;
+  return String(Math.round(value));
+}
+
+/** 解析服务端时间（'YYYY-MM-DD HH:MM:SS'）为毫秒时间戳 */
+function parseServerTime(value: string): number {
+  if (!value) return 0;
+  const timestamp = new Date(value.replace(' ', 'T')).getTime();
+  return Number.isNaN(timestamp) ? 0 : timestamp;
+}
 
 function formatTime(value: string): string {
   if (!value) return '';
@@ -135,6 +178,20 @@ async function selectConversation(item: ChatConversationSummary): Promise<void> 
       content: message.content,
       reasoning: message.reasoning || '',
       createdAt: message.createdAt,
+      sentAt: parseServerTime(message.createdAt),
+      // 助手消息的落库时间即回答完成时间
+      completedAt: message.role === 'assistant' ? parseServerTime(message.createdAt) : undefined,
+      durationMs: message.durationMs || undefined,
+      usage:
+        message.promptTokens > 0
+          ? {
+              promptTokens: message.promptTokens,
+              completionTokens: message.completionTokens,
+              totalTokens: message.promptTokens + message.completionTokens,
+              contextLimit: contextLimit.value,
+              source: message.usageSource === 'estimated' ? 'estimated' : 'upstream',
+            }
+          : undefined,
     }));
     // 先结束 loading 让消息列表真正渲染，再滚到底部；否则滚动时容器几乎是空的
     loadingMessages.value = false;
@@ -240,7 +297,13 @@ async function sendMessage(): Promise<void> {
   if (!text || sending.value) return;
 
   input.value = '';
-  const userMessage: UiMessage = { id: `u-${++localSeq}`, role: 'user', content: text, reasoning: '' };
+  const userMessage: UiMessage = {
+    id: `u-${++localSeq}`,
+    role: 'user',
+    content: text,
+    reasoning: '',
+    sentAt: Date.now(),
+  };
   const assistantMessage: UiMessage = {
     id: `a-${++localSeq}`,
     role: 'assistant',
@@ -278,11 +341,22 @@ async function sendMessage(): Promise<void> {
         assistant.content += event.content;
         scrollToBottom();
         break;
+      case 'usage':
+        assistant.usage = {
+          promptTokens: event.promptTokens,
+          completionTokens: event.completionTokens,
+          totalTokens: event.totalTokens,
+          contextLimit: event.contextLimit,
+          source: event.source,
+        };
+        break;
       case 'done':
         assistant.content = event.content;
         assistant.reasoning = event.reasoning || assistant.reasoning;
         assistant.createdAt = event.createdAt;
         assistant.streaming = false;
+        assistant.completedAt = Date.now();
+        if (event.durationMs) assistant.durationMs = event.durationMs;
         if (event.title) activeTitle.value = event.title;
         statusText.value = '';
         scrollToBottom();
@@ -335,6 +409,9 @@ async function sendMessage(): Promise<void> {
     statusText.value = '';
     scrollToBottom();
     void refreshConversations();
+    // 输出结束（正常 / 出错 / 手动停止）后把焦点还回输入框，方便连续追问
+    await nextTick();
+    inputRef.value?.focus();
   }
 }
 
@@ -366,6 +443,7 @@ onMounted(async () => {
   try {
     const config = await getAiSettingsApi();
     modelLabel.value = config.modelName || config.model || 'AI 助手';
+    contextLimit.value = config.maxInputTokens ?? 32768;
     // 全局「思考模式」为关闭思考类方案时视为模型不支持思考，聊天页不提供开关
     thinkingSupported.value = !isThinkingOffMode(config.thinkingMode);
   } catch {
@@ -478,6 +556,21 @@ onBeforeUnmount(() => {
         >
           <UIcon name="i-lucide-sparkles" class="h-3.5 w-3.5" />{{ modelLabel }}
         </span>
+        <!-- 上下文占用：最近一轮送入模型的 token 与上限占比 -->
+        <span
+          v-if="contextUsage"
+          class="hidden shrink-0 items-center gap-1.5 text-[11.5px] text-(--el-text-color-placeholder) sm:inline-flex"
+          :title="`上下文 ${contextUsage.tokens} / ${contextUsage.limit} token（占用 ${contextUsage.percent}%）`"
+        >
+          <UIcon name="i-lucide-gauge" class="h-3.5 w-3.5" />
+          上下文 {{ formatTokens(contextUsage.tokens) }} / {{ formatTokens(contextUsage.limit) }}
+          <span class="h-1 w-12 overflow-hidden rounded-full bg-(--el-fill-color)">
+            <span
+              class="block h-full rounded-full bg-(--el-color-primary) transition-[width] duration-300"
+              :style="{ width: `${contextUsage.percent}%` }"
+            />
+          </span>
+        </span>
         <ElButton text class="px-1.5! md:hidden!" aria-label="新对话" @click="newChat">
           <UIcon name="i-lucide-plus" class="h-4 w-4" />
         </ElButton>
@@ -485,7 +578,7 @@ onBeforeUnmount(() => {
 
       <div class="relative min-h-0 flex-1">
         <div ref="messageListRef" class="h-full overflow-y-auto" @scroll.passive="syncScrollState">
-          <div class="mx-auto w-full max-w-3xl px-3 py-4 sm:px-6">
+          <div class="mx-auto w-full max-w-5xl px-3 py-4 sm:px-6">
             <div
               v-if="!hasMessages && !loadingMessages"
               class="flex flex-col items-center justify-center py-16 text-center sm:py-24"
@@ -497,7 +590,8 @@ onBeforeUnmount(() => {
               </span>
               <h2 class="mt-4 text-[17px] font-semibold text-(--el-text-color-primary)">有什么可以帮你？</h2>
               <p class="mt-2 max-w-md text-[12.5px] leading-relaxed text-(--el-text-color-placeholder)">
-                支持 Markdown、代码高亮与多轮对话；输入/输出上限与模型在「站点设置 → AI 文本模型」中配置。
+                支持 Markdown、代码高亮与多轮对话；输入/输出上限与模型在「站点设置 → AI 文本模型」中配置，
+                输出上限留空则由模型按自身最大输出。
               </p>
             </div>
 
@@ -530,6 +624,11 @@ onBeforeUnmount(() => {
                 :created-at="message.createdAt"
                 :streaming="message.streaming"
                 :error="message.error"
+                :avatar="message.role === 'user' ? authorAvatar : ''"
+                :sent-at="message.sentAt"
+                :completed-at="message.completedAt"
+                :duration-ms="message.durationMs"
+                :usage="message.usage"
               />
 
               <p v-if="statusText" class="mt-2 flex items-center gap-2 text-[12px] text-(--el-text-color-placeholder)">
@@ -562,7 +661,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="shrink-0 border-t border-(--el-border-color-lighter) bg-(--el-bg-color) px-3 py-3 sm:px-6">
-        <div v-if="thinkingSupported" class="mx-auto mb-2 flex max-w-3xl items-center gap-2">
+        <div v-if="thinkingSupported" class="mx-auto mb-2 flex max-w-5xl items-center gap-2">
           <button
             type="button"
             class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors"
@@ -584,9 +683,10 @@ onBeforeUnmount(() => {
           </span>
         </div>
         <div
-          class="mx-auto flex max-w-3xl items-end gap-2 border border-(--el-border-color) bg-(--el-bg-color) px-3 py-2 focus-within:border-(--el-color-primary)"
+          class="mx-auto flex max-w-5xl items-end gap-2 border border-(--el-border-color) bg-(--el-bg-color) px-3 py-2 focus-within:border-(--el-color-primary)"
         >
           <ElInput
+            ref="inputRef"
             v-model="input"
             type="textarea"
             :autosize="{ minRows: 1, maxRows: 6 }"
@@ -610,7 +710,7 @@ onBeforeUnmount(() => {
             <UIcon name="i-lucide-send-horizontal" class="mr-1 h-4 w-4" />发送
           </ElButton>
         </div>
-        <p class="mx-auto mt-2 max-w-3xl text-center text-[11px] text-(--el-text-color-placeholder)">
+        <p class="mx-auto mt-2 max-w-5xl text-center text-[11px] text-(--el-text-color-placeholder)">
           AI 生成内容仅供参考，请自行核实关键信息
         </p>
       </div>

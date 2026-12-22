@@ -267,7 +267,10 @@ const aiTesting = ref(false);
 const aiTestResult = ref('');
 const activeAiPanels = ref(['text']);
 
-/** 常用模型预设：只填端点与 token/思考参数，不清空已填的 API Key */
+/**
+ * 常用模型预设：只填端点与输入上限/思考参数，不清空已填的 API Key；
+ * 也不动输出上限——留空表示由模型按自身最大输出，预设不替用户决定。
+ */
 interface AiModelPreset {
   value: string;
   label: string;
@@ -278,7 +281,6 @@ interface AiModelPreset {
     modelName: string;
     thinkingMode: AiThinkingMode;
     maxInputTokens: number | null;
-    maxOutputTokens: number | null;
   };
 }
 
@@ -293,7 +295,6 @@ const aiPresets: AiModelPreset[] = [
       modelName: 'Nemotron 3.5 Super VL',
       thinkingMode: 'chat_template_enable_thinking_false',
       maxInputTokens: 131072,
-      maxOutputTokens: 4096,
     },
   },
   {
@@ -306,7 +307,6 @@ const aiPresets: AiModelPreset[] = [
       modelName: 'Nemotron 3 Ultra',
       thinkingMode: 'chat_template_enable_thinking_false',
       maxInputTokens: 131072,
-      maxOutputTokens: 4096,
     },
   },
   {
@@ -319,7 +319,6 @@ const aiPresets: AiModelPreset[] = [
       modelName: 'DeepSeek Chat',
       thinkingMode: 'none',
       maxInputTokens: 65536,
-      maxOutputTokens: 4096,
     },
   },
   {
@@ -332,7 +331,6 @@ const aiPresets: AiModelPreset[] = [
       modelName: 'GPT-4o mini',
       thinkingMode: 'none',
       maxInputTokens: 128000,
-      maxOutputTokens: 4096,
     },
   },
   {
@@ -345,7 +343,6 @@ const aiPresets: AiModelPreset[] = [
       modelName: 'Qwen2.5 72B',
       thinkingMode: 'none',
       maxInputTokens: 32768,
-      maxOutputTokens: 4096,
     },
   },
 ];
@@ -858,11 +855,11 @@ async function save(): Promise<void> {
                       v-model="aiForm.maxOutputTokens"
                       size="small"
                       :min="16"
-                      :max="8192"
+                      :max="65536"
                       :step="64"
                       controls-position="right"
                       class="w-full!"
-                      placeholder="2048"
+                      placeholder="留空 = 模型自身最大输出"
                     />
                   </div>
                   <div>
@@ -880,8 +877,9 @@ async function save(): Promise<void> {
                   </div>
                 </div>
                 <p class="text-[11px] leading-relaxed text-(--el-text-color-placeholder)">
-                  采样参数留空使用服务端最佳配置；输入上限用于 AI 对话自动压缩上下文（默认
-                  32768），输出上限留空依任务取默认值；slug 最大长度指 AI 生成 slug 时的字符上限（默认 60）
+                  采样参数留空使用服务端最佳配置；输入上限用于 AI 对话自动压缩上下文（默认 32768）；输出上限留空时 AI
+                  对话完全按模型自身最大输出（slug/摘要等短任务留空按任务默认）； slug 最大长度指 AI 生成 slug
+                  时的字符上限（默认 60）
                 </p>
 
                 <div

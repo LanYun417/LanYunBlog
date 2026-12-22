@@ -41,6 +41,14 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   reasoning: string;
+  /** 本条回答的生成耗时（毫秒，用户消息为 0） */
+  durationMs: number;
+  /** 本轮送入模型的上下文 token 数（上游未给时为估算值） */
+  promptTokens: number;
+  /** 本轮模型输出的 token 数 */
+  completionTokens: number;
+  /** 用量来源：upstream（上游回传）/ estimated（本地估算）/ 空字符串（未知） */
+  usageSource: string;
   createdAt: string;
 }
 
@@ -86,6 +94,10 @@ interface MessageRow {
   role: string;
   content: string;
   reasoning: string;
+  duration_ms: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  usage_source: string;
   created_at: string;
 }
 
@@ -128,9 +140,13 @@ function timeContext(now: Date): string {
 }
 
 const DEFAULT_MAX_INPUT = 32768;
-const DEFAULT_CHAT_OUTPUT = 2048;
 /** 每条消息的协议/角色开销（token 估算） */
 const MESSAGE_OVERHEAD = 6;
+
+/** 上下文（输入）上限：留空用默认 32768 */
+export function resolveContextLimit(config: AiSettings): number {
+  return config.maxInputTokens ?? DEFAULT_MAX_INPUT;
+}
 
 function mapConversation(row: ConversationRow): ChatConversation {
   return {
@@ -151,6 +167,10 @@ function mapMessage(row: MessageRow): ChatMessage {
     role: row.role === 'assistant' ? 'assistant' : 'user',
     content: row.content,
     reasoning: row.reasoning,
+    durationMs: row.duration_ms ?? 0,
+    promptTokens: row.prompt_tokens ?? 0,
+    completionTokens: row.completion_tokens ?? 0,
+    usageSource: row.usage_source ?? '',
     createdAt: row.created_at,
   };
 }
@@ -215,11 +235,23 @@ export function addMessage(
   role: 'user' | 'assistant',
   content: string,
   reasoning = '',
+  meta: { durationMs?: number; promptTokens?: number; completionTokens?: number; usageSource?: string } = {},
 ): ChatMessage {
   const db = useDb();
   const result = db
-    .prepare('INSERT INTO chat_messages (conversation_id, role, content, reasoning) VALUES (?, ?, ?, ?)')
-    .run(conversationId, role, content, reasoning.slice(0, 20000));
+    .prepare(
+      'INSERT INTO chat_messages (conversation_id, role, content, reasoning, duration_ms, prompt_tokens, completion_tokens, usage_source) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+    .run(
+      conversationId,
+      role,
+      content,
+      reasoning.slice(0, 20000),
+      Math.max(0, Math.round(meta.durationMs ?? 0)),
+      Math.max(0, Math.round(meta.promptTokens ?? 0)),
+      Math.max(0, Math.round(meta.completionTokens ?? 0)),
+      meta.usageSource === 'upstream' || meta.usageSource === 'estimated' ? meta.usageSource : '',
+    );
   db.prepare("UPDATE chat_conversations SET updated_at = datetime('now', 'localtime') WHERE id = ?").run(
     conversationId,
   );
@@ -369,12 +401,18 @@ export async function buildChatContext(
   const now = new Date();
   const all = listMessages(conversation.id);
   const pending = all.filter((message) => message.id > conversation.summarizedUntil);
-  const inputLimit = config.maxInputTokens ?? DEFAULT_MAX_INPUT;
-  const outputTokens = Math.min(
-    Math.max(64, config.maxOutputTokens ?? DEFAULT_CHAT_OUTPUT),
-    Math.max(256, Math.floor(inputLimit * 0.5)),
-  );
-  const budget = Math.max(1024, inputLimit - outputTokens);
+  const inputLimit = resolveContextLimit(config);
+  /*
+   * 输出预算只为「上下文压缩阈值」服务，不下发给上游：
+   * - 显式配置了输出上限：按配置值预留（再按输入上限的一半封顶）；
+   * - 未配置：请求里根本不带 max_tokens（模型按自身上限输出），
+   *   这里保守预留输入上限的 1/4，避免把上下文压得太狠。
+   */
+  const outputReserve =
+    typeof config.maxOutputTokens === 'number' && config.maxOutputTokens > 0
+      ? Math.min(config.maxOutputTokens, Math.max(256, Math.floor(inputLimit * 0.5)))
+      : Math.min(8192, Math.max(1024, Math.floor(inputLimit * 0.25)));
+  const budget = Math.max(1024, inputLimit - outputReserve);
   const threshold = Math.floor(budget * 0.85);
 
   if (contextTokens(conversation.summary, pending, now) <= threshold) {
@@ -474,6 +512,15 @@ export interface ChatStreamResult {
   finishReason: string;
   /** 本轮模型请求的工具调用（finish_reason=tool_calls 时非空） */
   toolCalls: ChatToolCall[];
+  /** 上游回传的 token 用量（网关未支持 include_usage 时为空，由调用方估算） */
+  usage?: ChatUsage;
+}
+
+/** 单轮 token 用量 */
+export interface ChatUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
 }
 
 /** 上游流式 tool_calls 增量：按 index 拼接 id/name/arguments */
@@ -497,6 +544,30 @@ function accumulateToolCalls(
   }
 }
 
+/** 上游 usage 字段（OpenAI 兼容）→ 内部用量结构；缺失或全 0 时返回 undefined */
+function mapUpstreamUsage(usage?: {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  total_tokens?: number;
+}): ChatUsage | undefined {
+  if (!usage) return undefined;
+  const promptTokens = Math.max(0, Math.round(usage.prompt_tokens ?? 0));
+  const completionTokens = Math.max(0, Math.round(usage.completion_tokens ?? 0));
+  const totalTokens = Math.max(0, Math.round(usage.total_tokens ?? promptTokens + completionTokens));
+  if (!promptTokens && !completionTokens && !totalTokens) return undefined;
+  return { promptTokens, completionTokens, totalTokens };
+}
+
+/**
+ * 估算本轮 token 用量：上游未回传 usage（网关不支持 include_usage）时的兜底。
+ * 上下文 token = 各条消息估算值 + 协议开销；输出 token = 生成正文估算值。
+ */
+export function estimateUsage(messages: ChatCompletionMessage[], content: string): ChatUsage {
+  const promptTokens = messages.reduce((sum, message) => sum + estimateTokens(message.content) + MESSAGE_OVERHEAD, 0);
+  const completionTokens = estimateTokens(content);
+  return { promptTokens, completionTokens, totalTokens: promptTokens + completionTokens };
+}
+
 /**
  * 调上游 chat/completions 并把增量转发给回调。
  * 返回完整正文、思考内容与工具调用（调用方负责落库/执行工具）。
@@ -514,15 +585,21 @@ export async function streamChatCompletion(
   },
 ): Promise<ChatStreamResult> {
   const endpoint = resolveEndpoint(config.baseUrl, config.fullUrl);
-  // 开启思考时思考内容也占输出预算，未显式配置最大输出时给更宽的默认值
-  const defaultOutput = handlers.thinking ? Math.max(DEFAULT_CHAT_OUTPUT, 4096) : DEFAULT_CHAT_OUTPUT;
-  const maxTokens = Math.min(Math.max(64, config.maxOutputTokens ?? defaultOutput), 8192);
   const payload: Record<string, unknown> = {
     model: config.model,
     messages,
     stream: true,
-    max_tokens: maxTokens,
   };
+  /*
+   * 输出上限：
+   * 设置里填了值才下发 max_tokens；留空则完全不带这个参数，
+   * 让模型按自身上下文上限输出（不再用默认值兜底，避免长回答被截断）。
+   */
+  if (typeof config.maxOutputTokens === 'number' && config.maxOutputTokens > 0) {
+    payload.max_tokens = Math.min(Math.max(64, Math.round(config.maxOutputTokens)), 65536);
+  }
+  // 请求上游回传 token 用量（部分网关不认 stream_options，会降级重试）
+  payload.stream_options = { include_usage: true };
   if (typeof config.temperature === 'number') payload.temperature = config.temperature;
   if (typeof config.topP === 'number') payload.top_p = config.topP;
   if (handlers.tools?.length) payload.tools = handlers.tools;
@@ -545,18 +622,30 @@ export async function streamChatCompletion(
     return retried;
   };
 
-  let upstream = await post(payload);
-  // 网关不认思考参数（400/422）时去掉参数降级重试一次（与文本生成接口一致）
-  if (!upstream.ok && (upstream.status === 400 || upstream.status === 422)) {
+  const withoutStreamOptions = (body: Record<string, unknown>): Record<string, unknown> => {
+    const retried = { ...body };
+    delete retried.stream_options;
+    return retried;
+  };
+
+  /*
+   * 逐级降级重试：网关可能不认 stream_options（回传 usage）、思考参数或 tools，
+   * 逐个去掉重试，保证普通对话始终可用。
+   */
+  const minimal = withoutThinking(withoutStreamOptions(payload));
+  delete minimal.tools;
+  const candidates: Array<Record<string, unknown>> = [
+    payload,
+    withoutStreamOptions(payload),
+    withoutThinking(payload),
+    minimal,
+  ];
+
+  let upstream = await post(candidates[0] as Record<string, unknown>);
+  for (let index = 1; index < candidates.length; index += 1) {
+    if (upstream.ok || (upstream.status !== 400 && upstream.status !== 422)) break;
     await upstream.text().catch(() => '');
-    upstream = await post(withoutThinking(payload));
-  }
-  // 网关/模型不支持 tools 时再降级一次（去掉 tools 重试），保证普通对话仍可用
-  if (!upstream.ok && (upstream.status === 400 || upstream.status === 422) && payload.tools) {
-    await upstream.text().catch(() => '');
-    const noTools = withoutThinking(payload);
-    delete noTools.tools;
-    upstream = await post(noTools);
+    upstream = await post(candidates[index] as Record<string, unknown>);
   }
   if (!upstream.ok) {
     const detail = await upstream.text().catch(() => '');
@@ -575,6 +664,7 @@ export async function streamChatCompletion(
         };
         finish_reason?: string;
       }>;
+      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
     } | null;
     const message = json?.choices?.[0]?.message;
     const content = typeof message?.content === 'string' ? message.content : '';
@@ -588,7 +678,13 @@ export async function streamChatCompletion(
       .filter((call) => call.name);
     if (reasoning) handlers.onDelta({ reasoning });
     if (content) handlers.onDelta({ content });
-    return { content, reasoning, finishReason: json?.choices?.[0]?.finish_reason ?? 'stop', toolCalls };
+    return {
+      content,
+      reasoning,
+      finishReason: json?.choices?.[0]?.finish_reason ?? 'stop',
+      toolCalls,
+      usage: mapUpstreamUsage(json?.usage),
+    };
   }
 
   const reader = upstream.body.getReader();
@@ -597,6 +693,7 @@ export async function streamChatCompletion(
   let content = '';
   let reasoning = '';
   let finishReason = '';
+  let usage: ChatUsage | undefined;
   const toolAcc = new Map<number, { id: string; name: string; arguments: string }>();
 
   const consumeLine = (rawLine: string): void => {
@@ -615,7 +712,11 @@ export async function streamChatCompletion(
           };
           finish_reason?: string | null;
         }>;
+        usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
       };
+      // 上游回传的 token 用量（stream_options.include_usage）：与正文增量分开发送
+      const upstreamUsage = mapUpstreamUsage(parsed.usage);
+      if (upstreamUsage) usage = upstreamUsage;
       const choice = parsed.choices?.[0];
       const delta = choice?.delta;
       if (!delta) return;
@@ -665,5 +766,5 @@ export async function streamChatCompletion(
     }))
     .filter((call) => call.name);
 
-  return { content, reasoning, finishReason, toolCalls };
+  return { content, reasoning, finishReason, toolCalls, usage };
 }

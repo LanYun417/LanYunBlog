@@ -10,6 +10,22 @@ const props = defineProps<{
   createdAt?: string;
   streaming?: boolean;
   error?: string;
+  /** 用户消息头像（后台「关于我」的作者头像） */
+  avatar?: string;
+  /** 发送时间（毫秒时间戳） */
+  sentAt?: number;
+  /** 回答完成时间（毫秒时间戳） */
+  completedAt?: number;
+  /** 本轮回答耗时（毫秒） */
+  durationMs?: number;
+  /** 本轮 token 用量（上下文占用 / 输出） */
+  usage?: {
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+    contextLimit: number;
+    source: 'upstream' | 'estimated';
+  };
 }>();
 
 /** 消息时间：当天显示 HH:mm，跨天显示 MM-DD HH:mm，title 保留完整时间 */
@@ -21,6 +37,43 @@ function formatMessageTime(value: string): string {
   const sameDay = date.toDateString() === new Date().toDateString();
   return sameDay ? hm : `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${hm}`;
 }
+
+/** 时钟时间（到秒） */
+function formatClock(timestamp: number): string {
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return '';
+  return [date.getHours(), date.getMinutes(), date.getSeconds()]
+    .map((value) => String(value).padStart(2, '0'))
+    .join(':');
+}
+
+/** token 数：过万折成 k */
+function formatTokens(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '0';
+  if (value >= 1000) return `${(value / 1000).toFixed(1)}k`;
+  return String(Math.round(value));
+}
+
+/** 消息下方的元信息：发送时间 / 耗时 / 完成时间 / 上下文占用 */
+const metaText = computed(() => {
+  const parts: string[] = [];
+  if (props.role === 'user') {
+    if (props.sentAt) parts.push(`发送于 ${formatClock(props.sentAt)}`);
+    return parts.join(' · ');
+  }
+  if (props.durationMs) parts.push(`用时 ${(props.durationMs / 1000).toFixed(1)} 秒`);
+  if (props.completedAt) parts.push(`完成于 ${formatClock(props.completedAt)}`);
+  const usage = props.usage;
+  if (usage && usage.promptTokens > 0) {
+    const limit = usage.contextLimit > 0 ? usage.contextLimit : 0;
+    const percent = limit ? Math.min(100, Math.round((usage.promptTokens / limit) * 100)) : 0;
+    parts.push(`上下文 ${formatTokens(usage.promptTokens)}${limit ? `/${formatTokens(limit)}` : ''}`);
+    if (limit) parts.push(`占用 ${percent}%`);
+    parts.push(`输出 ${formatTokens(usage.completionTokens)}`);
+    if (usage.source === 'estimated') parts.push('用量为估算');
+  }
+  return parts.join(' · ');
+});
 
 const contentRef = ref<HTMLElement | null>(null);
 const reasoningRef = ref<HTMLElement | null>(null);
@@ -131,8 +184,9 @@ watch(
 
 <template>
   <div class="chat-message" :class="role">
-    <div class="chat-avatar" aria-hidden="true">
-      <UIcon :name="role === 'user' ? 'i-lucide-user-round' : 'i-lucide-bot'" class="h-4 w-4" />
+    <div class="chat-avatar" :class="{ 'is-image': role === 'user' && avatar }">
+      <img v-if="role === 'user' && avatar" :src="avatar" alt="" class="h-full w-full object-cover" />
+      <UIcon v-else :name="role === 'user' ? 'i-lucide-user-round' : 'i-lucide-bot'" class="h-4 w-4" />
     </div>
 
     <div class="chat-message-main">
@@ -178,6 +232,8 @@ watch(
           <span v-if="createdAt" class="chat-msg-time" :title="createdAt">{{ formatMessageTime(createdAt) }}</span>
         </div>
       </div>
+
+      <p v-if="metaText" class="chat-meta" :class="role">{{ metaText }}</p>
     </div>
   </div>
 </template>
@@ -208,6 +264,12 @@ watch(
 .chat-message.user .chat-avatar {
   background: var(--el-color-primary);
   color: #fff;
+}
+
+/* 用户消息用作者头像：原样铺满圆形头像位 */
+.chat-avatar.is-image {
+  overflow: hidden;
+  background: var(--el-fill-color);
 }
 
 .chat-message-main {
@@ -334,6 +396,18 @@ watch(
   color: var(--el-text-color-placeholder);
   font-size: 11px;
   line-height: 1;
+}
+
+/* 元信息行：发送时间 / 耗时 / 完成时间 / 上下文占用 */
+.chat-meta {
+  margin-top: 5px;
+  color: var(--el-text-color-placeholder);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.chat-meta.user {
+  text-align: right;
 }
 
 .chat-action {

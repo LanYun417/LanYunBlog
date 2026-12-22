@@ -221,6 +221,10 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   role TEXT NOT NULL,
   content TEXT NOT NULL DEFAULT '',
   reasoning TEXT NOT NULL DEFAULT '',
+  duration_ms INTEGER NOT NULL DEFAULT 0,
+  prompt_tokens INTEGER NOT NULL DEFAULT 0,
+  completion_tokens INTEGER NOT NULL DEFAULT 0,
+  usage_source TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 CREATE INDEX IF NOT EXISTS idx_chat_conversations_time ON chat_conversations (updated_at DESC);
@@ -249,6 +253,7 @@ export function useDb(): DatabaseSync {
   normalizeSingleAlbum(db);
   migrateLinksEmail(db);
   migrateFilesColumns(db);
+  migrateChatMessageColumns(db);
   // 兼容「列已加但哈希是猜的」中间态：补算真实 sha1（无脏数据时为空转）
   backfillFileHashes(db);
   return db;
@@ -276,6 +281,29 @@ function migrateLinksEmail(db: DatabaseSync): void {
     const description = match?.[1];
     if (!email || description === undefined) continue;
     update.run(email, description, row.id);
+  }
+}
+
+/**
+ * chat_messages 表增量迁移（幂等）：
+ * 补齐 duration_ms / prompt_tokens / completion_tokens 三列——
+ * 记录每条回答的耗时与本轮 token 用量（含上下文占用），刷新后仍可展示。
+ */
+function migrateChatMessageColumns(db: DatabaseSync): void {
+  const columns = (db.prepare('PRAGMA table_info(chat_messages)').all() as Array<{ name: string }>).map(
+    (col) => col.name,
+  );
+  if (!columns.includes('duration_ms')) {
+    db.exec('ALTER TABLE chat_messages ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!columns.includes('prompt_tokens')) {
+    db.exec('ALTER TABLE chat_messages ADD COLUMN prompt_tokens INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!columns.includes('completion_tokens')) {
+    db.exec('ALTER TABLE chat_messages ADD COLUMN completion_tokens INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!columns.includes('usage_source')) {
+    db.exec("ALTER TABLE chat_messages ADD COLUMN usage_source TEXT NOT NULL DEFAULT ''");
   }
 }
 

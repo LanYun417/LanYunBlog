@@ -7,7 +7,8 @@
  * - compressed { summary }           本轮触发了上下文自动压缩
  * - reasoning  { content }           思考型模型的思考增量
  * - content    { content }           正文增量
- * - done       { conversationId, title, messageId, createdAt, content, reasoning }
+ * - usage      { promptTokens, completionTokens, totalTokens, contextLimit, source }
+ * - done       { conversationId, title, messageId, createdAt, content, reasoning, durationMs }
  * - error      { message }
  * - aborted    { conversationId, createdAt? }  用户主动停止，已保存已生成的片段
  *
@@ -87,6 +88,8 @@ export default defineEventHandler(async (event) => {
   void (async () => {
     let partialContent = '';
     let partialReasoning = '';
+    // 本轮计时：包含上下文整理与模型生成，作为「回答耗时」展示
+    const startedAt = Date.now();
     try {
       const context = await buildChatContext(conversation, config, () => {
         sendEvent({ type: 'status', text: '上下文较长，正在自动压缩较早的对话…' });
@@ -99,6 +102,10 @@ export default defineEventHandler(async (event) => {
       const tools = config.searchApiKey ? [...ARTICLE_TOOLS, WEB_SEARCH_TOOL] : ARTICLE_TOOLS;
       const MAX_TOOL_ROUNDS = 4;
       let rounds = 0;
+      /** 最后一轮上游回传的上下文占用；网关不支持 include_usage 时为空 */
+      let upstreamUsage: ChatUsage | undefined;
+      /** 累计输出 token（多轮工具调用时逐轮累加） */
+      let generatedTokens = 0;
       for (;;) {
         const allowTools = rounds < MAX_TOOL_ROUNDS;
         const result = await streamChatCompletion(config, messages, {
@@ -116,6 +123,11 @@ export default defineEventHandler(async (event) => {
             }
           },
         });
+
+        if (result.usage) {
+          upstreamUsage = result.usage;
+          generatedTokens += result.usage.completionTokens;
+        }
 
         if (!allowTools || !result.toolCalls.length) break;
 
@@ -144,7 +156,33 @@ export default defineEventHandler(async (event) => {
         throw new Error('模型未返回有效内容');
       }
 
-      const saved = addMessage(conversationId, 'assistant', partialContent, partialReasoning);
+      // 用量：优先用上游回传的 token 数，没有就按文本估算（标记来源）
+      const estimated = estimateUsage(messages, partialContent);
+      const usage: ChatUsage = upstreamUsage
+        ? {
+            promptTokens: upstreamUsage.promptTokens || estimated.promptTokens,
+            completionTokens: generatedTokens || upstreamUsage.completionTokens,
+            totalTokens: 0,
+          }
+        : estimated;
+      usage.totalTokens = usage.promptTokens + usage.completionTokens;
+      const contextLimit = resolveContextLimit(config);
+      const durationMs = Date.now() - startedAt;
+
+      const saved = addMessage(conversationId, 'assistant', partialContent, partialReasoning, {
+        durationMs,
+        promptTokens: usage.promptTokens,
+        completionTokens: usage.completionTokens,
+        usageSource: upstreamUsage ? 'upstream' : 'estimated',
+      });
+      sendEvent({
+        type: 'usage',
+        promptTokens: usage.promptTokens,
+        completionTokens: usage.completionTokens,
+        totalTokens: usage.totalTokens,
+        contextLimit,
+        source: upstreamUsage ? 'upstream' : 'estimated',
+      });
       sendEvent({
         type: 'done',
         conversationId,
@@ -154,12 +192,15 @@ export default defineEventHandler(async (event) => {
         content: partialContent,
         reasoning: partialReasoning,
         compressed: context.compressed,
+        durationMs,
       });
     } catch (error: unknown) {
       let partialCreatedAt = '';
       if (partialContent || partialReasoning) {
         try {
-          partialCreatedAt = addMessage(conversationId, 'assistant', partialContent, partialReasoning).createdAt;
+          partialCreatedAt = addMessage(conversationId, 'assistant', partialContent, partialReasoning, {
+            durationMs: Date.now() - startedAt,
+          }).createdAt;
         } catch {
           // 部分结果保存失败不影响通知客户端
         }

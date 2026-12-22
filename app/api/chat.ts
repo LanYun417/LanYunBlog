@@ -20,7 +20,26 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   reasoning: string;
+  /** 本条回答的生成耗时（毫秒） */
+  durationMs: number;
+  /** 本轮送入模型的上下文 token 数 */
+  promptTokens: number;
+  /** 本轮模型输出的 token 数 */
+  completionTokens: number;
+  /** 用量来源：upstream / estimated / 空字符串（历史记录未知） */
+  usageSource: string;
   createdAt: string;
+}
+
+/** 单轮 token 用量 */
+export interface ChatUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  /** 上下文（输入）上限 */
+  contextLimit: number;
+  /** upstream = 上游回传；estimated = 本地估算 */
+  source: 'upstream' | 'estimated';
 }
 
 export type ChatStreamEvent =
@@ -36,6 +55,7 @@ export type ChatStreamEvent =
   | { type: 'compressed'; summary: string }
   | { type: 'reasoning'; content: string }
   | { type: 'content'; content: string }
+  | ({ type: 'usage' } & ChatUsage)
   | {
       type: 'done';
       conversationId: number;
@@ -45,6 +65,8 @@ export type ChatStreamEvent =
       content: string;
       reasoning: string;
       compressed: boolean;
+      /** 本轮回答耗时（毫秒） */
+      durationMs?: number;
     }
   | { type: 'error'; message: string }
   | { type: 'aborted'; conversationId: number; createdAt?: string };

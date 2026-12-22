@@ -37,7 +37,10 @@ export interface AiSettings {
   temperature: number | null;
   /** Top P（null = 不发送） */
   topP: number | null;
-  /** 最大输出 token（留空按任务取默认：slug/摘要 512、润色 2048、全文润色 8192、对话 2048） */
+  /**
+   * 最大输出 token（留空 = 不下发 max_tokens，由模型按自身上限输出；
+   * AI 对话不填时完全按模型最大输出，短任务（slug/摘要）留空则按任务默认）
+   */
   maxOutputTokens: number | null;
   /** 输入上下文上限（token，留空默认 32768）；AI 对话超过阈值时自动压缩较早上下文 */
   maxInputTokens: number | null;
@@ -224,7 +227,7 @@ export function getAiSettings(): AiSettings {
     topP: typeof saved.topP === 'number' ? Math.min(Math.max(saved.topP, 0), 1) : d.topP,
     maxOutputTokens:
       typeof saved.maxOutputTokens === 'number' && saved.maxOutputTokens > 0
-        ? Math.min(Math.round(saved.maxOutputTokens), 8192)
+        ? Math.min(Math.round(saved.maxOutputTokens), 65536)
         : d.maxOutputTokens,
     maxInputTokens:
       typeof saved.maxInputTokens === 'number' && saved.maxInputTokens > 0
@@ -314,7 +317,7 @@ export function updateAiSettings(input: Record<string, unknown>): void {
       input.maxOutputTokens === null
         ? null
         : input.maxOutputTokens > 0
-          ? Math.min(Math.round(input.maxOutputTokens), 8192)
+          ? Math.min(Math.round(input.maxOutputTokens), 65536)
           : null;
   }
   if (input.maxInputTokens === null || typeof input.maxInputTokens === 'number') {
