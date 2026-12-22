@@ -27,6 +27,10 @@
   --ly-body-fg: #3c4452;
   --ly-heading-fg: #16181d;
   --ly-font-reading: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', Georgia, serif;
+  /* 侧栏作者卡片的渐变（浅色）：自定义变量而不是 Tailwind 渐变工具类 */
+  --ly-author-from: rgba(47, 124, 246, 0.14);
+  --ly-author-via: #eef4ff;
+  --ly-author-to: #eef2ff;
   /* 代码高亮 token 色（浅色） */
   --ly-code-keyword: #8250df;
   --ly-code-string: #0a7f43;
@@ -68,6 +72,14 @@ html.dark {
   --ly-soft-bg: #1c2029;
   --ly-body-fg: #c8d1df;
   --ly-heading-fg: #f3f6fb;
+  /*
+   * 侧栏作者卡片渐变（深色）：
+   * 不能用 slate 色阶——暗色下 slate 被整体反色（--color-slate-800 变近白），
+   * 渐变会变成一片惨白，标题与头像全部看不清。这里用独立令牌落地。
+   */
+  --ly-author-from: rgba(47, 124, 246, 0.32);
+  --ly-author-via: #1c2230;
+  --ly-author-to: #151922;
   /* 代码高亮 token 色（深色，代码底始终为深色） */
   --ly-code-keyword: #c792ea;
   --ly-code-string: #7ee787;
@@ -157,6 +169,15 @@ html.dark .article-body blockquote {
 
 html {
   scroll-behavior: smooth;
+}
+
+/*
+ * 侧栏作者卡片顶部渐变：
+ * 用独立 CSS 变量（--ly-author-*）而不是 Tailwind 的 from/via/to 工具类——
+ * 暗色下 slate 色阶被整体反色，工具类渐变会变成近白色块。
+ */
+.author-card-hero {
+  background-image: linear-gradient(to bottom right, var(--ly-author-from), var(--ly-author-via), var(--ly-author-to));
 }
 
 body {

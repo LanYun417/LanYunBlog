@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AuthorSettings, SiteStats } from '#shared/types/blog';
+import { buildSocialContacts } from '~/utils/social';
 
 const props = defineProps<{
   author?: AuthorSettings;
@@ -10,14 +11,11 @@ const props = defineProps<{
 /** 联系方式复制：公共 composable（Clipboard API + execCommand 降级） */
 const { copyContact } = useCopyContact();
 
-/** 联系方式点击复制：邮箱走专用字段，微信走 author.wechat（后台「关于我」可填） */
-const contacts = computed(() => {
-  const list: Array<{ key: string; label: string; icon: string; value: string }> = [];
-  if (props.author?.email) list.push({ key: 'email', label: '邮箱', icon: 'i-lucide-mail', value: props.author.email });
-  if (props.author?.wechat)
-    list.push({ key: 'wechat', label: '微信', icon: 'i-lucide-message-circle', value: props.author.wechat });
-  return list;
-});
+/**
+ * 社交方式：与关于页、侧栏作者卡共用同一份口径（buildSocialContacts），
+ * 后台填了邮箱/微信/GitHub/微博/X，客户端各处都会全部显示。
+ */
+const contacts = computed(() => buildSocialContacts(props.author));
 
 /** 统计指标：SSR 即输出真实值，不做客户端补间，避免动画框架把内容卡在不可见 */
 const metrics = computed(() => [
@@ -139,15 +137,23 @@ function scrollToContent(): void {
       </div>
 
       <div v-if="contacts.length" class="hero-fade hero-fade-4 mt-8 flex items-center justify-center space-x-4">
-        <UTooltip v-for="item in contacts" :key="item.key" :text="`点击复制${item.label}`">
-          <button
-            type="button"
+        <UTooltip
+          v-for="item in contacts"
+          :key="item.key"
+          :text="item.copy ? `点击复制${item.label}` : `打开${item.label}主页`"
+        >
+          <component
+            :is="item.copy ? 'button' : 'a'"
+            :href="item.copy ? undefined : item.href"
+            :type="item.copy ? 'button' : undefined"
+            :target="item.copy ? undefined : '_blank'"
+            :rel="item.copy ? undefined : 'noopener noreferrer'"
             class="hero-social flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-all duration-300 hover:scale-110 hover:bg-white/30"
-            :aria-label="`复制${item.label}`"
-            @click="copyContact(item.label, item.value)"
+            :aria-label="item.copy ? `复制${item.label}` : `打开${item.label}`"
+            @click="item.copy ? copyContact(item.label, item.value) : undefined"
           >
             <UIcon :name="item.icon" class="size-5 shrink-0" />
-          </button>
+          </component>
         </UTooltip>
       </div>
     </div>

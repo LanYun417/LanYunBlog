@@ -1,36 +1,17 @@
 <script setup lang="ts">
+import { buildSocialContacts, type SocialContact } from '~/utils/social';
+
 const { data } = await useSiteContext();
 const site = computed(() => data.value?.site);
 const author = computed(() => data.value?.author);
 const stats = computed(() => data.value?.stats);
 
-interface Contact {
-  label: string;
-  value: string;
-  href?: string;
-  icon: string;
-  copy?: boolean;
-}
-
-/** 联系方式：邮箱与微信点击复制，GitHub / 微博 / X 跳转外链 */
-const contacts = computed<Contact[]>(() =>
-  [
-    { label: '邮箱', value: author.value?.email ?? '', icon: 'i-lucide-mail', copy: true },
-    { label: '微信', value: author.value?.wechat ?? '', icon: 'i-lucide-message-square', copy: true },
-    { label: 'GitHub', value: author.value?.github ?? '', href: author.value?.github ?? '', icon: 'i-lucide-github' },
-    {
-      label: '微博',
-      value: author.value?.weibo ?? '',
-      href: author.value?.weibo ?? '',
-      icon: 'i-lucide-message-circle',
-    },
-    { label: 'X', value: author.value?.twitter ?? '', href: author.value?.twitter ?? '', icon: 'i-lucide-at-sign' },
-  ].filter((item) => item.value),
-);
+/** 社交方式：与首页横幅、侧栏作者卡共用同一份口径 */
+const contacts = computed<SocialContact[]>(() => buildSocialContacts(author.value));
 
 const copied = ref('');
 
-async function copyContact(item: Contact): Promise<void> {
+async function copyContact(item: SocialContact): Promise<void> {
   if (!item.copy || !item.value) return;
   try {
     await navigator.clipboard.writeText(item.value);
@@ -232,16 +213,6 @@ usePageSeo({
             </li>
             <li v-if="!contacts.length" class="py-6 text-center text-[13px] text-dimmed">还没有填写联系方式</li>
           </ul>
-
-          <div class="mt-6 rounded-xl bg-elevated/60 p-4">
-            <p class="text-[12.5px] leading-relaxed text-dimmed">
-              本站使用 Nuxt 4 + Nuxt UI + SQLite 构建，后台基于 Element Plus。
-            </p>
-            <p v-if="site?.icp || site?.icpIcon" class="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-dimmed">
-              <img v-if="site?.icpIcon" :src="site.icpIcon" alt="备案图标" class="h-4 w-4 object-contain" />
-              <span>{{ site?.icp }}</span>
-            </p>
-          </div>
         </section>
       </div>
     </UContainer>

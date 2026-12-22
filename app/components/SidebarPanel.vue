@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { usePublicArticlesApi } from '~/api';
+import { buildSocialContacts } from '~/utils/social';
 import type { AuthorSettings, CategoryNode, SiteStats, Tag } from '#shared/types/blog';
 
 const props = defineProps<{
@@ -14,14 +15,8 @@ const router = useRouter();
 /** 联系方式复制：公共 composable（Clipboard API + execCommand 降级） */
 const { copyContact } = useCopyContact();
 
-/** 点击复制的联系方式：邮箱 + 微信（后台「关于我」填写） */
-const contacts = computed(() => {
-  const list: Array<{ key: string; label: string; icon: string; value: string }> = [];
-  if (props.author?.email) list.push({ key: 'email', label: '邮箱', icon: 'i-lucide-mail', value: props.author.email });
-  if (props.author?.wechat)
-    list.push({ key: 'wechat', label: '微信', icon: 'i-lucide-message-circle', value: props.author.wechat });
-  return list;
-});
+/** 社交方式：与首页横幅、关于页共用同一份口径（邮箱/微信复制，GitHub 等跳外链） */
+const contacts = computed(() => buildSocialContacts(props.author));
 const keyword = ref('');
 
 const { data: hot } = await usePublicArticlesApi({ pageSize: 5 });
@@ -45,11 +40,9 @@ const runtime = computed(() => formatRuntime(props.stats?.runningDays ?? 0));
 <template>
   <aside class="space-y-5">
     <UCard v-if="author" :ui="{ body: 'sm:p-0' }" class="overflow-hidden">
-      <div
-        class="bg-gradient-to-br from-primary/10 via-sky-50 to-indigo-50 px-5 pb-5 pt-8 dark:from-primary/15 dark:via-slate-800 dark:to-slate-900"
-      >
+      <div class="author-card-hero px-5 pb-5 pt-8">
         <div class="flex flex-col items-center text-center">
-          <div class="h-20 w-20 overflow-hidden rounded-full ring-4 ring-white shadow-lg dark:ring-slate-800">
+          <div class="h-20 w-20 overflow-hidden rounded-full ring-4 ring-white shadow-lg dark:ring-white/10">
             <img
               :src="author.avatar || '/avatar.svg'"
               :alt="author.nickname || '作者头像'"
@@ -60,16 +53,20 @@ const runtime = computed(() => formatRuntime(props.stats?.runningDays ?? 0));
           <p class="mt-1 text-[12.5px] leading-relaxed text-muted">{{ author.bio }}</p>
 
           <div v-if="contacts.length" class="mt-3 flex flex-wrap justify-center gap-2">
-            <button
+            <component
+              :is="item.copy ? 'button' : 'a'"
               v-for="item in contacts"
               :key="item.key"
-              type="button"
-              :title="`点击复制${item.label}`"
-              class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/70 text-muted shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary hover:text-white dark:bg-white/10 dark:text-muted-foreground dark:hover:bg-primary"
-              @click="copyContact(item.label, item.value)"
+              :href="item.copy ? undefined : item.href"
+              :type="item.copy ? 'button' : undefined"
+              :target="item.copy ? undefined : '_blank'"
+              :rel="item.copy ? undefined : 'noopener noreferrer'"
+              :title="item.copy ? `点击复制${item.label}` : `打开${item.label}主页`"
+              class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/70 text-muted shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary hover:text-white dark:bg-white/10 dark:text-muted dark:hover:bg-primary"
+              @click="item.copy ? copyContact(item.label, item.value) : undefined"
             >
               <UIcon :name="item.icon" class="h-4 w-4" />
-            </button>
+            </component>
           </div>
         </div>
       </div>
