@@ -26,7 +26,7 @@ usePageSeo({
 <template>
   <div class="pb-20 pt-24">
     <UContainer>
-      <div class="mb-6">
+      <div class="mb-6" data-reveal="fade">
         <UBreadcrumb
           :items="[{ label: '首页', to: '/' }, { label: '标签', to: '/tags' }, { label: current?.name || '标签' }]"
         />

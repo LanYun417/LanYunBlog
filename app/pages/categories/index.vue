@@ -105,7 +105,7 @@ usePageSeo({
 <template>
   <div class="pb-20 pt-24">
     <UContainer>
-      <header class="mb-8">
+      <header class="mb-8" data-reveal>
         <h1 class="text-[26px] font-semibold tracking-tight text-highlighted">分类与标签</h1>
         <p class="mt-1.5 text-[14px] text-muted">
           共 {{ tree.length }} 个一级分类<template v-if="maxDepth > 1"> · {{ maxDepth }} 层结构</template>
@@ -146,6 +146,7 @@ usePageSeo({
 
         <div
           v-if="filtered.length"
+          data-reveal="left"
           class="overflow-hidden rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-(--ly-card-bg)"
         >
           <CategoryTreeNode
@@ -181,10 +182,11 @@ usePageSeo({
 
         <div
           v-if="tags.length"
+          data-reveal="right"
           class="rounded-2xl border border-black/5 bg-white px-6 py-7 dark:border-white/10 dark:bg-(--ly-card-bg)"
         >
-          <div class="flex flex-wrap items-center gap-x-5 gap-y-3.5">
-            <NuxtLink v-for="tag in tags" :key="tag.id" :to="`/tags/${tag.slug}`">
+          <div data-reveal-group data-reveal-stagger="0.04" class="flex flex-wrap items-center gap-x-5 gap-y-3.5">
+            <NuxtLink v-for="tag in tags" :key="tag.id" :to="`/tags/${tag.slug}`" data-reveal-item>
               <span
                 class="inline-flex items-center gap-2 rounded-full border border-black/6 px-3.5 py-1.5 text-muted transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:text-primary hover:shadow-sm dark:border-white/10"
                 :class="tagSize(tag.articleCount)"

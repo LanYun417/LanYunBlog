@@ -33,7 +33,7 @@ usePageSeo({
           />
 
           <section>
-            <div class="mb-4">
+            <div class="mb-4" data-reveal>
               <h2 class="text-[20px] font-semibold tracking-tight text-highlighted">全部文章</h2>
               <p class="mt-1 text-[13px] text-muted">按发布时间倒序排列</p>
             </div>

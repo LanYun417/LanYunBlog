@@ -42,7 +42,7 @@ usePageSeo({
 <template>
   <div class="pb-20 pt-24">
     <UContainer>
-      <header class="mb-8">
+      <header class="mb-8" data-reveal>
         <h1 class="text-[26px] font-semibold tracking-tight text-highlighted">文章归档</h1>
         <p class="mt-1.5 text-[14px] text-muted">按月份回顾写过的文章 · 共 {{ archives.length }} 个月份</p>
       </header>
@@ -50,11 +50,12 @@ usePageSeo({
       <div v-if="archives.length" class="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
         <!-- 月份列表 -->
         <aside class="lg:sticky lg:top-20 lg:self-start">
-          <div class="flex flex-wrap gap-2 lg:flex-col">
+          <div data-reveal-group data-reveal-stagger="0.04" class="flex flex-wrap gap-2 lg:flex-col">
             <button
               v-for="item in archives"
               :key="item.month"
               type="button"
+              data-reveal-item
               class="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-[13px] transition-colors"
               :class="
                 item.month === activeMonth
@@ -71,7 +72,7 @@ usePageSeo({
 
         <!-- 当月文章（复用列表组件，关闭页头与搜索） -->
         <div>
-          <h2 v-if="activeMonth" class="mb-4 text-[17px] font-semibold text-highlighted">
+          <h2 v-if="activeMonth" class="mb-4 text-[17px] font-semibold text-highlighted" data-reveal>
             {{ monthLabel(activeMonth) }}
             <span class="ml-1 text-[13px] font-normal text-muted">
               {{ archives.find((item) => item.month === activeMonth)?.count }} 篇

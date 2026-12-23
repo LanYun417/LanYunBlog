@@ -75,8 +75,8 @@ usePageSeo({
     <UContainer>
       <!-- 顶部名片 -->
       <section
+        data-reveal="scale"
         class="relative overflow-hidden rounded-[28px] border border-black/5 bg-white dark:border-white/10 dark:bg-(--ly-card-bg)"
-        data-reveal
       >
         <!-- 背景装饰 -->
         <div class="pointer-events-none absolute inset-0 overflow-hidden">
@@ -124,7 +124,7 @@ usePageSeo({
               <UIcon :name="item.icon" class="h-4 w-4" />
             </span>
             <span class="text-[20px] font-semibold tabular-nums text-highlighted">
-              {{ item.value }}
+              <span :data-count-to="item.value">{{ item.value }}</span>
               <span class="text-[12px] font-normal text-dimmed">{{ item.unit }}</span>
             </span>
             <span class="text-[12px] text-dimmed">{{ item.label }}</span>
@@ -136,8 +136,8 @@ usePageSeo({
       <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <!-- 关于本站 -->
         <section
+          data-reveal="left"
           class="rounded-[24px] border border-black/5 bg-white p-7 dark:border-white/10 dark:bg-(--ly-card-bg)"
-          data-reveal
         >
           <h2 class="flex items-center gap-2 text-[17px] font-semibold text-highlighted">
             <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -150,10 +150,11 @@ usePageSeo({
           </p>
 
           <h3 class="mt-8 text-[15px] font-semibold text-highlighted">技术栈</h3>
-          <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div data-reveal-group data-reveal-stagger="0.06" class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div
               v-for="tech in techStack"
               :key="tech.name"
+              data-reveal-item
               class="group flex flex-col items-center gap-2 rounded-xl border border-black/5 bg-elevated/50 p-3.5 text-center transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-white/5"
             >
               <span
@@ -169,8 +170,9 @@ usePageSeo({
 
         <!-- 联系方式 -->
         <section
+          data-reveal="right"
+          data-reveal-delay="0.12"
           class="rounded-[24px] border border-black/5 bg-white p-7 dark:border-white/10 dark:bg-(--ly-card-bg)"
-          data-reveal
         >
           <h2 class="flex items-center gap-2 text-[17px] font-semibold text-highlighted">
             <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">

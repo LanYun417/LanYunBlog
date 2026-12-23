@@ -3,43 +3,89 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 /**
  * 动效基础设施（仅客户端）：
- * 1. 注册 ScrollTrigger，统一缓动与时长；
- * 2. 为 [data-reveal] 元素挂 IntersectionObserver，进入视口时淡入上移；
- * 3. 用 MutationObserver 兜底：列表数据是异步到达的，元素可能晚于初始化插入；
- * 4. 尊重 prefers-reduced-motion —— 直接跳过所有位移与隐藏。
+ *
+ * 以 GSAP + ScrollTrigger 为核心，提供一组声明式属性：
+ * - [data-reveal]              滚动揭示，支持 up/left/right/scale/fade 与 data-reveal-delay
+ * - [data-reveal-group]        容器内 [data-reveal-item] 用 ScrollTrigger.batch 交错入场
+ * - [data-count-to]            数字滚动计数（SSR 仍是真实值，进入视口后才从 0 滚动）
+ * - [data-parallax="0.18"]     滚动视差（数值为视差强度）
+ * - [data-progress-bar]        阅读进度条（ScrollTrigger scrub 驱动 scaleX）
+ * - [data-hero-timeline]       首屏时间线编排，子元素按顺序标 [data-hero-step]
+ * - [data-magnet]              桌面端磁吸按钮微交互（gsap.quickTo）
+ *
+ * 兜底：保留 IntersectionObserver + MutationObserver + 定时扫描，
+ * 避免异步列表 / 移动端长元素导致 IO 不回调时内容卡在隐藏态。
+ * 全部动效尊重 prefers-reduced-motion。
  */
 export default defineNuxtPlugin((nuxtApp) => {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = window.matchMedia('(pointer: fine)').matches;
 
   gsap.registerPlugin(ScrollTrigger);
   gsap.defaults({ ease: 'power3.out', duration: 0.8 });
 
   document.documentElement.classList.add(reduced ? 'motion-reduced' : 'motion-ready');
+  if (reduced) return { provide: { gsap, ScrollTrigger } };
 
   let observer: IntersectionObserver | null = null;
   let scheduled = false;
   let sweepTimer: ReturnType<typeof setTimeout> | undefined;
+  /** 当前页面创建的 ScrollTrigger 实例，路由切换时统一清理 */
+  let pageTriggers: ScrollTrigger[] = [];
 
-  /** 元素当前是否位于视口内（首屏内容不进观察队列，直接显示） */
+  function track(tween: gsap.core.Tween): void {
+    const trigger = tween.scrollTrigger;
+    if (trigger) pageTriggers.push(trigger);
+  }
+
+  /** 路由切换时只清理「触发元素已脱离文档」的 ScrollTrigger，当前页面仍有效的保留 */
+  function clearPageTriggers(): void {
+    pageTriggers = pageTriggers.filter((trigger) => {
+      const target = trigger.trigger as Element | null | undefined;
+      if (!target || !target.isConnected) {
+        trigger.kill();
+        return false;
+      }
+      return true;
+    });
+  }
+
   function inViewport(element: HTMLElement): boolean {
     const rect = element.getBoundingClientRect();
     const vh = window.innerHeight || document.documentElement.clientHeight;
     return rect.height > 0 && rect.width > 0 && rect.top < vh && rect.bottom > 0;
   }
 
+  /** 按 data-reveal 的值决定入场偏移，默认向上淡入 */
+  function revealVars(element: HTMLElement): gsap.TweenVars {
+    switch (element.dataset.reveal) {
+      case 'left':
+        return { autoAlpha: 0, x: -28 };
+      case 'right':
+        return { autoAlpha: 0, x: 28 };
+      case 'scale':
+        return { autoAlpha: 0, scale: 0.94 };
+      case 'fade':
+        return { autoAlpha: 0 };
+      default:
+        return { autoAlpha: 0, y: 24 };
+    }
+  }
+
   function revealNow(element: HTMLElement): void {
     element.dataset.revealDone = '1';
     gsap.to(element, {
       autoAlpha: 1,
+      x: 0,
       y: 0,
+      scale: 1,
       duration: 0.9,
       delay: Number(element.dataset.revealDelay ?? 0),
+      overwrite: 'auto',
     });
   }
 
   function bindReveals(): void {
-    if (reduced) return;
-
     observer ??= new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -49,9 +95,7 @@ export default defineNuxtPlugin((nuxtApp) => {
           revealNow(element);
         }
       },
-      // 必须用 threshold 0（任意像素进入视口即触发），不能按面积比例：
-      // 移动端长文卡片可达上万 px 高，0.08 意味着需要 8% 面积可见（>800px），
-      // 超过手机视口能显示的上限，元素永远达不到阈值 → 正文一直隐藏。
+      // threshold 0：移动端长文卡片可达上万 px 高，按比例阈值会永远达不到
       { rootMargin: '0px 0px -8% 0px', threshold: 0 },
     );
 
@@ -59,19 +103,16 @@ export default defineNuxtPlugin((nuxtApp) => {
       if (element.dataset.revealBound === '1') continue;
       element.dataset.revealBound = '1';
       if (inViewport(element)) {
-        // 首屏内直接显示：部分设备上 IntersectionObserver 初始回调不触发
-        // （布局延迟、URL 栏收缩等），元素会一直停留隐藏直到用户滚动
         revealNow(element);
         continue;
       }
-      gsap.set(element, { autoAlpha: 0, y: 24 });
+      gsap.set(element, revealVars(element));
       observer.observe(element);
     }
   }
 
-  /** 兜底清理：绑定后仍未显示且已在视口内的元素强制显示（IO 失联/长元素场景） */
+  /** 兜底清理：绑定后仍未显示且已在视口内的元素强制显示 */
   function sweepStuck(): void {
-    if (reduced) return;
     for (const element of gsap.utils.toArray<HTMLElement>('[data-reveal]')) {
       if (element.dataset.revealBound !== '1' || element.dataset.revealDone === '1') continue;
       const style = window.getComputedStyle(element);
@@ -80,9 +121,17 @@ export default defineNuxtPlugin((nuxtApp) => {
         revealNow(element);
       }
     }
+    // 交错子项的 ScrollTrigger 兜底
+    for (const element of gsap.utils.toArray<HTMLElement>('[data-reveal-item]')) {
+      if (element.dataset.revealShown === '1' || !inViewport(element)) continue;
+      const style = window.getComputedStyle(element);
+      if (style.visibility === 'hidden' || style.opacity === '0') {
+        element.dataset.revealShown = '1';
+        gsap.to(element, { autoAlpha: 1, y: 0, duration: 0.6, overwrite: 'auto' });
+      }
+    }
   }
 
-  /** 滚动/缩放时兜底扫描（rAF 节流）：即使 IO 不回调，滚到可见区也会显示 */
   let sweepQueued = false;
   function queueSweep(): void {
     if (sweepQueued) return;
@@ -93,12 +142,199 @@ export default defineNuxtPlugin((nuxtApp) => {
     });
   }
 
+  /** 容器内子项用 ScrollTrigger.batch 交错入场（列表/卡片网格，支持分页后新增项） */
+  function bindStaggerGroups(): void {
+    for (const group of gsap.utils.toArray<HTMLElement>('[data-reveal-group]')) {
+      const items = gsap.utils
+        .toArray<HTMLElement>('[data-reveal-item]', group)
+        .filter((item) => item.dataset.revealItemBound !== '1');
+      if (!items.length) continue;
+      for (const item of items) item.dataset.revealItemBound = '1';
+      gsap.set(items, { autoAlpha: 0, y: 22 });
+
+      const batch = ScrollTrigger.batch(items, {
+        start: 'top 90%',
+        once: true,
+        onEnter: (entering) => {
+          for (const item of entering) (item as HTMLElement).dataset.revealShown = '1';
+          gsap.to(entering, {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.75,
+            stagger: Number(group.dataset.revealStagger ?? 0.07),
+            overwrite: 'auto',
+          });
+        },
+      });
+      pageTriggers.push(...batch);
+    }
+  }
+
+  /** 数字滚动计数：进入视口时从 0 补间到目标值，整数自动取整 */
+  function bindCounters(): void {
+    for (const element of gsap.utils.toArray<HTMLElement>('[data-count-to]')) {
+      // 首屏计数由 bindHeroTimeline 统一编排，避免两套动画打架
+      if (element.closest('[data-hero-timeline]')) continue;
+      if (element.dataset.countBound === '1') continue;
+      element.dataset.countBound = '1';
+
+      const target = Number(element.dataset.countTo);
+      if (!Number.isFinite(target)) continue;
+      const duration = Number(element.dataset.countDuration ?? 1.4);
+      const decimals = Number(element.dataset.countDecimals ?? 0);
+      const proxy = { value: 0 };
+
+      const trigger = ScrollTrigger.create({
+        trigger: element,
+        start: 'top 92%',
+        once: true,
+        onEnter: () => {
+          gsap.to(proxy, {
+            value: target,
+            duration,
+            ease: 'power2.out',
+            onUpdate: () => {
+              element.textContent = decimals ? proxy.value.toFixed(decimals) : String(Math.round(proxy.value));
+            },
+            onComplete: () => {
+              element.textContent = decimals ? target.toFixed(decimals) : String(target);
+            },
+          });
+        },
+      });
+      pageTriggers.push(trigger);
+    }
+  }
+
+  /** 滚动视差：元素在其父容器内随滚动轻微位移 */
+  function bindParallax(): void {
+    for (const element of gsap.utils.toArray<HTMLElement>('[data-parallax]')) {
+      if (element.dataset.parallaxBound === '1') continue;
+      element.dataset.parallaxBound = '1';
+
+      const strength = Number(element.dataset.parallax ?? 0.15);
+      if (!Number.isFinite(strength) || strength <= 0) continue;
+      track(
+        gsap.to(element, {
+          yPercent: -strength * 100,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: element.parentElement ?? element,
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: true,
+          },
+        }),
+      );
+    }
+  }
+
+  /** 顶部阅读进度条 */
+  function bindProgressBar(): void {
+    for (const element of gsap.utils.toArray<HTMLElement>('[data-progress-bar]')) {
+      if (element.dataset.progressBound === '1') continue;
+      element.dataset.progressBound = '1';
+      gsap.set(element, { scaleX: 0, transformOrigin: 'left center' });
+      track(
+        gsap.to(element, {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: { start: 0, end: 'max', scrub: 0.2 },
+        }),
+      );
+    }
+  }
+
+  /** 首屏时间线：按顺序淡入 [data-hero-step]，并同步触发其中的数字计数 */
+  function bindHeroTimeline(): void {
+    for (const hero of gsap.utils.toArray<HTMLElement>('[data-hero-timeline]')) {
+      if (hero.dataset.heroBound === '1') continue;
+      hero.dataset.heroBound = '1';
+      const steps = gsap.utils.toArray<HTMLElement>('[data-hero-step]', hero);
+      if (!steps.length) continue;
+
+      gsap.set(steps, { autoAlpha: 0, y: 28 });
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      steps.forEach((step, index) => {
+        tl.to(
+          step,
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: index === 0 ? 0.9 : 0.75,
+            ...(index === 0 ? { ease: 'back.out(1.2)' } : {}),
+          },
+          index === 0 ? 0 : '-=0.55',
+        );
+        if (step.dataset.heroStep === 'stats') tl.addLabel('stats', '<');
+      });
+
+      // 统计数字与统计块同步起跑
+      const counters = gsap.utils.toArray<HTMLElement>('[data-count-to]', hero);
+      if (counters.length && tl.labels.stats !== undefined) {
+        counters.forEach((element) => {
+          const target = Number(element.dataset.countTo);
+          if (!Number.isFinite(target)) return;
+          const proxy = { value: 0 };
+          tl.to(
+            proxy,
+            {
+              value: target,
+              duration: 1.4,
+              ease: 'power2.out',
+              onUpdate: () => {
+                element.textContent = String(Math.round(proxy.value));
+              },
+              onComplete: () => {
+                element.textContent = String(target);
+              },
+            },
+            'stats',
+          );
+        });
+      }
+    }
+  }
+
+  /** 桌面端磁吸悬停：鼠标靠近时轻微吸附，离开回弹 */
+  function bindMagnet(): void {
+    if (!finePointer) return;
+    for (const element of gsap.utils.toArray<HTMLElement>('[data-magnet]')) {
+      if (element.dataset.magnetBound === '1') continue;
+      element.dataset.magnetBound = '1';
+      const xTo = gsap.quickTo(element, 'x', { duration: 0.35, ease: 'power3.out' });
+      const yTo = gsap.quickTo(element, 'y', { duration: 0.35, ease: 'power3.out' });
+      element.addEventListener('pointermove', (event: PointerEvent) => {
+        const rect = element.getBoundingClientRect();
+        xTo((event.clientX - rect.left - rect.width / 2) * 0.18);
+        yTo((event.clientY - rect.top - rect.height / 2) * 0.18);
+      });
+      element.addEventListener('pointerleave', () => {
+        xTo(0);
+        yTo(0);
+      });
+    }
+  }
+
+  function bindAll(): void {
+    const before = pageTriggers.length;
+    bindHeroTimeline();
+    bindReveals();
+    bindStaggerGroups();
+    bindCounters();
+    bindParallax();
+    bindProgressBar();
+    bindMagnet();
+    // 只有新增了 ScrollTrigger 才刷新，避免计数补间触发的 DOM 变化导致反复 refresh
+    if (pageTriggers.length !== before) ScrollTrigger.refresh();
+  }
+
   function scheduleBind(): void {
     if (scheduled) return;
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
-      bindReveals();
+      bindAll();
       if (!sweepTimer) sweepTimer = setTimeout(sweepStuck, 3000);
     });
   }
@@ -106,12 +342,23 @@ export default defineNuxtPlugin((nuxtApp) => {
   window.addEventListener('scroll', queueSweep, { passive: true });
   window.addEventListener('resize', queueSweep, { passive: true });
 
-  // 异步内容插入后自动补绑，避免列表项停留在隐藏状态
-  const mutation = new MutationObserver(scheduleBind);
+  // 异步内容插入后自动补绑，避免列表项停留在隐藏状态；
+  // 忽略纯文本节点变化（数字滚动计数会每帧改 textContent，不该反复触发补绑）
+  const mutation = new MutationObserver((records) => {
+    if (
+      records.every((record) =>
+        [...record.addedNodes, ...record.removedNodes].every((node) => node.nodeType === Node.TEXT_NODE),
+      )
+    ) {
+      return;
+    }
+    scheduleBind();
+  });
   mutation.observe(document.body, { childList: true, subtree: true });
 
   nuxtApp.hook('app:mounted', scheduleBind);
   nuxtApp.hook('page:finish', () => {
+    clearPageTriggers();
     window.setTimeout(scheduleBind, 40);
   });
 

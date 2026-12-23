@@ -362,9 +362,18 @@ const metrics = computed(() => [
 
 <template>
   <article v-if="article">
+    <!-- 阅读进度：GSAP ScrollTrigger 驱动 scaleX -->
+    <div data-progress-bar class="reading-progress" aria-hidden="true" />
+
     <header class="relative overflow-hidden pb-12 pt-24 sm:pb-16 sm:pt-28">
       <div class="absolute inset-0">
-        <img v-if="article.cover" :src="article.cover" alt="" class="h-full w-full scale-110 object-cover blur-2xl" />
+        <img
+          v-if="article.cover"
+          :src="article.cover"
+          alt=""
+          data-parallax="0.18"
+          class="h-full w-full scale-110 object-cover blur-2xl"
+        />
 
         <img
           v-else-if="siteData?.site.banner"
@@ -395,30 +404,42 @@ const metrics = computed(() => [
             ]"
           />
 
-          <h1 class="text-balance text-[24px] font-semibold leading-tight tracking-tight text-white sm:text-[36px]">
-            {{ article.title }}
-          </h1>
+          <div data-reveal-group data-reveal-stagger="0.09">
+            <h1
+              data-reveal-item
+              class="text-balance text-[24px] font-semibold leading-tight tracking-tight text-white sm:text-[36px]"
+            >
+              {{ article.title }}
+            </h1>
 
-          <p v-if="article.summary" class="mx-auto mt-4 max-w-2xl text-[14.5px] leading-relaxed text-white/75">
-            {{ article.summary }}
-          </p>
+            <p
+              v-if="article.summary"
+              data-reveal-item
+              class="mx-auto mt-4 max-w-2xl text-[14.5px] leading-relaxed text-white/75"
+            >
+              {{ article.summary }}
+            </p>
 
-          <div class="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-white/70">
-            <span v-for="item in metrics" :key="item.text" class="inline-flex items-center gap-1.5">
-              <UIcon :name="item.icon" class="h-4 w-4" />{{ item.text }}
-            </span>
-          </div>
+            <div
+              data-reveal-item
+              class="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-white/70"
+            >
+              <span v-for="item in metrics" :key="item.text" class="inline-flex items-center gap-1.5">
+                <UIcon :name="item.icon" class="h-4 w-4" />{{ item.text }}
+              </span>
+            </div>
 
-          <div v-if="article.tags.length" class="mt-4 flex flex-wrap justify-center gap-2">
-            <NuxtLink v-for="tag in article.tags" :key="tag.slug" :to="`/tags/${tag.slug}`">
-              <UBadge
-                color="neutral"
-                variant="solid"
-                class="bg-white/90 text-primary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-white dark:bg-[#171a21]/90 dark:hover:bg-[#171a21]"
-              >
-                # {{ tag.name }}
-              </UBadge>
-            </NuxtLink>
+            <div v-if="article.tags.length" data-reveal-item class="mt-4 flex flex-wrap justify-center gap-2">
+              <NuxtLink v-for="tag in article.tags" :key="tag.slug" :to="`/tags/${tag.slug}`">
+                <UBadge
+                  color="neutral"
+                  variant="solid"
+                  class="bg-white/90 text-primary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-white dark:bg-[#171a21]/90 dark:hover:bg-[#171a21]"
+                >
+                  # {{ tag.name }}
+                </UBadge>
+              </NuxtLink>
+            </div>
           </div>
         </div>
       </UContainer>

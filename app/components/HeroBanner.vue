@@ -17,7 +17,7 @@ const { copyContact } = useCopyContact();
  */
 const contacts = computed(() => buildSocialContacts(props.author));
 
-/** 统计指标：SSR 即输出真实值，不做客户端补间，避免动画框架把内容卡在不可见 */
+/** 统计指标：SSR 即输出真实值，首屏时间线在进入统计步骤时再从 0 补间 */
 const metrics = computed(() => [
   { key: 'articles' as const, label: '文章', value: props.stats?.articles ?? 0 },
   { key: 'categories' as const, label: '分类', value: props.stats?.categories ?? 0 },
@@ -69,6 +69,7 @@ function scrollToContent(): void {
 
 <template>
   <section
+    data-hero-timeline
     class="hero-root relative flex h-screen flex-col items-center justify-center overflow-hidden transition-[filter] duration-500 dark:brightness-85"
   >
     <!-- Lyblog 渐变天空 -->
@@ -79,6 +80,7 @@ function scrollToContent(): void {
       v-if="banner && !bannerFailed"
       :src="banner"
       alt=""
+      data-parallax="0.12"
       class="hero-banner-img absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
       :class="isDefaultBanner ? 'opacity-10' : 'opacity-100'"
       @error="bannerFailed = true"
@@ -112,23 +114,24 @@ function scrollToContent(): void {
         :src="author?.avatar"
         :alt="author?.nickname"
         :text="author?.nickname?.slice(0, 1)"
-        class="hero-avatar hero-fade hero-fade-0 size-24 h-24 w-24 border-4 border-white/80 text-3xl shadow-2xl transition-transform duration-500 hover:scale-110"
+        data-hero-step
+        class="hero-avatar size-24 h-24 w-24 border-4 border-white/80 text-3xl shadow-2xl transition-transform duration-500 hover:scale-110"
       />
 
-      <h1 class="hero-name hero-fade hero-fade-1 mt-6 text-4xl font-bold text-white text-shadow-lg">
+      <h1 data-hero-step class="hero-name mt-6 text-4xl font-bold text-white text-shadow-lg">
         {{ author?.nickname || '站长' }}
       </h1>
-      <span class="hero-divider hero-fade hero-fade-1 mt-4 h-1 w-24 rounded-full bg-white/60" />
+      <span data-hero-step class="hero-divider mt-4 h-1 w-24 rounded-full bg-white/60" />
 
-      <p class="hero-bio hero-fade hero-fade-2 mt-6 max-w-xl text-lg font-light text-white/90 text-shadow-md">
+      <p data-hero-step class="hero-bio mt-6 max-w-xl text-lg font-light text-white/90 text-shadow-md">
         {{ author?.bio || '记录，是另一种存在方式' }}
       </p>
 
-      <div class="hero-fade hero-fade-3 mt-8 flex items-center space-x-8">
+      <div data-hero-step="stats" class="mt-8 flex items-center space-x-8">
         <template v-for="(item, index) in metrics" :key="item.key">
           <span v-if="index > 0" class="hero-stat h-8 w-px bg-white/30" aria-hidden="true" />
           <div class="hero-stat flex flex-col items-center transition-transform duration-300 hover:scale-110">
-            <span class="text-2xl font-bold tabular-nums text-white text-shadow-md">
+            <span :data-count-to="item.value" class="text-2xl font-bold tabular-nums text-white text-shadow-md">
               {{ item.value }}
             </span>
             <span class="mt-1 text-sm text-white/80">{{ item.label }}</span>
@@ -136,7 +139,7 @@ function scrollToContent(): void {
         </template>
       </div>
 
-      <div v-if="contacts.length" class="hero-fade hero-fade-4 mt-8 flex items-center justify-center space-x-4">
+      <div v-if="contacts.length" data-hero-step class="mt-8 flex items-center justify-center space-x-4">
         <UTooltip
           v-for="item in contacts"
           :key="item.key"
@@ -148,7 +151,8 @@ function scrollToContent(): void {
             :type="item.copy ? 'button' : undefined"
             :target="item.copy ? undefined : '_blank'"
             :rel="item.copy ? undefined : 'noopener noreferrer'"
-            class="hero-social flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-all duration-300 hover:scale-110 hover:bg-white/30"
+            data-magnet
+            class="hero-social flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors duration-300 hover:bg-white/30"
             :aria-label="item.copy ? `复制${item.label}` : `打开${item.label}`"
             @click="item.copy ? copyContact(item.label, item.value) : undefined"
           >

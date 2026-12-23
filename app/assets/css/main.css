@@ -263,43 +263,7 @@ html.dark *::-webkit-scrollbar-thumb {
   animation-timing-function: linear;
 }
 
-/*
- * Lyblog 式阶梯淡入：纯 CSS 实现（对齐 Lyblog 的 fade-in / fade-in-delay）。
- * CSS 动画由文档时间轴驱动，不依赖 rAF，标签页节流也一定能到达终态；
- * 数字直接用 SSR 真实值，没有任何内容会被卡在不可见状态。
- */
-.hero-fade {
-  opacity: 0;
-  transform: translateY(30px);
-  animation: hero-fade-up 0.8s ease forwards;
-}
-
-.hero-fade-0 {
-  animation-delay: 0s;
-}
-
-.hero-fade-1 {
-  animation-delay: 0.2s;
-}
-
-.hero-fade-2 {
-  animation-delay: 0.6s;
-}
-
-.hero-fade-3 {
-  animation-delay: 1s;
-}
-
-.hero-fade-4 {
-  animation-delay: 1.4s;
-}
-
-@keyframes hero-fade-up {
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
+/* 首屏元素入场改由 GSAP 时间线（motion.client.ts）编排 */
 
 @keyframes hero-particle-float {
   0% {
@@ -323,13 +287,29 @@ html.dark *::-webkit-scrollbar-thumb {
 
 /* ---------- 客户端：滚动揭示与页面过渡 ---------- */
 
-.motion-ready [data-reveal] {
+.motion-ready [data-reveal],
+.motion-ready [data-reveal-item] {
   opacity: 0;
 }
 
-.motion-reduced [data-reveal] {
+.motion-reduced [data-reveal],
+.motion-reduced [data-reveal-item] {
   opacity: 1;
   transform: none;
+}
+
+/* 文章阅读进度条：由 GSAP ScrollTrigger 驱动 scaleX */
+.reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  width: 100%;
+  height: 2px;
+  background: var(--ly-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
 }
 
 .page-enter-active,
@@ -355,10 +335,8 @@ html.dark *::-webkit-scrollbar-thumb {
     opacity: 0.6;
   }
 
-  .hero-fade {
-    animation: none;
-    opacity: 1;
-    transform: none;
+  .reading-progress {
+    display: none;
   }
 
   .page-enter-active,

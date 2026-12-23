@@ -85,6 +85,7 @@ function clearSearch(): void {
           icon="i-lucide-search"
           placeholder="搜索标题或摘要"
           size="md"
+          clearable
           class="w-full sm:w-64"
         />
         <UButton type="submit" label="搜索" />
@@ -95,20 +96,22 @@ function clearSearch(): void {
     <div v-if="activeQ" class="mb-5 flex items-center gap-2 text-[13px] text-muted">
       <UIcon name="i-lucide-search" class="h-4 w-4" />
       关键词「{{ activeQ }}」的结果：{{ total }} 篇
+      <button type="button" class="inline-flex items-center gap-1 text-primary hover:underline" @click="clearSearch">
+        <UIcon name="i-lucide-x" class="h-3.5 w-3.5" />清除搜索
+      </button>
     </div>
 
     <div v-if="pending && !items.length" class="grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
       <USkeleton v-for="index in 4" :key="index" class="h-80 w-full rounded-2xl" />
     </div>
 
-    <div v-else-if="items.length" class="grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
-      <div
-        v-for="(article, index) in items"
-        :key="article.id"
-        data-reveal
-        :data-reveal-delay="(index % 6) * 0.05"
-        class="h-full"
-      >
+    <div
+      v-else-if="items.length"
+      data-reveal-group
+      data-reveal-stagger="0.08"
+      class="grid gap-5 sm:grid-cols-2 2xl:grid-cols-3"
+    >
+      <div v-for="article in items" :key="article.id" data-reveal-item class="h-full">
         <ArticleCard :article="article" />
       </div>
     </div>

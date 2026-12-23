@@ -35,12 +35,11 @@ function initial(name: string): string {
         <UButton icon="i-lucide-plus" label="申请友链" variant="outline" color="primary" @click="applyOpen = true" />
       </header>
 
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div data-reveal-group data-reveal-stagger="0.07" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <a
-          v-for="(item, index) in links ?? []"
+          v-for="item in links ?? []"
           :key="item.id"
-          data-reveal
-          :data-reveal-delay="(index % 6) * 0.05"
+          data-reveal-item
           :href="item.url"
           target="_blank"
           rel="noopener"
