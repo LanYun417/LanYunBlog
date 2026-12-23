@@ -52,33 +52,6 @@ function fileIcon(file: StoredFile): string {
   return 'i-lucide-file';
 }
 
-/** 是否可在线预览：图片（走 viewer）、PDF、视频、音频、纯文本 */
-function isPreviewable(file: StoredFile): boolean {
-  const mime = file.mime.toLowerCase();
-  return (
-    mime.startsWith('image/') ||
-    mime.startsWith('video/') ||
-    mime.startsWith('audio/') ||
-    mime.includes('pdf') ||
-    mime.startsWith('text/') ||
-    mime.includes('json') ||
-    mime.includes('javascript') ||
-    mime.includes('csv')
-  );
-}
-
-/** 在线预览：图片走 ElImage viewer（点击缩略图），其余新窗口打开 */
-function previewFile(file: StoredFile): void {
-  // 图片：触发缩略图的 ElImage viewer（点缩略图也可直接打开）
-  if (isImage(file)) {
-    const image = document.querySelector<HTMLElement>(`[data-preview-id="${file.id}"]`);
-    image?.click();
-    return;
-  }
-  // PDF/视频/音频/文本：新窗口内联打开
-  window.open(file.url, '_blank', 'noopener,noreferrer');
-}
-
 /** 下载：本站文件用 download 属性强制下载（浏览器不会因 MIME 内联而打开） */
 function downloadFile(file: StoredFile): void {
   const a = document.createElement('a');
@@ -315,7 +288,6 @@ async function retry(task: { file: File }): Promise<void> {
                     :preview-src-list="[row.url]"
                     preview-teleported
                     fit="cover"
-                    :data-preview-id="row.id"
                     class="h-full w-full cursor-zoom-in"
                   />
                   <UIcon v-else :name="fileIcon(row as StoredFile)" class="h-4 w-4 text-slate-400" />
@@ -351,17 +323,8 @@ async function retry(task: { file: File }): Promise<void> {
             </template>
           </ElTableColumn>
           <ElTableColumn prop="createdAt" label="上传时间" width="170" />
-          <ElTableColumn label="操作" width="240">
+          <ElTableColumn label="操作" width="180">
             <template #default="{ row }">
-              <ElButton
-                v-if="isPreviewable(row as StoredFile)"
-                text
-                size="small"
-                class="text-blue-600!"
-                @click="previewFile(row as StoredFile)"
-              >
-                预览
-              </ElButton>
               <ElButton text size="small" class="text-blue-600!" @click="downloadFile(row as StoredFile)"
                 >下载</ElButton
               >
