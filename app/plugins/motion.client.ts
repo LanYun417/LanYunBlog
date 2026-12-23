@@ -72,9 +72,32 @@ export default defineNuxtPlugin((nuxtApp) => {
     }
   }
 
+  /**
+   * 入场补间统一入口：期间临时关闭元素及子项的 CSS transition（避免与 GSAP 逐帧 transform 打架），
+   * 并在完成或被 overwrite 打断时恢复，保证 hover 过渡不受影响。
+   */
+  function animateIn(targets: HTMLElement | HTMLElement[], vars: gsap.TweenVars): void {
+    const list = (Array.isArray(targets) ? targets : [targets]) as HTMLElement[];
+    const clear = () => {
+      for (const el of list) delete el.dataset.revealAnimating;
+    };
+    for (const el of list) el.dataset.revealAnimating = '1';
+    gsap.to(targets, {
+      ...vars,
+      onComplete: () => {
+        clear();
+        (vars.onComplete as (() => void) | undefined)?.();
+      },
+      onInterrupt: () => {
+        clear();
+        (vars.onInterrupt as (() => void) | undefined)?.();
+      },
+    });
+  }
+
   function revealNow(element: HTMLElement): void {
     element.dataset.revealDone = '1';
-    gsap.to(element, {
+    animateIn(element, {
       autoAlpha: 1,
       x: 0,
       y: 0,
@@ -121,13 +144,20 @@ export default defineNuxtPlugin((nuxtApp) => {
         revealNow(element);
       }
     }
-    // 交错子项的 ScrollTrigger 兜底
+    // 交错子项兜底：仅在 ScrollTrigger.batch 迟迟未触发（如移动端长列表 ST 失联）时补显。
+    // 触发线与 batch 的 'top 90%' 对齐，且要求绑定后已过 1.2s，避免和 batch 抢跑导致抖动。
+    const now = Date.now();
+    const vh = window.innerHeight || document.documentElement.clientHeight;
     for (const element of gsap.utils.toArray<HTMLElement>('[data-reveal-item]')) {
-      if (element.dataset.revealShown === '1' || !inViewport(element)) continue;
+      if (element.dataset.revealShown === '1' || element.dataset.revealItemBound !== '1') continue;
+      const boundAt = Number(element.dataset.revealItemBoundAt ?? 0);
+      if (now - boundAt < 1200) continue;
+      const rect = element.getBoundingClientRect();
+      if (!(rect.top < vh * 0.9 && rect.bottom > 0)) continue;
       const style = window.getComputedStyle(element);
       if (style.visibility === 'hidden' || style.opacity === '0') {
         element.dataset.revealShown = '1';
-        gsap.to(element, { autoAlpha: 1, y: 0, duration: 0.6, overwrite: 'auto' });
+        animateIn(element, { autoAlpha: 1, y: 0, duration: 0.6, overwrite: 'auto' });
       }
     }
   }
@@ -149,15 +179,22 @@ export default defineNuxtPlugin((nuxtApp) => {
         .toArray<HTMLElement>('[data-reveal-item]', group)
         .filter((item) => item.dataset.revealItemBound !== '1');
       if (!items.length) continue;
-      for (const item of items) item.dataset.revealItemBound = '1';
+      const boundAt = String(Date.now());
+      for (const item of items) {
+        item.dataset.revealItemBound = '1';
+        item.dataset.revealItemBoundAt = boundAt;
+      }
       gsap.set(items, { autoAlpha: 0, y: 22 });
 
       const batch = ScrollTrigger.batch(items, {
         start: 'top 90%',
         once: true,
         onEnter: (entering) => {
-          for (const item of entering) (item as HTMLElement).dataset.revealShown = '1';
-          gsap.to(entering, {
+          // 跳过已被 sweepStuck 补显的元素，避免同一元素被两套 tween 打断而抖动
+          const fresh = entering.filter((item) => (item as HTMLElement).dataset.revealShown !== '1');
+          for (const item of fresh) (item as HTMLElement).dataset.revealShown = '1';
+          if (!fresh.length) return;
+          animateIn(fresh as HTMLElement[], {
             autoAlpha: 1,
             y: 0,
             duration: 0.75,

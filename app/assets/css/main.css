@@ -292,6 +292,12 @@ html.dark *::-webkit-scrollbar-thumb {
   opacity: 0;
 }
 
+/* GSAP 入场补间期间禁用元素及子项自身 transition，避免逐帧 transform/opacity 被 CSS 过渡拖拽而抖动 */
+.motion-ready [data-reveal-animating],
+.motion-ready [data-reveal-animating] * {
+  transition: none !important;
+}
+
 .motion-reduced [data-reveal],
 .motion-reduced [data-reveal-item] {
   opacity: 1;
