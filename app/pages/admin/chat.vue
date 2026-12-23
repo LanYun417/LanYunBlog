@@ -109,8 +109,12 @@ async function onFilesSelected(event: Event): Promise<void> {
   const inputEl = event.target as HTMLInputElement;
   const files = Array.from(inputEl.files ?? []);
   inputEl.value = '';
-  if (!files.length) return;
+  await addFiles(files);
+}
 
+/** 文件选择 / 粘贴 / 拖拽共用的校验与上传逻辑 */
+async function addFiles(files: File[]): Promise<void> {
+  if (!files.length) return;
   for (const file of files) {
     if (pendingAttachments.value.length >= MAX_ATTACHMENTS) {
       ElMessage.warning(`最多添加 ${MAX_ATTACHMENTS} 个附件`);
@@ -131,13 +135,18 @@ async function onFilesSelected(event: Event): Promise<void> {
     }
     uploadingAttachment.value = true;
     try {
+      // 粘贴的截图常叫 image.png，换成带时间的名字，附件列表里好辨认
+      const displayName =
+        file.name === 'image.png' || file.name === 'image.jpg'
+          ? `粘贴图片-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.${file.type.split('/')[1] || 'png'}`
+          : file.name;
       const form = new FormData();
-      form.append('file', file);
+      form.append('file', file, displayName);
       form.append('purpose', 'content');
       const result = await uploadDirectApi(form);
       pendingAttachments.value.push({
         url: result.file.url,
-        name: result.file.originalName || file.name,
+        name: result.file.originalName || displayName,
         mime: result.file.mime || file.type,
         size: result.file.size ?? file.size,
       });
@@ -147,6 +156,44 @@ async function onFilesSelected(event: Event): Promise<void> {
       uploadingAttachment.value = false;
     }
   }
+}
+
+/** 粘贴：文本照常粘贴，只有剪贴板里带文件（如截图）时才接管上传 */
+function onPaste(event: ClipboardEvent): void {
+  const files = Array.from(event.clipboardData?.items ?? [])
+    .filter((item) => item.kind === 'file')
+    .map((item) => item.getAsFile())
+    .filter((file): file is File => Boolean(file));
+  if (!files.length) return;
+  event.preventDefault();
+  void addFiles(files);
+}
+
+/** 拖拽：只接管文件拖入，普通文本拖选不受影响 */
+const dragOver = ref(false);
+function onDragEnter(event: DragEvent): void {
+  if (!event.dataTransfer?.types.includes('Files')) return;
+  event.preventDefault();
+  dragOver.value = true;
+}
+function onDragOver(event: DragEvent): void {
+  if (!event.dataTransfer?.types.includes('Files')) return;
+  event.preventDefault();
+}
+function onDragLeave(event: DragEvent): void {
+  if (
+    event.currentTarget &&
+    event.relatedTarget &&
+    (event.currentTarget as HTMLElement).contains(event.relatedTarget as Node)
+  )
+    return;
+  dragOver.value = false;
+}
+function onDrop(event: DragEvent): void {
+  event.preventDefault();
+  dragOver.value = false;
+  const files = Array.from(event.dataTransfer?.files ?? []);
+  if (files.length) void addFiles(files);
 }
 
 const canSend = computed(
@@ -763,7 +810,15 @@ onBeforeUnmount(() => {
 
       <div class="shrink-0 bg-(--el-bg-color) px-3 pb-3 pt-2 sm:px-6">
         <div class="mx-auto w-full max-w-5xl">
-          <div class="chat-composer">
+          <div
+            class="chat-composer"
+            :class="{ 'is-dragover': dragOver }"
+            @paste.capture="onPaste"
+            @dragenter="onDragEnter"
+            @dragover="onDragOver"
+            @dragleave="onDragLeave"
+            @drop="onDrop"
+          >
             <div v-if="pendingAttachments.length" class="mb-2 flex flex-wrap gap-2">
               <div v-for="(att, index) in pendingAttachments" :key="`${att.url}-${index}`" class="chat-att-chip">
                 <img
@@ -797,7 +852,7 @@ onBeforeUnmount(() => {
               type="textarea"
               :autosize="{ minRows: 1, maxRows: 6 }"
               resize="none"
-              placeholder="给 AI 助手发送消息，Enter 发送，Shift + Enter 换行"
+              placeholder="给 AI 助手发送消息，Enter 发送，Shift + Enter 换行；可粘贴或拖入图片/文件"
               class="chat-input"
               :disabled="sending"
               @keydown="onInputKeydown"
@@ -893,6 +948,12 @@ onBeforeUnmount(() => {
 
 .chat-composer:focus-within {
   border-color: var(--el-color-primary);
+}
+
+/* 拖入文件时高亮输入框，明确「松手即上传」 */
+.chat-composer.is-dragover {
+  border-color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
 }
 
 .chat-pill {
