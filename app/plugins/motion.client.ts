@@ -300,8 +300,16 @@ export default defineNuxtPlugin((nuxtApp) => {
       const steps = gsap.utils.toArray<HTMLElement>('[data-hero-step]', hero);
       if (!steps.length) continue;
 
+      // 首屏步骤（如头像带 transition-transform duration-500）同样在补间期间禁用 CSS transition，
+      // 避免与 GSAP 的 y 位移打架产生拖尾抖动；时间线结束后恢复 hover 过渡
+      for (const step of steps) step.dataset.revealAnimating = '1';
       gsap.set(steps, { autoAlpha: 0, y: 28 });
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      const tl = gsap.timeline({
+        defaults: { ease: 'power3.out' },
+        onComplete: () => {
+          for (const step of steps) delete step.dataset.revealAnimating;
+        },
+      });
       steps.forEach((step, index) => {
         tl.to(
           step,
