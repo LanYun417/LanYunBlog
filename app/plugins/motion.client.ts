@@ -206,7 +206,12 @@ export default defineNuxtPlugin((nuxtApp) => {
     }
   }
 
-  /** 滚动视差：元素在其父容器内随滚动轻微位移 */
+  /**
+   * 滚动视差：元素在其父容器内随滚动轻微位移。
+   * 位移以进度中点对称（+strength/2 → -strength/2），使首屏未滚动时位移为 0；
+   * 同时按强度放大 scale = 1 + strength，上下各留出 strength/2 的余量，
+   * 保证滚到任意位置都不会在容器边缘露出底色。
+   */
   function bindParallax(): void {
     for (const element of gsap.utils.toArray<HTMLElement>('[data-parallax]')) {
       if (element.dataset.parallaxBound === '1') continue;
@@ -214,17 +219,22 @@ export default defineNuxtPlugin((nuxtApp) => {
 
       const strength = Number(element.dataset.parallax ?? 0.15);
       if (!Number.isFinite(strength) || strength <= 0) continue;
+      gsap.set(element, { scale: 1 + strength });
       track(
-        gsap.to(element, {
-          yPercent: -strength * 100,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: element.parentElement ?? element,
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: true,
+        gsap.fromTo(
+          element,
+          { yPercent: strength * 50 },
+          {
+            yPercent: -strength * 50,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: element.parentElement ?? element,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+            },
           },
-        }),
+        ),
       );
     }
   }
