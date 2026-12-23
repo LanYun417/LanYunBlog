@@ -122,10 +122,10 @@ async function saveMenu(): Promise<void> {
 
 <template>
   <div class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="admin-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
-        <h1 class="text-[17px] font-semibold text-highlighted">菜单管理</h1>
-        <p class="mt-1 text-[12.5px] text-dimmed">
+        <h1 class="text-[15px] font-semibold text-(--el-text-color-primary)">菜单管理</h1>
+        <p class="mt-1 text-[12.5px] text-(--el-text-color-placeholder)">
           调整后台侧栏菜单：分组与子菜单均可排序、重命名、更换图标；不支持新增 / 删除或修改路径。
         </p>
       </div>
