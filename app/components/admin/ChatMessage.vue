@@ -30,6 +30,8 @@ const props = defineProps<{
     contextLimit: number;
     source: 'upstream' | 'estimated';
   };
+  /** 当前生效的上下文上限（统一分母，避免中途改设置后同一对话出现多个上限） */
+  contextLimit?: number;
 }>();
 
 /** 消息时间：当天显示 HH:mm，跨天显示 MM-DD HH:mm，title 保留完整时间 */
@@ -69,7 +71,7 @@ const metaText = computed(() => {
   if (props.completedAt) parts.push(`完成于 ${formatClock(props.completedAt)}`);
   const usage = props.usage;
   if (usage && usage.promptTokens > 0) {
-    const limit = usage.contextLimit > 0 ? usage.contextLimit : 0;
+    const limit = props.contextLimit || usage.contextLimit || 0;
     const percent = limit ? Math.min(100, Math.round((usage.promptTokens / limit) * 100)) : 0;
     parts.push(`上下文 ${formatTokens(usage.promptTokens)}${limit ? `/${formatTokens(limit)}` : ''}`);
     if (limit) parts.push(`占用 ${percent}%`);

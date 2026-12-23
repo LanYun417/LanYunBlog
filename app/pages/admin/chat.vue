@@ -177,7 +177,8 @@ const hasMessages = computed(() => messages.value.length > 0);
 const contextUsage = computed(() => {
   const last = [...messages.value].reverse().find((message) => message.usage?.promptTokens);
   if (!last?.usage) return null;
-  const limit = last.usage.contextLimit || contextLimit.value;
+  // 统一使用当前配置的上限作分母，与每条回答的元信息保持一致
+  const limit = contextLimit.value;
   return {
     tokens: last.usage.promptTokens,
     limit,
@@ -438,7 +439,8 @@ async function sendMessage(): Promise<void> {
           promptTokens: event.promptTokens,
           completionTokens: event.completionTokens,
           totalTokens: event.totalTokens,
-          contextLimit: event.contextLimit,
+          // 记录当前生效的设置值；显示时由 contextLimit 统一覆盖，避免同对话出现多个分母
+          contextLimit: contextLimit.value,
           source: event.source,
         };
         break;
@@ -523,17 +525,7 @@ onMounted(async () => {
     });
     contentResizeObserver.observe(content);
   }
-  loadingConversations.value = true;
-  try {
-    const list = await listChatConversationsApi();
-    conversations.value = list;
-    const first = list[0];
-    if (first) void selectConversation(first);
-  } catch (error: unknown) {
-    ElMessage.error(errorMessage(error) || '加载对话列表失败');
-  } finally {
-    loadingConversations.value = false;
-  }
+  // 先读 AI 设置拿到当前输入上限，再加载会话，确保历史消息与顶栏用同一个分母
   try {
     const config = await getAiSettingsApi();
     modelLabel.value = config.modelName || config.model || 'AI 助手';
@@ -544,6 +536,17 @@ onMounted(async () => {
     multimodal.value = config.multimodal;
   } catch {
     /* 模型名称仅作展示，读取失败保持默认；思考开关保持隐藏（安全默认） */
+  }
+  loadingConversations.value = true;
+  try {
+    const list = await listChatConversationsApi();
+    conversations.value = list;
+    const first = list[0];
+    if (first) void selectConversation(first);
+  } catch (error: unknown) {
+    ElMessage.error(errorMessage(error) || '加载对话列表失败');
+  } finally {
+    loadingConversations.value = false;
   }
 });
 
@@ -726,6 +729,7 @@ onBeforeUnmount(() => {
                 :completed-at="message.completedAt"
                 :duration-ms="message.durationMs"
                 :usage="message.usage"
+                :context-limit="contextLimit"
               />
 
               <p v-if="statusText" class="mt-2 flex items-center gap-2 text-[12px] text-(--el-text-color-placeholder)">
