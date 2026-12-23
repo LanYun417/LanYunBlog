@@ -40,6 +40,7 @@ function submitSearch(): void {
           icon="i-lucide-search"
           placeholder="搜索文章标题或摘要……"
           size="lg"
+          clearable
           autofocus
           @keydown.esc="open = false"
         />

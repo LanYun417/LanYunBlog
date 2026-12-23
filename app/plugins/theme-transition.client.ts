@@ -6,9 +6,12 @@
  * 到期移除，恢复各元素自身的 hover 过渡，不干扰常规交互动画。
  */
 export default defineNuxtPlugin(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const colorMode = useColorMode();
   let timer: number | undefined;
 
+  // flush: 'sync' 关键：必须在 @nuxtjs/color-mode 的 pre-flush watcher 修改 html.dark
+  // 之前同步挂上过渡类；否则 dark class 已切换完成才补类，浏览器不产生补间（表现为硬切）。
   watch(
     () => colorMode.value,
     () => {
@@ -17,5 +20,6 @@ export default defineNuxtPlugin(() => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => root.classList.remove('theme-switching'), 350);
     },
+    { flush: 'sync' },
   );
 });

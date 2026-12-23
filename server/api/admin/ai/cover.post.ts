@@ -9,6 +9,10 @@ import sharp from 'sharp';
 interface CoverBody {
   title?: unknown;
   content?: unknown;
+  /** 当前表单正在使用的旧封面 URL，重新生成时用于清理上一张，避免占用空间 */
+  previousUrl?: unknown;
+  /** 正在编辑的文章 id（新建时为空），用于判断旧封面是否仅被当前文章引用 */
+  articleId?: unknown;
 }
 
 const MAX_CONTENT = 6000;
@@ -190,6 +194,30 @@ async function generateImage(prompt: string): Promise<Buffer> {
   }
 }
 
+/**
+ * 重新生成成功后清理上一张 AI 封面，避免反复生成在库里堆积无用文件。
+ * 仅删除 /uploads/cover/ 下、不被其他文章引用的旧封面；
+ * 若旧封面正被当前编辑的文章引用则同步替换文章记录，避免出现坏链。
+ */
+function cleanupPreviousCover(previousUrl: string, newUrl: string, articleId: number | null): void {
+  if (!previousUrl || previousUrl === newUrl) return;
+  const match = /^\/uploads\/(cover\/[a-zA-Z0-9._-]+\.webp)$/.exec(previousUrl);
+  if (!match || !match[1]) return;
+  const relative = match[1];
+
+  const db = useDb();
+  const refs = db.prepare('SELECT id FROM articles WHERE cover = ?').all(previousUrl) as Array<{ id: number }>;
+  // 还有其他文章在用：保留，避免破坏其内容
+  if (refs.some((row) => row.id !== articleId)) return;
+  // 仅当前文章引用：把文章记录切到新封面，防止删文件后产生坏链
+  if (articleId && refs.length) {
+    db.prepare('UPDATE articles SET cover = ? WHERE id = ?').run(newUrl, articleId);
+  }
+
+  deleteUpload(relative);
+  db.prepare('DELETE FROM files WHERE path = ?').run(relative);
+}
+
 export default defineEventHandler(async (event) => {
   requireAdmin(event);
   assertRateLimit(event, 'ai-cover', 60_000, 5);
@@ -230,6 +258,10 @@ export default defineEventHandler(async (event) => {
     'cover',
     'ai-cover.webp',
   );
+
+  const previousUrl = typeof body.previousUrl === 'string' ? body.previousUrl.trim() : '';
+  const articleId = Number(body.articleId);
+  cleanupPreviousCover(previousUrl, file.url, Number.isInteger(articleId) && articleId > 0 ? articleId : null);
 
   return ok({ url: file.url, prompt });
 });

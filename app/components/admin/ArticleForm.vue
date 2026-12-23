@@ -251,7 +251,12 @@ async function generateCover(): Promise<void> {
   }
   generatingCover.value = true;
   try {
-    const result = await generateCoverApi({ title: form.title, content: form.content });
+    const result = await generateCoverApi({
+      title: form.title,
+      content: form.content,
+      previousUrl: form.cover,
+      articleId: articleId.value ?? undefined,
+    });
     form.cover = result.url;
     ElMessage.success('封面已生成并转为 WebP');
   } catch (error: unknown) {

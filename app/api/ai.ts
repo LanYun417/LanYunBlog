@@ -100,7 +100,12 @@ export async function generateAiTextApi(input: AiGenerateInput): Promise<string>
 }
 
 /** AI 生成文章封面：文本模型写提示词 → Agnes 生图 → 服务端转 WebP 入库 */
-export function generateCoverApi(input: { title: string; content: string }): Promise<{ url: string; prompt: string }> {
+export function generateCoverApi(input: {
+  title: string;
+  content: string;
+  previousUrl?: string;
+  articleId?: number;
+}): Promise<{ url: string; prompt: string }> {
   return post<{ url: string; prompt: string }>('/admin/ai/cover', input);
 }
 
