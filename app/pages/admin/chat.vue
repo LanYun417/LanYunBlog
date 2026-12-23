@@ -6,7 +6,7 @@ import {
   listChatConversationsApi,
   renameChatConversationApi,
   streamChatApi,
-  uploadDirectApi,
+  uploadChatAttachmentApi,
   useSiteApi,
   type ChatAttachment,
   type ChatConversationSummary,
@@ -142,11 +142,10 @@ async function addFiles(files: File[]): Promise<void> {
           : file.name;
       const form = new FormData();
       form.append('file', file, displayName);
-      form.append('purpose', 'content');
-      const result = await uploadDirectApi(form);
+      const result = await uploadChatAttachmentApi(form);
       pendingAttachments.value.push({
         url: result.file.url,
-        name: result.file.originalName || displayName,
+        name: result.file.name || displayName,
         mime: result.file.mime || file.type,
         size: result.file.size ?? file.size,
       });

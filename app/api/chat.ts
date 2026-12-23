@@ -1,4 +1,5 @@
-/** 后台 AI 对话：会话管理 + SSE 流式发送 */
+/** 后台 AI 对话：会话管理 + SSE 流式发送 + 临时附件上传 */
+import { apiFetch } from '~/utils/api';
 import { del, get, put } from './request';
 
 export interface ChatConversationSummary {
@@ -162,4 +163,9 @@ export async function streamChatApi(
   if (buffer.trim()) {
     for (const line of buffer.split('\n')) consumeLine(line);
   }
+}
+
+/** 对话临时附件上传：不进文件管理，按内容哈希落盘、7 天自动清理 */
+export function uploadChatAttachmentApi(form: FormData): Promise<{ file: ChatAttachment }> {
+  return apiFetch('/api/admin/chat/upload', { method: 'POST', body: form });
 }

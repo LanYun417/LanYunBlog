@@ -8,11 +8,13 @@ import {
   readdirSync,
   renameSync,
   rmdirSync,
+  statSync,
   unlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import type { WriteStream } from 'node:fs';
-import { extname, join, normalize, resolve, sep } from 'node:path';
+import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import type { StoredFile } from '#shared/types/blog';
 
 /**
@@ -213,11 +215,9 @@ export async function saveUpload(
   const url = `/uploads/${relative}`;
 
   const db = useDb();
-  const selectSql =
-    'SELECT id, name, original_name AS originalName, path, hash, url, mime, size, created_at AS createdAt FROM files WHERE path = ?';
 
-  // 秒传：磁盘已有同内容文件，直接复用，不再写盘
-  const reused = existsSync(absolute) ? (db.prepare(selectSql).get(relative) as StoredFile | undefined) : undefined;
+  // 全局按内容哈希秒传：同内容无论用途/扩展名都复用已有记录，不再各存一份
+  const reused = reusableByHash(hash, payload);
   if (reused) {
     // 老记录可能缺 original_name，补上当前原名，展示更友好
     if (original && !reused.originalName) {
@@ -260,6 +260,94 @@ export function findUploadByHash(hash: string): StoredFile | undefined {
        FROM files WHERE hash = ? ORDER BY id ASC LIMIT 1`,
     )
     .get(hash) as StoredFile | undefined;
+}
+
+/**
+ * 按内容哈希查可复用记录（跨用途去重）：
+ * - 命中且磁盘文件存在：直接复用，不再写盘、不再新增文件记录；
+ * - 命中但磁盘文件被手工清理过：把本次内容补写回原路径再复用，避免产生重复记录。
+ */
+function reusableByHash(hash: string, payload: Buffer): StoredFile | undefined {
+  const existing = findUploadByHash(hash);
+  if (!existing) return undefined;
+  const absolute = resolveUploadPath(existing.path);
+  if (!absolute) return undefined;
+  if (!existsSync(absolute)) {
+    ensureDir(dirname(absolute));
+    writeFileSync(absolute, payload);
+  }
+  return existing;
+}
+
+/**
+ * AI 对话附件专用临时上传：
+ * 只按内容哈希落盘到 uploads/chat/，不写 files 表（不进文件管理、不长期保存），
+ * 每次上传顺带清理超过 7 天未使用的临时文件。
+ */
+const CHAT_UPLOAD_PURPOSE = 'chat';
+const CHAT_UPLOAD_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export interface ChatUploadFile {
+  url: string;
+  name: string;
+  mime: string;
+  size: number;
+}
+
+export async function saveChatUpload(input: UploadInput, originalName?: string): Promise<ChatUploadFile> {
+  if (!input.data?.length) {
+    throw createError({ statusCode: 400, statusMessage: '文件内容为空' });
+  }
+  const original = safeBasename(originalName ?? input.filename);
+  if (!original) {
+    throw createError({ statusCode: 400, statusMessage: '文件名无效' });
+  }
+  const extension = extensionOf(original) || extensionOf(input.filename ?? '') || 'bin';
+  const converted = CONVERTIBLE.has(extension) ? await toWebP(input.data, false) : null;
+  const payload = converted?.buffer ?? input.data;
+  const storedExtension = converted ? 'webp' : extension;
+  const mime = converted ? 'image/webp' : input.type || mimeOf(`x.${storedExtension}`);
+
+  const hash = createHash('sha1').update(payload).digest('hex');
+  const fileName = `${hash}.${storedExtension}`;
+  const dir = join(useUploadDir(), CHAT_UPLOAD_PURPOSE);
+  const absolute = join(dir, fileName);
+  if (!existsSync(absolute)) {
+    ensureDir(dir);
+    writeFileSync(absolute, payload);
+  } else {
+    // 命中同内容文件时刷新访问时间，避免正在使用的附件被 TTL 清理
+    try {
+      utimesSync(absolute, new Date(), new Date());
+    } catch {
+      // 刷新失败不影响上传
+    }
+  }
+  pruneChatUploads(dir);
+
+  return {
+    url: `/uploads/${CHAT_UPLOAD_PURPOSE}/${fileName}`,
+    name: original,
+    mime,
+    size: payload.length,
+  };
+}
+
+/** 清理超过 7 天未访问的对话临时附件 */
+function pruneChatUploads(dir: string): void {
+  try {
+    const now = Date.now();
+    for (const name of readdirSync(dir)) {
+      const file = join(dir, name);
+      try {
+        if (now - statSync(file).mtimeMs > CHAT_UPLOAD_TTL_MS) unlinkSync(file);
+      } catch {
+        // 单个文件清理失败不影响上传
+      }
+    }
+  } catch {
+    // 目录不存在或读取失败时忽略
+  }
 }
 
 /** 解析上传目录内的绝对路径；越界直接拒绝 */
@@ -381,7 +469,26 @@ export async function mergeChunks(
   const selectSql =
     'SELECT id, name, original_name AS originalName, path, hash, url, mime, size, created_at AS createdAt FROM files WHERE path = ?';
 
-  // 秒传：同内容文件已存在，丢弃临时合并结果
+  // 全局按内容哈希秒传：同内容跨用途复用已有记录，不再写第二份文件/记录
+  const existing = findUploadByHash(digest);
+  if (existing) {
+    const existingAbsolute = resolveUploadPath(existing.path);
+    if (existingAbsolute) {
+      if (!existsSync(existingAbsolute)) {
+        ensureDir(dirname(existingAbsolute));
+        renameOrCopy(mergedTmp, existingAbsolute);
+      }
+      if (original && !existing.originalName) {
+        db.prepare('UPDATE files SET original_name = ?, name = ? WHERE id = ?').run(original, original, existing.id);
+        existing.originalName = original;
+        existing.name = original;
+      }
+      cleanupChunks(uploadId);
+      return { ...existing, duplicated: true };
+    }
+  }
+
+  // 兜底：同路径已有记录（老数据哈希可能缺失）
   const reused = existsSync(absolute) ? (db.prepare(selectSql).get(relative) as StoredFile | undefined) : undefined;
   if (reused) {
     if (original && !reused.originalName) {

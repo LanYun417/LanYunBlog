@@ -257,6 +257,7 @@ export function useDb(): DatabaseSync {
   migrateChatMessageColumns(db);
   // 兼容「列已加但哈希是猜的」中间态：补算真实 sha1（无脏数据时为空转）
   backfillFileHashes(db);
+  dedupFilesByHash(db);
   return db;
 }
 
@@ -353,6 +354,19 @@ function backfillFileHashes(db: DatabaseSync): void {
       // 单个文件读取失败不影响启动；保持空哈希，列表展示为 -
     }
   }
+}
+
+/**
+ * files 表按内容哈希去重（幂等）：同哈希仅保留最早一条记录，删除其余重复行。
+ * 只清数据库记录、不删物理文件——正文/设置可能已直接引用旧路径的 /uploads/... URL，
+ * 删文件会造成裂图；后续新上传统一走按哈希秒传，不会再产生重复记录。
+ */
+function dedupFilesByHash(db: DatabaseSync): void {
+  db.exec(`
+    DELETE FROM files
+    WHERE LENGTH(hash) = 40
+      AND id NOT IN (SELECT MIN(id) FROM files WHERE LENGTH(hash) = 40 GROUP BY hash)
+  `);
 }
 
 /**
