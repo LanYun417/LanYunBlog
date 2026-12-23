@@ -479,17 +479,15 @@ async function clearSearchKey(): Promise<void> {
             </p>
 
             <div
-              class="rounded-lg border border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/60 px-3 py-2.5"
+              class="inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/60 px-3 py-2.5"
             >
-              <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <label class="block text-[12.5px] font-medium text-(--el-text-color-primary)">多模态模型</label>
-                  <p class="mt-1 text-[11px] leading-relaxed text-(--el-text-color-placeholder)">
-                    开启后，"全文润色"会把正文中的图片一起发给模型，模型可结合图片理解上下文；非多模态模型请保持关闭。
-                  </p>
-                </div>
-                <ElSwitch v-model="aiForm.multimodal" size="small" />
+              <div class="flex items-baseline gap-2">
+                <label class="shrink-0 text-[12.5px] font-medium text-(--el-text-color-primary)">多模态模型</label>
+                <span class="text-[11px] text-(--el-text-color-placeholder)">
+                  开启后「全文润色」会把正文图片一起发给模型；非多模态请保持关闭
+                </span>
               </div>
+              <ElSwitch v-model="aiForm.multimodal" size="small" />
             </div>
 
             <div class="flex flex-wrap items-center gap-2 pt-1">
