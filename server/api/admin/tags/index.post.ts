@@ -1,3 +1,5 @@
+import { autoTagColor } from '#shared/utils/tagColor';
+
 interface TagInput {
   name?: string;
   slug?: string;
@@ -15,9 +17,8 @@ export default defineEventHandler(async (event) => {
   if (exists) throw apiError('标签名称已存在', 409);
 
   const slug = assertSlug(toStr(body.slug) || slugify(name, 'tag'));
-  const result = useDb()
-    .prepare('INSERT INTO tags (name, slug, color) VALUES (?, ?, ?)')
-    .run(name, slug, toStr(body.color));
+  const color = toStr(body.color) || autoTagColor(name);
+  const result = useDb().prepare('INSERT INTO tags (name, slug, color) VALUES (?, ?, ?)').run(name, slug, color);
 
   return ok(listTags().find((item) => item.id === Number(result.lastInsertRowid)));
 });

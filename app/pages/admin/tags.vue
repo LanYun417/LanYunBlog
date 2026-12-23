@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { errorMessage } from '~/utils/error';
-import { createTagApi, deleteTagApi, updateTagApi, useAdminTagsApi } from '~/api';
+import { autoColorTagsApi, createTagApi, deleteTagApi, updateTagApi, useAdminTagsApi } from '~/api';
+import { autoTagColor, TAG_PALETTE } from '#shared/utils/tagColor';
 import type { Tag } from '#shared/types/blog';
 
 const { generating: aiGenerating, generate: aiGenerate } = useAiGenerate();
@@ -11,12 +12,43 @@ const { data, refresh } = await useAdminTagsApi();
 
 const dialogVisible = ref(false);
 const saving = ref(false);
+const autoColoring = ref(false);
 const editingId = ref<number | null>(null);
 const form = reactive({ name: '', slug: '', color: '#2f7cf6' });
+const colorTouched = ref(false);
 
-const presets = ['#2f7cf6', '#0ea5e9', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#64748b'];
+const presets = TAG_PALETTE;
 
 const total = computed(() => (data.value ?? []).reduce((sum, tag) => sum + tag.articleCount, 0));
+/** 还有多少标签是「默认」未配色的 */
+const defaultColorCount = computed(() => (data.value ?? []).filter((tag) => !tag.color).length);
+
+/** 新建/改名时，若用户未手动选过颜色，按名称自动预填一个稳定色 */
+watch(
+  () => form.name,
+  (name) => {
+    if (!editingId.value && !colorTouched.value) form.color = autoTagColor(name);
+  },
+);
+
+/** 一键给所有默认标签自动配色 */
+async function autoColor(): Promise<void> {
+  if (autoColoring.value) return;
+  autoColoring.value = true;
+  try {
+    const result = await autoColorTagsApi();
+    if (result.updated) {
+      ElMessage.success(`已为 ${result.updated} 个标签自动配色`);
+      void refresh();
+    } else {
+      ElMessage.info('所有标签都已设置颜色');
+    }
+  } catch (error: unknown) {
+    ElMessage.error(errorMessage(error) || '自动配色失败');
+  } finally {
+    autoColoring.value = false;
+  }
+}
 
 /** AI：按标签名生成 slug */
 function aiGenerateSlug(): void {
@@ -31,13 +63,15 @@ function aiGenerateSlug(): void {
 
 function openCreate(): void {
   editingId.value = null;
+  colorTouched.value = false;
   Object.assign(form, { name: '', slug: '', color: '#2f7cf6' });
   dialogVisible.value = true;
 }
 
 function openEdit(tag: Tag): void {
   editingId.value = tag.id;
-  Object.assign(form, { name: tag.name, slug: tag.slug, color: tag.color || '#2f7cf6' });
+  colorTouched.value = Boolean(tag.color);
+  Object.assign(form, { name: tag.name, slug: tag.slug, color: tag.color || autoTagColor(tag.name) });
   dialogVisible.value = true;
 }
 
@@ -92,10 +126,16 @@ async function remove(tag: Tag): Promise<void> {
             >{{ data?.length ?? 0 }} 个标签，共关联 {{ total }} 次</span
           >
         </div>
-        <ElButton type="primary" @click="openCreate">
-          <ElIcon><UIcon name="i-lucide-plus" class="h-4 w-4" /></ElIcon>
-          <span>新建标签</span>
-        </ElButton>
+        <div class="flex items-center gap-2">
+          <ElButton v-if="defaultColorCount" :loading="autoColoring" @click="autoColor">
+            <ElIcon><UIcon name="i-lucide-palette" class="h-4 w-4" /></ElIcon>
+            <span>自动配色{{ defaultColorCount ? `（${defaultColorCount}）` : '' }}</span>
+          </ElButton>
+          <ElButton type="primary" @click="openCreate">
+            <ElIcon><UIcon name="i-lucide-plus" class="h-4 w-4" /></ElIcon>
+            <span>新建标签</span>
+          </ElButton>
+        </div>
       </div>
       <div class="min-w-0 overflow-x-auto">
         <ElTable style="min-width: 600px" :data="data ?? []" class="admin-table" row-key="id">
@@ -111,9 +151,12 @@ async function remove(tag: Tag): Promise<void> {
             </template>
           </ElTableColumn>
           <ElTableColumn prop="slug" label="slug" min-width="140" />
-          <ElTableColumn label="颜色" width="120">
+          <ElTableColumn label="颜色" width="140">
             <template #default="{ row }">
-              <span class="text-[12px] text-slate-500">{{ row.color || '默认' }}</span>
+              <span class="inline-flex items-center gap-1.5 text-[12px] text-slate-500">
+                <span class="h-3 w-3 rounded-full" :style="{ background: row.color || '#2f7cf6' }" />
+                {{ row.color || '默认' }}
+              </span>
             </template>
           </ElTableColumn>
           <ElTableColumn prop="articleCount" label="文章数" width="100" sortable />
@@ -158,9 +201,9 @@ async function remove(tag: Tag): Promise<void> {
               class="h-6 w-6 rounded-full ring-2 ring-offset-1 transition-transform hover:scale-110"
               :style="{ background: color }"
               :class="form.color === color ? 'ring-slate-400' : 'ring-transparent'"
-              @click="form.color = color"
+              @click="((form.color = color), (colorTouched = true))"
             />
-            <ElColorPicker v-model="form.color" size="small" />
+            <ElColorPicker v-model="form.color" size="small" @change="colorTouched = true" />
           </div>
         </ElFormItem>
       </ElForm>

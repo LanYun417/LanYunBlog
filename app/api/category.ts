@@ -38,3 +38,8 @@ export function updateTagApi(id: number, data: unknown): Promise<Tag> {
 export function deleteTagApi(id: number): Promise<{ ok: boolean }> {
   return del(`/admin/tags/${id}`);
 }
+
+/** 一键为未设颜色的标签自动分配颜色 */
+export function autoColorTagsApi(): Promise<{ updated: number }> {
+  return post('/admin/tags/auto-color', {});
+}

@@ -4,6 +4,8 @@
  *
  * 走与 generate 相同的 OpenAI 兼容上游与思考型模型兼容策略。
  */
+import { autoTagColor } from '#shared/utils/tagColor';
+
 interface ClassifyBody {
   title?: unknown;
   content?: unknown;
@@ -14,7 +16,6 @@ const MAX_CONTENT = 6000;
 const MAX_CATEGORY_NAME = 60;
 const MAX_TAG_NAME = 40;
 const MAX_TAGS = 5;
-const TAG_COLORS = ['#2f7cf6', '#0ea5e9', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#64748b'];
 
 /** 富文本正文转纯文本，控制长度，避免把整篇 HTML 塞给模型 */
 function plainText(html: string): string {
@@ -227,9 +228,7 @@ export default defineEventHandler(async (event) => {
         continue;
       }
       const slug = uniqueSlug('tags', name, 'tag');
-      let hash = 0;
-      for (const ch of name) hash = (hash * 31 + (ch.codePointAt(0) ?? 0)) >>> 0;
-      const color = TAG_COLORS[hash % TAG_COLORS.length] ?? TAG_COLORS[0] ?? '#2f7cf6';
+      const color = autoTagColor(name);
       const result = db.prepare('INSERT INTO tags (name, slug, color) VALUES (?, ?, ?)').run(name, slug, color);
       resolvedTags.push({ id: Number(result.lastInsertRowid), name, created: true });
     }
