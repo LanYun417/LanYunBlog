@@ -1,36 +1,64 @@
 <script setup lang="ts">
-/** 归档页：按月份浏览全部文章，数据来自 SiteContext 已有的 archives 索引 */
-const { data } = await useSiteContext();
+import { usePublicArticlesApi } from '~/api';
 
-const archives = computed(() => data.value?.archives ?? []);
+const { data: site } = await useSiteContext();
+const archives = computed(() => site.value?.archives ?? []);
 const route = useRoute();
 const router = useRouter();
-
-/** 当前月份：URL 查询参数 ?m=2026-12，默认最新一个月 */
-const activeMonth = computed(() => {
-  const requested = String(route.query.m ?? '');
-  if (/^\d{4}-\d{2}$/.test(requested) && archives.value.some((item) => item.month === requested)) return requested;
-  return archives.value[0]?.month ?? '';
+const listing = ref<HTMLElement>();
+const pageSize = 20;
+const month = computed(
+  () => archives.value.find((item) => item.month === route.query.m)?.month ?? archives.value[0]?.month ?? '',
+);
+const day = computed(() => {
+  const d = route.query.d;
+  return month.value === route.query.m && typeof d === 'string' && /^(0[1-9]|[12]\d|3[01])$/.test(d) ? d : undefined;
+});
+const page = computed(() => {
+  const number = Number(route.query.page);
+  return Number.isSafeInteger(number) && number > 0 ? number : 1;
 });
 
-function selectMonth(month: string): void {
-  void router.replace({ query: { ...route.query, m: month } });
+const { data, pending, error, refresh } = await usePublicArticlesApi({ month, day, page, pageSize });
+const items = computed(() => data.value?.items ?? []);
+const total = computed(() => data.value?.total ?? 0);
+const layout = useCookie<'timeline' | 'grid'>('lyblog-archive-layout', {
+  default: () => 'timeline',
+  sameSite: 'lax',
+  maxAge: 365 * 24 * 3600,
+});
+const layouts = [
+  { value: 'timeline', label: '时间线视图', icon: 'i-lucide-list-tree' },
+  { value: 'grid', label: '网格视图', icon: 'i-lucide-layout-grid' },
+] as const;
+const heading = computed(() =>
+  day.value ? `${Number(month.value.slice(-2))} 月 ${Number(day.value)} 日` : '本月文章',
+);
+const range = computed(() => {
+  const start = archives.value.at(-1)?.month.replace('-', '.');
+  const end = archives.value[0]?.month.replace('-', '.');
+  return start === end ? start : `${start} — ${end}`;
+});
+
+async function selectDate(m: string, d?: string) {
+  await router.push({ query: { ...route.query, m, d, page: undefined } });
+  if (listing.value && listing.value.getBoundingClientRect().top < 80) {
+    listing.value.scrollIntoView({ block: 'start' });
+  }
 }
 
-/** 2026-12 → 2026 年 12 月 */
-function monthLabel(month: string): string {
-  const [year, mon] = month.split('-');
-  return `${year} 年 ${Number(mon)} 月`;
+async function changePage(value: number) {
+  await router.push({ query: { ...route.query, page: value > 1 ? value : undefined } });
+  listing.value?.scrollIntoView({ block: 'start' });
 }
 
 const abs = useSeoUrl();
-
 usePageSeo({
   title: '文章归档',
-  description: () => `按月份浏览全部文章，共 ${archives.value.length} 个月份归档`,
+  description: () => `按日期浏览全部 ${site.value?.stats.articles ?? 0} 篇文章`,
   path: '/archives',
   jsonLd: () => [
-    collectionPageJsonLd('文章归档', '按月份浏览全部文章'),
+    collectionPageJsonLd('文章归档', '按日期浏览全部文章'),
     breadcrumbJsonLd(abs, [
       { name: '首页', path: '/' },
       { name: '文章归档', path: '/archives' },
@@ -40,58 +68,87 @@ usePageSeo({
 </script>
 
 <template>
-  <div class="pb-20 pt-24">
+  <div class="pb-20 pt-20 sm:pt-24 lg:pt-26">
     <UContainer>
-      <header class="mb-8" data-reveal>
-        <h1 class="text-[26px] font-semibold tracking-tight text-highlighted">文章归档</h1>
-        <p class="mt-1.5 text-[14px] text-muted">按月份回顾写过的文章 · 共 {{ archives.length }} 个月份</p>
-      </header>
-
-      <div v-if="archives.length" class="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <!-- 月份列表 -->
-        <aside class="lg:sticky lg:top-20 lg:self-start">
-          <div data-reveal-group data-reveal-stagger="0.04" class="flex flex-wrap gap-2 lg:flex-col">
-            <button
-              v-for="item in archives"
-              :key="item.month"
-              type="button"
-              data-reveal-item
-              class="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-[13px] transition-colors"
-              :class="
-                item.month === activeMonth
-                  ? 'border-primary bg-primary text-white'
-                  : 'border-muted bg-default text-muted hover:border-primary hover:text-primary'
-              "
-              @click="selectMonth(item.month)"
+      <CollectionHeader
+        illustration="archives"
+        title="文章归档"
+        :description="`共 ${site?.stats.articles ?? 0} 篇文章`"
+        :detail="range"
+      />
+      <div
+        v-if="month"
+        class="grid items-start gap-4 sm:gap-6 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] xl:gap-8"
+      >
+        <ArchiveCalendar :archives="archives" :month="month" :day="day" :days="data?.days" @select="selectDate" />
+        <section ref="listing" class="min-w-0 scroll-mt-24" aria-labelledby="archive-heading" :aria-busy="pending">
+          <div class="mb-4 flex min-h-10 flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5" aria-live="polite">
+              <h2 id="archive-heading" class="text-lg font-bold sm:text-[22px]">{{ heading }}</h2>
+              <span
+                v-if="!pending && !error"
+                class="rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary sm:text-sm"
+                >{{ total }} 篇</span
+              >
+            </div>
+            <div
+              role="group"
+              aria-label="归档布局"
+              class="flex rounded-xl border border-(--ly-card-border) bg-(--ly-card-bg) p-1"
             >
-              <span>{{ monthLabel(item.month) }}</span>
-              <span class="text-[11px] opacity-70">{{ item.count }}</span>
-            </button>
+              <button
+                v-for="option in layouts"
+                :key="option.value"
+                type="button"
+                :title="option.label"
+                :aria-label="option.label"
+                :aria-pressed="option.value === layout"
+                class="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:text-primary aria-pressed:bg-primary/10 aria-pressed:text-primary sm:w-9"
+                @click="layout = option.value"
+              >
+                <UIcon :name="option.icon" class="size-4.5" />
+              </button>
+            </div>
           </div>
-        </aside>
-
-        <!-- 当月文章（复用列表组件，关闭页头与搜索） -->
-        <div>
-          <h2 v-if="activeMonth" class="mb-4 text-[17px] font-semibold text-highlighted" data-reveal>
-            {{ monthLabel(activeMonth) }}
-            <span class="ml-1 text-[13px] font-normal text-muted">
-              {{ archives.find((item) => item.month === activeMonth)?.count }} 篇
-            </span>
-          </h2>
-          <ArticleList
-            v-if="activeMonth"
-            :key="activeMonth"
-            :month="activeMonth"
-            :show-header="false"
-            :searchable="false"
-            :page-size="20"
-            :categories="data?.categories"
-            :tags="data?.tags"
-            :stats="data?.stats"
-          />
-        </div>
+          <div v-if="pending" class="blog-panel space-y-5 p-5">
+            <USkeleton v-for="i in 3" :key="i" class="h-18 w-full rounded-xl" />
+          </div>
+          <template v-else-if="items.length">
+            <div v-if="layout === 'grid'" class="grid gap-5 sm:grid-cols-2">
+              <ArticleCard
+                v-for="(article, index) in items"
+                :key="article.id"
+                :article="article"
+                grid
+                :eager="index < 4"
+              />
+            </div>
+            <ArchiveTimeline v-else :articles="items" />
+            <div v-if="total > pageSize" class="mt-8 flex justify-center">
+              <UPagination
+                :page="page"
+                :total="total"
+                :items-per-page="pageSize"
+                :sibling-count="1"
+                :show-controls="true"
+                :ui="{ first: 'hidden sm:inline-flex', last: 'hidden sm:inline-flex' }"
+                @update:page="changePage"
+              />
+            </div>
+          </template>
+          <UEmpty
+            v-else
+            :icon="error ? 'i-lucide-wifi-off' : 'i-lucide-calendar-x'"
+            :title="error ? '文章加载失败' : '没有找到文章'"
+            class="blog-panel py-16"
+          >
+            <template #actions>
+              <UButton v-if="error" variant="soft" label="重新加载" @click="refresh()" />
+              <UButton v-else variant="soft" label="查看整月" @click="selectDate(month)" />
+            </template>
+          </UEmpty>
+        </section>
       </div>
-
       <UEmpty v-else icon="i-lucide-calendar-x" title="暂无归档" description="发布第一篇文章后就会出现在这里。" />
     </UContainer>
   </div>

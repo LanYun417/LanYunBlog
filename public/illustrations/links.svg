@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="200" viewBox="0 0 820 200" fill="none">
+  <defs>
+    <linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cee0ff" stop-opacity=".55"/></linearGradient>
+    <linearGradient id="letter" x2=".8" y2="1"><stop stop-color="#9baeff"/><stop offset="1" stop-color="#7973ed"/></linearGradient>
+    <linearGradient id="wing" x2=".8" y2="1"><stop stop-color="#8ad1ff"/><stop offset="1" stop-color="#3373e9"/></linearGradient>
+    <linearGradient id="fold" x1="1" x2=".4" y2="1"><stop stop-color="#475ad9"/><stop offset="1" stop-color="#243caa"/></linearGradient>
+    <path id="star" d="M0-11Q1-1 9 0 1 1 0 11-1 1-9 0-1-1 0-11"/>
+    <g id="plane" stroke-linejoin="round">
+      <path d="M0 0-122 113-130 73Z" fill="url(#fold)"/>
+      <path d="M0 0-122 113-96 80Z" fill="#749dfd"/>
+      <path d="M0 0-130 73-182 55Z" fill="url(#wing)"/>
+      <path d="M0 0-70 139-116 82Z" fill="url(#wing)"/>
+      <path d="M-182 55 0 0-116 82" stroke="#b9e6ff" stroke-width="2"/>
+      <path d="M-182 55-130 73 0 0-135 68Z" fill="white" opacity=".3"/>
+    </g>
+  </defs>
+  <circle cx="561" cy="91" r="88" fill="#a4b5ff" opacity=".24"/>
+  <circle cx="561" cy="91" r="105" stroke="#b4c5fe" stroke-width="1.5" stroke-dasharray="1 10"/>
+  <path d="M0 153Q162 126 212 134 253 85 303 132 322 127 351 153ZM597 87Q665 92 691 68 718 37 751 65 782 51 803 80L820 85V122Z" fill="url(#cloud)"/>
+  <path d="M97 162C141 120 172 177 228 137S296 64 245 59C198 54 231 162 340 139S447 85 435 65C414 31 381 71 410 112Q447 163 532 119" stroke="#7c87ed" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="6 9"/>
+  <!-- Letter with a wax heart seal. -->
+  <g transform="translate(274 75) rotate(-14)">
+    <rect x="1" y="-3" width="96" height="64" rx="7" fill="#8271de" opacity=".25"/>
+    <rect width="98" height="65" rx="7" fill="url(#letter)"/>
+    <path d="M1 61 39 26Q46 20 56 25L97 61Q96 65 91 65H7Q3 65 1 61" fill="#a5a8ff"/>
+    <path d="M1 5Q2 0 8 0H90Q96 0 97 5L55 39Q49 45 43 39Z" fill="#d3d4ff"/>
+    <path d="M1 5 44 34Q50 38 56 33L97 5Q95 0 90 0H8Q3 0 1 5" fill="#fff"/>
+    <path d="M49 46C29 34 42 23 49 31 56 23 69 34 49 46" fill="#ff827a"/>
+  </g>
+  <path d="M321 188Q328 164 367 164 375 130 418 136 451 89 492 135 543 116 563 164 601 141 640 155 663 109 705 128 761 76 804 137L820 139V188Z" fill="url(#cloud)" opacity=".95"/>
+  <path d="M415 183Q445 146 479 158 523 129 548 168 606 142 632 175 687 139 751 166L782 185Z" fill="#fff" opacity=".8"/>
+  <path d="M754 136C737 95 692 67 649 107S578 182 543 135" stroke="#c1b3ff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 8"/>
+  <use href="#plane" transform="translate(669 30) rotate(7) scale(.98)"/>
+  <g transform="translate(753 125) rotate(-16) scale(.42)">
+    <path d="M0 0-122 113-130 73Z" fill="#ce725a"/>
+    <path d="M0 0-130 73-182 55Z" fill="#ffcc77"/>
+    <path d="M0 0-70 139-116 82Z" fill="#ff966e"/>
+  </g>
+  <use href="#star" x="389" y="39" fill="#ffb342"/><use href="#star" x="463" y="60" fill="#8a80ed"/>
+  <use href="#star" x="713" y="37" fill="#ffb342"/><use href="#star" x="665" y="141" fill="#8785e9"/>
+  <circle cx="192" cy="80" r="5" fill="#8f99fb"/><circle cx="482" cy="20" r="4" fill="#b3b2fd"/>
+</svg>

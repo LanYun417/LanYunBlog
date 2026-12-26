@@ -1,4 +1,4 @@
-import { listCategories, listPublishedArticleIndex, listTags } from '../utils/content';
+import { getPublicTaxonomy, listPublishedArticleIndex } from '../utils/content';
 
 interface SitemapEntry {
   loc: string;
@@ -37,8 +37,7 @@ function toIso(value?: string | null): string | undefined {
 export default defineEventHandler((event) => {
   const base = useRuntimeConfig(event).public.siteUrl.replace(/\/+$/, '');
   const articles = listPublishedArticleIndex();
-  const categories = listCategories();
-  const tags = listTags();
+  const { categories, tags } = getPublicTaxonomy();
 
   const entries: SitemapEntry[] = [
     { loc: '/', changefreq: 'daily', priority: 1.0 },

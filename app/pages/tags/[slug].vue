@@ -28,19 +28,19 @@ usePageSeo({
     <UContainer>
       <div class="mb-6" data-reveal="fade">
         <UBreadcrumb
-          :items="[{ label: '首页', to: '/' }, { label: '标签', to: '/tags' }, { label: current?.name || '标签' }]"
+          :items="[
+            { label: '首页', to: '/' },
+            { label: '标签', to: '/categories' },
+            { label: current?.name || '标签' },
+          ]"
         />
       </div>
 
-      <div class="grid gap-6 lg:grid-cols-[330px_minmax(0,1fr)]">
-        <SidebarPanel
-          class="hidden lg:sticky lg:top-20 lg:block lg:self-start"
-          :categories="data?.categories"
-          :tags="data?.tags"
-          :stats="data?.stats"
-          :author="data?.author"
-        />
-        <ArticleList :tag="slug" :title="current?.name || '标签'" description="该标签下的文章" :page-size="8" />
+      <div
+        class="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] xl:gap-8"
+      >
+        <ArticleList :tag="slug" :title="current?.name || '标签'" :page-size="8" />
+        <SidebarPanel :categories="data?.categories" :tags="data?.tags" :stats="data?.stats" :author="data?.author" />
       </div>
     </UContainer>
   </div>

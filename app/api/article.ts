@@ -14,10 +14,14 @@ export interface ArticleQuery {
   category?: string | Ref<string | undefined>;
   tag?: string | Ref<string | undefined>;
   month?: string | Ref<string | undefined>;
+  day?: string | Ref<string | undefined>;
+  sort?: 'views';
 }
 
+type PublicArticlePage = PagedResult<ArticleSummary> & { days?: Record<string, number> };
+
 export function usePublicArticlesApi(query: ArticleQuery) {
-  return useGet<PagedResult<ArticleSummary>>('/public/articles', { query });
+  return useGet<PublicArticlePage>('/public/articles', { query });
 }
 
 export function useArticleDetailApi(slug: () => string) {

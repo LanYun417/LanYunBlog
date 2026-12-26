@@ -6,30 +6,10 @@ const site = computed(() => data.value?.site);
 const author = computed(() => data.value?.author);
 const stats = computed(() => data.value?.stats);
 
-/** 社交方式：与首页横幅、侧栏作者卡共用同一份口径 */
+/** 社交方式：与首页横幅共用同一份口径 */
 const contacts = computed<SocialContact[]>(() => buildSocialContacts(author.value));
 
-const copied = ref('');
-
-async function copyContact(item: SocialContact): Promise<void> {
-  if (!item.copy || !item.value) return;
-  try {
-    await navigator.clipboard.writeText(item.value);
-  } catch {
-    const input = document.createElement('textarea');
-    input.value = item.value;
-    input.style.position = 'fixed';
-    input.style.opacity = '0';
-    document.body.appendChild(input);
-    input.select();
-    document.execCommand('copy');
-    input.remove();
-  }
-  copied.value = item.label;
-  window.setTimeout(() => {
-    if (copied.value === item.label) copied.value = '';
-  }, 1600);
-}
+const { copyContact } = useCopyContact();
 
 /** 技术栈：与本站实际使用的技术保持一致 */
 const techStack = [
@@ -71,20 +51,22 @@ usePageSeo({
 </script>
 
 <template>
-  <div class="pb-24 pt-24">
+  <div class="pb-20 pt-24 sm:pt-28">
     <UContainer>
       <!-- 顶部名片 -->
-      <section
-        data-reveal="scale"
-        class="relative overflow-hidden rounded-[28px] border border-black/5 bg-white dark:border-white/10 dark:bg-(--ly-card-bg)"
-      >
-        <!-- 背景装饰 -->
-        <div class="pointer-events-none absolute inset-0 overflow-hidden">
-          <div class="absolute -left-16 -top-24 h-64 w-64 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
-          <div class="absolute -right-10 top-10 h-56 w-56 rounded-full bg-violet-500/10 blur-3xl" aria-hidden="true" />
-        </div>
-
-        <div class="relative flex flex-col gap-8 p-7 sm:p-10 lg:flex-row lg:items-center lg:gap-12">
+      <section data-reveal="scale" class="blog-panel relative isolate overflow-hidden">
+        <div
+          class="absolute inset-x-0 top-0 -z-10 h-full bg-linear-to-br from-blue-100/70 via-transparent to-transparent dark:from-blue-500/15"
+        />
+        <div
+          class="relative flex flex-col items-center gap-5 p-6 text-center sm:flex-row sm:gap-9 sm:p-10 sm:text-left"
+        >
+          <img
+            v-if="site?.banner"
+            :src="site.banner"
+            alt=""
+            class="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden h-full w-3/5 object-cover object-[center_70%] opacity-85 [mask-image:linear-gradient(90deg,transparent,black_75%)] md:block dark:opacity-55"
+          />
           <!-- 头像 -->
           <div class="relative shrink-0 self-center lg:self-auto">
             <div
@@ -100,12 +82,12 @@ usePageSeo({
           </div>
 
           <!-- 文字信息 -->
-          <div class="min-w-0 flex-1 text-center lg:text-left">
-            <p class="text-[12px] font-medium uppercase tracking-[0.28em] text-primary">About</p>
+          <div class="min-w-0 flex-1 text-center sm:text-left md:max-w-[40%]">
+            <p class="text-sm font-medium tracking-wider text-primary">关于我</p>
             <h1 class="mt-2 text-[30px] font-semibold tracking-tight text-highlighted sm:text-[36px]">
               {{ author?.nickname || '站长' }}
             </h1>
-            <p class="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed text-muted lg:mx-0">
+            <p class="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed text-muted sm:mx-0">
               {{ author?.bio || '这个人很懒，什么都没写' }}
             </p>
           </div>
@@ -133,12 +115,9 @@ usePageSeo({
       </section>
 
       <!-- 主体两栏 -->
-      <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <!-- 关于本站 -->
-        <section
-          data-reveal="left"
-          class="rounded-[24px] border border-black/5 bg-white p-7 dark:border-white/10 dark:bg-(--ly-card-bg)"
-        >
+        <section data-reveal class="blog-panel p-5 sm:p-7">
           <h2 class="flex items-center gap-2 text-[17px] font-semibold text-highlighted">
             <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <UIcon name="i-lucide-file-text" class="h-4 w-4" />
@@ -155,7 +134,7 @@ usePageSeo({
               v-for="tech in techStack"
               :key="tech.name"
               data-reveal-item
-              class="group flex flex-col items-center gap-2 rounded-xl border border-black/5 bg-elevated/50 p-3.5 text-center transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-white/5"
+              class="group flex flex-col items-center gap-2 rounded-xl border border-black/5 bg-(--ly-soft-bg)/60 p-3.5 text-center transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-white/5"
             >
               <span
                 class="flex h-9 w-9 items-center justify-center rounded-lg bg-linear-to-br text-white shadow-sm transition-transform duration-300 group-hover:scale-110"
@@ -169,11 +148,7 @@ usePageSeo({
         </section>
 
         <!-- 联系方式 -->
-        <section
-          data-reveal="right"
-          data-reveal-delay="0.12"
-          class="rounded-[24px] border border-black/5 bg-white p-7 dark:border-white/10 dark:bg-(--ly-card-bg)"
-        >
+        <section data-reveal class="blog-panel p-5 sm:p-7">
           <h2 class="flex items-center gap-2 text-[17px] font-semibold text-highlighted">
             <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <UIcon name="i-lucide-send" class="h-4 w-4" />
@@ -190,7 +165,7 @@ usePageSeo({
                 :target="item.copy ? undefined : '_blank'"
                 :rel="item.copy ? undefined : 'noopener'"
                 class="group flex w-full items-center gap-3 rounded-xl border border-black/5 px-3.5 py-3 text-left transition-all duration-200 hover:border-primary/30 hover:bg-primary/5 dark:border-white/10 dark:hover:bg-white/5"
-                @click="item.copy ? copyContact(item) : undefined"
+                @click="item.copy ? copyContact(item.label, item.value) : undefined"
               >
                 <span
                   class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-elevated text-muted transition-colors duration-200 group-hover:bg-primary group-hover:text-white"
@@ -200,14 +175,11 @@ usePageSeo({
                 <span class="min-w-0 flex-1">
                   <span class="block text-[12px] text-dimmed">
                     {{ item.label }}
-                    <span v-if="copied === item.label" class="ml-2 text-primary">已复制</span>
                   </span>
                   <span class="block truncate text-[13.5px] text-highlighted">{{ item.value }}</span>
                 </span>
                 <UIcon
-                  :name="
-                    copied === item.label ? 'i-lucide-check' : item.copy ? 'i-lucide-copy' : 'i-lucide-arrow-up-right'
-                  "
+                  :name="item.copy ? 'i-lucide-copy' : 'i-lucide-arrow-up-right'"
                   class="h-4 w-4 shrink-0 text-dimmed transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-primary"
                   :class="item.copy ? '' : 'group-hover:-translate-y-0.5'"
                 />

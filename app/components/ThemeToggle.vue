@@ -12,7 +12,10 @@ const props = defineProps<{
   transparent?: boolean;
 }>();
 
-const { isDark, toggleTheme, label } = useTheme();
+const { isDark: dark, toggleTheme, label } = useTheme();
+// SSR 无法获知系统配色，挂载后再切换图标。
+const mounted = useMounted();
+const isDark = computed(() => mounted.value && dark.value);
 </script>
 
 <template>
@@ -21,7 +24,8 @@ const { isDark, toggleTheme, label } = useTheme();
       :icon="isDark ? 'i-lucide-sun' : 'i-lucide-moon'"
       variant="ghost"
       color="neutral"
-      class="icon-action rounded-full"
+      class="icon-action size-10 justify-center rounded-full"
+      :ui="{ leadingIcon: 'size-5' }"
       :class="
         props.transparent ? 'text-white hover:bg-white/15' : 'text-muted hover:bg-elevated hover:text-highlighted'
       "

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="200" viewBox="0 0 820 200" fill="none">
+  <defs>
+    <linearGradient id="light" x2="0" y2="1"><stop stop-color="#ffe39e"/><stop offset="1" stop-color="#ffb191" stop-opacity=".2"/></linearGradient>
+    <linearGradient id="sunset" x2=".2" y2="1"><stop stop-color="#9a96ee"/><stop offset=".66" stop-color="#ffad84"/><stop offset="1" stop-color="#ffeec3"/></linearGradient>
+    <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#75bffa"/><stop offset=".75" stop-color="#ffe5be"/><stop offset="1" stop-color="#5ab6b5"/></linearGradient>
+    <linearGradient id="shell" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset=".7" stop-color="#fff4dc"/><stop offset="1" stop-color="#efd3b4"/></linearGradient>
+    <linearGradient id="case" x2="1" y2="1"><stop stop-color="#ff9d61"/><stop offset="1" stop-color="#e55647"/></linearGradient>
+    <linearGradient id="chrome" x2=".7" y2="1"><stop stop-color="#38587b"/><stop offset=".51" stop-color="#25355e"/><stop offset="1" stop-color="#142744"/></linearGradient>
+    <radialGradient id="glass" cx=".66" cy=".8" r=".9"><stop stop-color="#72bce4"/><stop offset=".6" stop-color="#444277"/><stop offset="1" stop-color="#0c1c43"/></radialGradient>
+    <path id="glint" d="M0-14Q2-1 12 0 1 1 0 14-1 2-12 0-1-1 0-14"/>
+    <g id="print">
+      <rect y="5" width="130" height="145" rx="5" fill="#c77258" opacity=".22"/>
+      <rect width="130" height="145" rx="5" fill="#fffef6"/>
+    </g>
+  </defs>
+  <circle cx="538" cy="110" r="107" fill="url(#light)" opacity=".7"/>
+  <path d="M65 72Q200 17 286 95T485 125Q577 76 680 89T834 18" stroke="#ffbd89" stroke-linecap="round" stroke-dasharray="5 9" stroke-width="2.5"/>
+  <ellipse cx="528" cy="179" rx="240" ry="10" fill="#c97852" opacity=".14"/>
+  <g transform="translate(281 55) rotate(-13)">
+    <use href="#print"/>
+    <path d="M10 10H120V119H10Z" fill="url(#sunset)"/>
+    <circle cx="50" cy="58" r="17" fill="#fff0b7"/>
+    <path d="M10 67 24 62 38 70 57 63 67 64 87 46 103 53 120 46V119H10Z" fill="#9173af"/>
+    <path d="M10 77Q44 95 120 71V119H10Z" fill="#62518a"/>
+    <path d="M10 77H120V119H10Z" fill="#ffb890" opacity=".55"/>
+    <path d="M29 82H61M51 88H72M33 94H47M42 102H59" stroke="#ffe0b0" stroke-width="2" stroke-linecap="round"/>
+    <path d="M10 94 29 99 66 113 94 117 120 112V119H10Z" fill="#473d73"/>
+    <path d="M44-6H89V11H44Z" fill="#ffd39d" opacity=".85"/>
+  </g>
+  <g transform="translate(383 15) rotate(9)">
+    <use href="#print"/>
+    <path d="M10 10H120V119H10Z" fill="url(#sea)"/>
+    <path d="M12 38Q32 36 33 29 40 18 54 31L81 38Z" fill="#fffef6"/>
+    <path d="M10 64 34 52 65 71 109 47 120 58V84H10Z" fill="#51999b"/>
+    <path d="M10 78H120V119H10Z" fill="#71c7cd"/>
+    <path d="M10 70 47 81 62 87 10 90ZM120 65 67 92H120Z" fill="#247181"/>
+    <path d="M32 97H66M61 104H85M44 112H53" stroke="#e7fff2" stroke-width="2" stroke-linecap="round"/>
+    <path d="M72-4H102V9H72Z" fill="#ffce98" opacity=".86"/>
+  </g>
+  <!-- Camera strap, viewfinder and shutter. -->
+  <path d="M671 108C780 71 761 180 715 166Q698 160 676 146" stroke="#8a5b57" stroke-width="7"/>
+  <g transform="translate(490 54) rotate(-5 100 60)">
+    <rect x="12" y="4" width="32" height="15" rx="5" fill="url(#chrome)"/>
+    <rect x="16" y="-1" width="24" height="7" rx="3" fill="#f88159"/>
+    <rect x="151" y="7" width="29" height="13" rx="4" fill="#2e4265"/>
+    <path d="M0 34Q0 12 18 12H60L71-6Q74-10 81-10H118Q125-10 128-6L139 12H179Q199 12 199 33V103Q199 122 180 122H20Q0 122 0 103Z" fill="#d8976b"/>
+    <path d="M0 31Q0 12 18 12H60L71-6Q74-10 81-10H118Q125-10 128-6L139 12H179Q197 12 197 31V99Q197 117 179 117H19Q0 117 0 99Z" fill="url(#shell)"/>
+    <path d="M0 41H197V96Q197 105 187 105H10Q0 105 0 96Z" fill="url(#case)"/>
+    <rect x="79" y="-3" width="40" height="15" rx="4" fill="#283c5e"/>
+    <rect x="84" y="0" width="29" height="8" rx="1" fill="#94c7da"/>
+    <rect x="150" y="21" width="29" height="12" rx="3" fill="#4a637b"/>
+    <path d="M155 25H172M155 29H172" stroke="#eff9ff" stroke-width="2"/>
+    <circle cx="28" cy="28" r="6" fill="#f4864e"/>
+    <path d="M12 58V89M20 58V89M28 58V89" stroke="#be5447" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+    <circle cx="100" cy="71" r="52" fill="#773f42" opacity=".28"/>
+    <circle cx="98" cy="65" r="52" fill="url(#chrome)"/>
+    <circle cx="98" cy="65" r="44" stroke="#8195ad" stroke-width="2"/>
+    <circle cx="98" cy="65" r="37" fill="url(#glass)" stroke="#111e37" stroke-width="4"/>
+    <circle cx="98" cy="65" r="20" fill="#142545"/>
+    <circle cx="84" cy="50" r="9" fill="#deffff" opacity=".83"/>
+    <circle cx="109" cy="72" r="4" fill="#fff" opacity=".6"/>
+    <path d="M121 67Q118 82 104 86" stroke="#b3f4ff" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <use href="#glint" x="242" y="89" fill="#faaf45"/><use href="#glint" x="541" y="31" fill="#fff"/>
+  <use href="#glint" x="718" y="49" fill="#ffa53c"/><circle cx="688" cy="26" r="5" fill="#f88952"/>
+  <circle cx="212" cy="135" r="4" fill="#fd9c68"/>
+</svg>

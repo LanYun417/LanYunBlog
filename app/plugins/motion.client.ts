@@ -126,7 +126,7 @@ export default defineNuxtPlugin((nuxtApp) => {
       if (element.dataset.revealBound === '1') continue;
       element.dataset.revealBound = '1';
       if (inViewport(element)) {
-        revealNow(element);
+        element.dataset.revealDone = '1';
         continue;
       }
       gsap.set(element, revealVars(element));
@@ -175,9 +175,13 @@ export default defineNuxtPlugin((nuxtApp) => {
   /** 容器内子项用 ScrollTrigger.batch 交错入场（列表/卡片网格，支持分页后新增项） */
   function bindStaggerGroups(): void {
     for (const group of gsap.utils.toArray<HTMLElement>('[data-reveal-group]')) {
-      const items = gsap.utils
-        .toArray<HTMLElement>('[data-reveal-item]', group)
-        .filter((item) => item.dataset.revealItemBound !== '1');
+      const items = gsap.utils.toArray<HTMLElement>('[data-reveal-item]', group).filter((item) => {
+        if (item.dataset.revealItemBound === '1') return false;
+        if (!inViewport(item)) return true;
+        item.dataset.revealItemBound = '1';
+        item.dataset.revealShown = '1';
+        return false;
+      });
       if (!items.length) continue;
       const boundAt = String(Date.now());
       for (const item of items) {
@@ -385,7 +389,8 @@ export default defineNuxtPlugin((nuxtApp) => {
   }
 
   function scheduleBind(): void {
-    if (scheduled) return;
+    // 水合前操作 SSR 文本会触发计数器与 Vue 首次渲染不一致。
+    if (scheduled || nuxtApp.isHydrating) return;
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
@@ -411,7 +416,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   });
   mutation.observe(document.body, { childList: true, subtree: true });
 
-  nuxtApp.hook('app:mounted', scheduleBind);
+  onNuxtReady(scheduleBind);
   nuxtApp.hook('page:finish', () => {
     clearPageTriggers();
     window.setTimeout(scheduleBind, 40);

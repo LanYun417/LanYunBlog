@@ -23,21 +23,16 @@
   --ly-card-bg: #ffffff;
   --ly-card-border: #e8eaef;
   --ly-soft-bg: #f7f8fb;
-  /* 长文阅读：正文与标题色阶、衬线标题字体 */
+  /* 长文阅读：正文与标题色阶 */
   --ly-body-fg: #3c4452;
   --ly-heading-fg: #16181d;
-  --ly-font-reading: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', Georgia, serif;
-  /* 侧栏作者卡片的渐变（浅色）：自定义变量而不是 Tailwind 渐变工具类 */
-  --ly-author-from: rgba(47, 124, 246, 0.14);
-  --ly-author-via: #eef4ff;
-  --ly-author-to: #eef2ff;
   /* 代码高亮 token 色（浅色） */
-  --ly-code-keyword: #8250df;
-  --ly-code-string: #0a7f43;
-  --ly-code-number: #b45309;
+  --ly-code-keyword: #c792ea;
+  --ly-code-string: #9fdfb7;
+  --ly-code-number: #ffcc80;
   --ly-code-comment: #8b93a1;
-  --ly-code-builtin: #1f63d6;
-  --ly-code-title: #b91c1c;
+  --ly-code-builtin: #82aaff;
+  --ly-code-title: #ff918b;
 
   /*
    * Nuxt UI 语义变量显式落地（浅色）：
@@ -72,14 +67,6 @@ html.dark {
   --ly-soft-bg: #1c2029;
   --ly-body-fg: #c8d1df;
   --ly-heading-fg: #f3f6fb;
-  /*
-   * 侧栏作者卡片渐变（深色）：
-   * 不能用 slate 色阶——暗色下 slate 被整体反色（--color-slate-800 变近白），
-   * 渐变会变成一片惨白，标题与头像全部看不清。这里用独立令牌落地。
-   */
-  --ly-author-from: rgba(47, 124, 246, 0.32);
-  --ly-author-via: #1c2230;
-  --ly-author-to: #151922;
   /* 代码高亮 token 色（深色，代码底始终为深色） */
   --ly-code-keyword: #c792ea;
   --ly-code-string: #7ee787;
@@ -171,15 +158,6 @@ html {
   scroll-behavior: smooth;
 }
 
-/*
- * 侧栏作者卡片顶部渐变：
- * 用独立 CSS 变量（--ly-author-*）而不是 Tailwind 的 from/via/to 工具类——
- * 暗色下 slate 色阶被整体反色，工具类渐变会变成近白色块。
- */
-.author-card-hero {
-  background-image: linear-gradient(to bottom right, var(--ly-author-from), var(--ly-author-via), var(--ly-author-to));
-}
-
 body {
   background-color: var(--ly-page-bg);
   color: var(--ly-page-fg);
@@ -240,6 +218,74 @@ html.dark *::-webkit-scrollbar-thumb {
     filter 0.3s ease !important;
 }
 
+/* 前台限定色板，后台的 Element Plus 和图表沿用原来的颜色。 */
+.blog-site {
+  --ly-page-bg: #f5f7fb;
+  --ly-card-border: #e5eaf2;
+  --ly-soft-bg: #f2f5fa;
+  --ui-primary: #226fe8;
+  --ly-accent: #2261c7;
+  --ui-text-highlighted: #162339;
+  --ui-text-muted: #596980;
+  --ui-text-dimmed: #697992;
+  --ui-border: var(--ly-card-border);
+  color: var(--ui-text-highlighted);
+  font-family: system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  overflow-wrap: anywhere;
+}
+
+html.dark .blog-site {
+  --ly-page-bg: #0e1622;
+  --ly-card-bg: #172231;
+  --ly-card-border: #28374a;
+  --ly-soft-bg: #202f41;
+  --ui-bg: var(--ly-card-bg);
+  --ui-primary: #78b6ff;
+  --ly-accent: #78b6ff;
+  --ui-text-highlighted: #eff5ff;
+  --ui-text-muted: #b6c5db;
+  --ui-text-dimmed: #99abc3;
+}
+
+.blog-site :where(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.blog-site button:enabled {
+  cursor: pointer;
+}
+
+.blog-panel {
+  border: 1px solid var(--ly-card-border);
+  border-radius: 16px;
+  background: var(--ly-card-bg);
+  box-shadow: 0 3px 12px rgb(32 67 117 / 3%);
+}
+
+/* 侧栏只在双栏布局吸顶，跟随导航让出空间，超出视口的内容可独立滚动。 */
+@media (min-width: 64rem) {
+  .blog-site > header[data-collapsed] ~ main {
+    --ly-sidebar-top: 1.5rem;
+  }
+
+  .blog-sidebar {
+    position: sticky;
+    top: var(--ly-sidebar-top, 6rem);
+    align-self: start;
+    max-height: calc(100dvh - var(--ly-sidebar-top, 6rem) - 1.5rem);
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  .blog-sidebar {
+    transition:
+      top 0.3s ease-out,
+      max-height 0.3s ease-out;
+  }
+}
+
 /* ---------- 客户端：hero 横幅（对齐 Lyblog） ---------- */
 
 .hero-root {
@@ -286,11 +332,6 @@ html.dark *::-webkit-scrollbar-thumb {
 }
 
 /* ---------- 客户端：滚动揭示与页面过渡 ---------- */
-
-.motion-ready [data-reveal],
-.motion-ready [data-reveal-item] {
-  opacity: 0;
-}
 
 /* GSAP 入场补间期间禁用元素及子项自身 transition，避免逐帧 transform/opacity 被 CSS 过渡拖拽而抖动 */
 .motion-ready [data-reveal-animating],
@@ -353,20 +394,6 @@ html.dark *::-webkit-scrollbar-thumb {
 
 /* ---------- 客户端：文章正文排版 ---------- */
 
-/* 阅读卡片顶部一道极淡的渐变高光，和正文首行的短横线呼应 */
-.article-reader-card {
-  position: relative;
-}
-
-.article-reader-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  border-radius: 14px 14px 0 0;
-  background: linear-gradient(90deg, var(--ly-accent), #7dd3fc 55%, transparent);
-}
-
 /* 打字机待播：SSR 已输出完整正文，开启效果时先隐藏，客户端接管后逐字显示。
    若客户端脚本加载/水合慢（dev 首次编译、弱网、低端机），0.3s 后由 CSS 兜底显现正文，
    避免用户长时间只看到一张空白卡片；脚本接管时检测到已显现会跳过重播。 */
@@ -389,7 +416,7 @@ html.dark *::-webkit-scrollbar-thumb {
   }
 }
 
-/* 长文阅读：正文铺满内容栏，保留纸感层次但不额外收窄留白 */
+/* 文章内容的可读行宽由外层栅格控制。 */
 .article-body {
   font-size: 16px;
   line-height: 1.9;
@@ -397,15 +424,8 @@ html.dark *::-webkit-scrollbar-thumb {
   word-break: break-word;
 }
 
-.article-body::before {
-  content: '';
-  display: block;
-  width: 44px;
-  height: 3px;
-  margin: 0 0 1.75rem;
-  border-radius: 99px;
-  background: linear-gradient(90deg, var(--ly-accent), #7dd3fc);
-  box-shadow: 0 0 0 4px var(--ly-accent-soft);
+.article-body > :first-child {
+  margin-top: 0;
 }
 
 .article-body > * + * {
@@ -416,7 +436,6 @@ html.dark *::-webkit-scrollbar-thumb {
 .article-body h3 {
   position: relative;
   color: var(--ly-heading-fg);
-  font-family: var(--ly-font-reading);
   letter-spacing: -0.01em;
   scroll-margin-top: 88px;
 }
@@ -540,6 +559,7 @@ html.dark *::-webkit-scrollbar-thumb {
 }
 
 .article-body pre {
+  white-space: pre;
   position: relative;
   margin-left: 0;
   margin-right: 0;
@@ -548,7 +568,7 @@ html.dark *::-webkit-scrollbar-thumb {
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-top: 2px solid rgba(96, 165, 250, 0.55);
   border-radius: 14px;
-  padding: 26px 20px 18px;
+  padding: 38px 20px 18px;
   overflow-x: auto;
   line-height: 1.75;
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14);

@@ -8,21 +8,24 @@
 const { y } = useWindowScroll();
 
 const visible = computed(() => y.value > 40);
-const isBackTop = computed(() => y.value > 560);
+const isBackTop = computed(() => y.value > 560 || progress.value >= 0.95);
 
 const radius = 17;
 const circumference = 2 * Math.PI * radius;
 const progress = ref(0);
 
-useEventListener(window, 'scroll', () => {
+function updateProgress(): void {
   const total = document.documentElement.scrollHeight - window.innerHeight;
-  progress.value = total > 0 ? Math.min(1, y.value / total) : 0;
-});
+  progress.value = total > 0 ? Math.min(1, window.scrollY / total) : 0;
+}
+onMounted(updateProgress);
+useEventListener(window, 'scroll', updateProgress, { passive: true });
+useEventListener(window, 'resize', updateProgress);
 
 function handleClick(): void {
   window.scrollTo({
     top: isBackTop.value ? 0 : document.documentElement.scrollHeight,
-    behavior: 'smooth',
+    behavior: 'auto',
   });
 }
 </script>

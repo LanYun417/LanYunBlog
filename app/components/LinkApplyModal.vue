@@ -78,9 +78,14 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <UModal :open="open" :ui="{ content: 'sm:max-w-lg' }" @update:open="open = $event">
+  <UModal
+    title="申请友链"
+    :open="open"
+    :ui="{ content: 'sm:max-w-lg rounded-2xl overflow-y-auto', overlay: 'bg-[#0c203b]/45 backdrop-blur-sm' }"
+    @update:open="open = $event"
+  >
     <template #content>
-      <form class="p-5" @submit.prevent="submit">
+      <form class="p-5 sm:p-6" @submit.prevent="submit">
         <div class="mb-4 flex items-center justify-between gap-3">
           <div>
             <p class="flex items-center gap-2 text-[16px] font-semibold text-highlighted">
@@ -115,7 +120,7 @@ async function submit(): Promise<void> {
               <UInput
                 v-model="form.avatar"
                 placeholder="https://example.com/favicon.png"
-                class="flex-1"
+                class="min-w-0 flex-1"
                 maxlength="300"
               />
               <img
@@ -156,7 +161,7 @@ async function submit(): Promise<void> {
               <UInput
                 v-model="form.captchaCode"
                 placeholder="输入右侧字符"
-                class="flex-1"
+                class="min-w-0 flex-1"
                 :ui="{ base: 'h-10' }"
                 maxlength="8"
               />

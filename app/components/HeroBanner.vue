@@ -12,7 +12,7 @@ const props = defineProps<{
 const { copyContact } = useCopyContact();
 
 /**
- * 社交方式：与关于页、侧栏作者卡共用同一份口径（buildSocialContacts），
+ * 社交方式：与关于页共用同一份口径（buildSocialContacts），
  * 后台填了邮箱/微信/GitHub/微博/X，客户端各处都会全部显示。
  */
 const contacts = computed(() => buildSocialContacts(props.author));
@@ -63,23 +63,21 @@ const particles = Array.from({ length: 50 }, (_, index) => {
 });
 
 function scrollToContent(): void {
-  document.getElementById('content')?.scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('content')?.scrollIntoView({ block: 'start' });
 }
 </script>
 
 <template>
   <section
     data-hero-timeline
-    class="hero-root relative flex h-screen flex-col items-center justify-center overflow-hidden transition-[filter] duration-500 dark:brightness-85"
+    class="hero-root relative flex min-h-svh flex-col items-center justify-center overflow-hidden py-20 transition-[filter] duration-500 dark:brightness-85"
   >
-    <!-- Lyblog 渐变天空 -->
-    <div class="absolute inset-0 bg-[linear-gradient(to_top,#48c6ef_0%,#6f86d6_100%)]" />
-
     <!-- 横幅背景图（后台可更换）：默认图按 Lyblog 以 10% 透明度点缀，自定义图完整展示 -->
     <img
       v-if="banner && !bannerFailed"
       :src="banner"
       alt=""
+      fetchpriority="high"
       data-parallax="0.12"
       class="hero-banner-img absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
       :class="isDefaultBanner ? 'opacity-10' : 'opacity-100'"
@@ -127,7 +125,7 @@ function scrollToContent(): void {
         {{ author?.bio || '记录，是另一种存在方式' }}
       </p>
 
-      <div data-hero-step="stats" class="mt-8 flex items-center space-x-8">
+      <div data-hero-step="stats" class="mt-8 flex items-center space-x-5 sm:space-x-8">
         <template v-for="(item, index) in metrics" :key="item.key">
           <span v-if="index > 0" class="hero-stat h-8 w-px bg-white/30" aria-hidden="true" />
           <div class="hero-stat flex flex-col items-center transition-transform duration-300 hover:scale-110">
@@ -181,7 +179,7 @@ function scrollToContent(): void {
             stroke-width="2"
             stroke-linecap="round"
             stroke-linejoin="round"
-            class="size-6 animate-bounce"
+            class="size-6 motion-safe:animate-bounce"
             aria-hidden="true"
           >
             <path d="m6 9 6 6 6-6" />

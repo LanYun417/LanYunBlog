@@ -25,15 +25,24 @@ function initial(name: string): string {
 </script>
 
 <template>
-  <div class="pb-20 pt-24">
+  <div class="pb-20 pt-20 sm:pt-24 lg:pt-26">
     <UContainer>
-      <header class="mb-8 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 class="text-[26px] font-semibold tracking-tight text-highlighted">友情链接</h1>
-          <p class="mt-1.5 text-[14px] text-muted">互联网上的一些邻居，共 {{ links?.length ?? 0 }} 个</p>
-        </div>
-        <UButton icon="i-lucide-plus" label="申请友链" variant="outline" color="primary" @click="applyOpen = true" />
-      </header>
+      <CollectionHeader
+        illustration="links"
+        title="友情链接"
+        :description="`共 ${links?.length ?? 0} 个站点`"
+        detail="互联网上的邻居"
+      >
+        <template #action>
+          <UButton
+            icon="i-lucide-plus"
+            label="申请友链"
+            size="sm"
+            class="shrink-0 rounded-lg bg-[#3468dc] px-2.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#2551bc] sm:px-3.5 sm:text-sm"
+            @click="applyOpen = true"
+          />
+        </template>
+      </CollectionHeader>
 
       <div data-reveal-group data-reveal-stagger="0.07" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <a
@@ -43,7 +52,7 @@ function initial(name: string): string {
           :href="item.url"
           target="_blank"
           rel="noopener"
-          class="group flex items-start gap-4 rounded-2xl border border-black/6 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md dark:border-white/10 dark:bg-(--ly-card-bg)"
+          class="blog-panel group flex items-center gap-4 p-5 transition-[border-color,box-shadow] hover:border-primary/25 hover:shadow-md sm:p-6"
         >
           <img
             v-if="item.avatar"
@@ -76,7 +85,7 @@ function initial(name: string): string {
         v-if="!links?.length"
         icon="i-lucide-link"
         title="还没有友链"
-        description="登录后台可以添加友情链接。"
+        description="欢迎申请成为第一个邻居。"
         class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-(--ly-card-bg)"
       />
 

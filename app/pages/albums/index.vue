@@ -21,30 +21,19 @@ usePageSeo({
 
 const list = computed(() => photos.value ?? []);
 
-/** 灯箱：点击照片打开，左右切换 */
-const lightboxOpen = ref(false);
 const activeIndex = ref(-1);
-const activePhoto = computed(() => (activeIndex.value >= 0 ? list.value[activeIndex.value] : null));
-
-function open(index: number): void {
-  activeIndex.value = index;
-  lightboxOpen.value = true;
-}
-
-function move(step: number): void {
-  const next = activeIndex.value + step;
-  if (next < 0 || next >= list.value.length) return;
-  activeIndex.value = next;
-}
+const images = computed(() => list.value.map((photo) => ({ src: photo.url, alt: photo.name || photo.description })));
 </script>
 
 <template>
-  <div class="pb-20 pt-24">
+  <div class="pb-20 pt-20 sm:pt-24 lg:pt-26">
     <UContainer>
-      <header class="mb-8">
-        <h1 class="text-[26px] font-semibold tracking-tight text-highlighted">相册</h1>
-        <p class="mt-1.5 text-[14px] text-muted">用照片记录的一些片段，共 {{ list.length }} 张</p>
-      </header>
+      <CollectionHeader
+        illustration="albums"
+        title="相册"
+        :description="`共 ${list.length} 张照片`"
+        detail="用照片记录生活片段"
+      />
 
       <div
         v-if="list.length"
@@ -57,8 +46,9 @@ function move(step: number): void {
           :key="photo.id"
           type="button"
           data-reveal-item
-          class="group relative block w-full overflow-hidden rounded-xl bg-elevated"
-          @click="open(index)"
+          class="group relative block w-full overflow-hidden rounded-2xl bg-elevated"
+          :aria-label="photo.name || `查看照片 ${index + 1}`"
+          @click="activeIndex = index"
         >
           <img
             :src="photo.url"
@@ -92,48 +82,11 @@ function move(step: number): void {
         v-else
         icon="i-lucide-image"
         title="相册还是空的"
-        description="登录后台即可上传照片。"
+        description="照片发布后会出现在这里。"
         class="rounded-2xl border border-dashed border-black/10 bg-white py-16 transition-colors duration-300 dark:border-white/10 dark:bg-(--ly-card-bg)"
       />
 
-      <UModal
-        v-model:open="lightboxOpen"
-        dismissible
-        :ui="{ content: 'bg-transparent ring-0 shadow-none', overlay: 'bg-black/80' }"
-      >
-        <template #content>
-          <div class="flex flex-col items-center gap-3 p-4">
-            <img
-              v-if="activePhoto"
-              :src="activePhoto.url"
-              :alt="activePhoto.name"
-              class="max-h-[76vh] rounded-xl object-contain"
-            />
-            <div class="flex items-center gap-4 text-white/80">
-              <UButton
-                icon="i-lucide-chevron-left"
-                color="neutral"
-                variant="ghost"
-                class="text-white hover:bg-white/15"
-                @click="move(-1)"
-              />
-              <div class="max-w-xl text-center text-white/80">
-                <p class="text-[13px]">{{ activePhoto?.name || `${activeIndex + 1} / ${list.length}` }}</p>
-                <p v-if="activePhoto?.description" class="mt-1 text-[12.5px] leading-relaxed text-white/65">
-                  {{ activePhoto.description }}
-                </p>
-              </div>
-              <UButton
-                icon="i-lucide-chevron-right"
-                color="neutral"
-                variant="ghost"
-                class="text-white hover:bg-white/15"
-                @click="move(1)"
-              />
-            </div>
-          </div>
-        </template>
-      </UModal>
+      <PhotoLightbox v-model="activeIndex" :images="images" />
     </UContainer>
   </div>
 </template>

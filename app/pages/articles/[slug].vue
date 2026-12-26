@@ -129,8 +129,12 @@ usePageSeo({
   },
 });
 
-function jumpTo(id: string): void {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+const tocOpen = ref(false);
+
+async function jumpTo(id: string): Promise<void> {
+  tocOpen.value = false;
+  await nextTick();
+  document.getElementById(id)?.scrollIntoView({ block: 'start' });
 }
 
 /**
@@ -319,10 +323,8 @@ const updatedText = computed(() => {
 });
 
 /** 正文图片灯箱：与相册一致，点击图片放大，左右键切换 */
-const lightboxOpen = ref(false);
 const lightboxIndex = ref(-1);
 const lightboxImages = ref<Array<{ src: string; alt: string }>>([]);
-const activeLightboxImage = computed(() => lightboxImages.value[lightboxIndex.value] ?? null);
 
 function onArticleImageClick(event: MouseEvent): void {
   const target = event.target;
@@ -334,20 +336,7 @@ function onArticleImageClick(event: MouseEvent): void {
   event.preventDefault();
   lightboxImages.value = images.map((image) => ({ src: image.currentSrc || image.src, alt: image.alt || '' }));
   lightboxIndex.value = index;
-  lightboxOpen.value = true;
 }
-
-function moveLightbox(step: number): void {
-  const next = lightboxIndex.value + step;
-  if (next < 0 || next >= lightboxImages.value.length) return;
-  lightboxIndex.value = next;
-}
-
-useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-  if (!lightboxOpen.value) return;
-  if (event.key === 'ArrowLeft') moveLightbox(-1);
-  if (event.key === 'ArrowRight') moveLightbox(1);
-});
 
 const metrics = computed(() => [
   { icon: 'i-lucide-calendar', text: formatDate(article.value?.publishedAt || article.value?.createdAt) },
@@ -365,224 +354,138 @@ const metrics = computed(() => [
     <!-- 阅读进度：GSAP ScrollTrigger 驱动 scaleX -->
     <div data-progress-bar class="reading-progress" aria-hidden="true" />
 
-    <header class="relative overflow-hidden pb-12 pt-24 sm:pb-16 sm:pt-28">
-      <div class="absolute inset-0">
+    <header class="relative isolate overflow-hidden bg-[#244468] pt-24 pb-9 text-white sm:pt-28 sm:pb-12">
+      <div class="absolute inset-0 -z-10 overflow-hidden">
         <img
-          v-if="article.cover"
-          :src="article.cover"
+          v-if="article.cover || siteData?.site.banner"
+          :src="article.cover || siteData?.site.banner"
           alt=""
-          data-parallax="0.18"
-          class="h-full w-full scale-110 object-cover blur-2xl"
+          data-parallax="0.08"
+          class="size-full object-cover"
         />
-
-        <img
-          v-else-if="siteData?.site.banner"
-          :src="siteData.site.banner"
-          alt=""
-          class="h-full w-full scale-110 object-cover blur-2xl"
+        <div
+          class="absolute inset-0 bg-[linear-gradient(105deg,#081c37ed,#102b50ad_60%,#142f514a),linear-gradient(#081a33a8,transparent_65%)]"
         />
-
-        <div v-else class="h-full w-full bg-linear-to-br from-blue-600 to-sky-400" />
-
-        <div class="absolute inset-0 bg-linear-to-b from-slate-900/75 via-slate-900/65 to-(--ly-page-bg)" />
       </div>
-
-      <UContainer class="relative">
-        <div class="mx-auto max-w-3xl text-center">
-          <UBreadcrumb
-            class="mb-5 justify-center [&_a]:text-white/70 [&_span]:text-white/90 [&_li]:text-white/50"
-            :items="[
-              { label: '首页', to: '/' },
-
-              {
-                label: article.categoryName || '文章',
-
-                to: article.categorySlug ? `/categories/${article.categorySlug}` : '/',
-              },
-
-              { label: article.title },
-            ]"
-          />
-
-          <div data-reveal-group data-reveal-stagger="0.09">
-            <h1
-              data-reveal-item
-              class="text-balance text-[24px] font-semibold leading-tight tracking-tight text-white sm:text-[36px]"
-            >
-              {{ article.title }}
-            </h1>
-
-            <p
-              v-if="article.summary"
-              data-reveal-item
-              class="mx-auto mt-4 max-w-2xl text-[14.5px] leading-relaxed text-white/75"
-            >
-              {{ article.summary }}
-            </p>
-
-            <div
-              data-reveal-item
-              class="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-white/70"
-            >
-              <span v-for="item in metrics" :key="item.text" class="inline-flex items-center gap-1.5">
-                <UIcon :name="item.icon" class="h-4 w-4" />{{ item.text }}
-              </span>
-            </div>
-
-            <div v-if="article.tags.length" data-reveal-item class="mt-4 flex flex-wrap justify-center gap-2">
-              <NuxtLink v-for="tag in article.tags" :key="tag.slug" :to="`/tags/${tag.slug}`">
-                <UBadge
-                  color="neutral"
-                  variant="solid"
-                  class="bg-white/90 text-primary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-white dark:bg-[#171a21]/90 dark:hover:bg-[#171a21]"
-                >
-                  # {{ tag.name }}
-                </UBadge>
-              </NuxtLink>
-            </div>
-          </div>
+      <UContainer>
+        <nav class="mb-5 flex items-center gap-2 text-sm text-white/85" aria-label="文章位置">
+          <NuxtLink to="/#content" class="hover:underline">全部文章</NuxtLink>
+          <template v-if="article.categorySlug">
+            <UIcon name="i-lucide-chevron-right" class="size-4" />
+            <NuxtLink :to="`/categories/${article.categorySlug}`" class="hover:underline">{{
+              article.categoryName
+            }}</NuxtLink>
+          </template>
+        </nav>
+        <h1 class="max-w-4xl text-[26px] leading-snug font-bold text-balance sm:text-[36px]">{{ article.title }}</h1>
+        <p
+          v-if="article.summary"
+          class="mt-3 max-w-3xl text-[15px] leading-relaxed text-pretty text-white/90 sm:text-base"
+        >
+          {{ article.summary }}
+        </p>
+        <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-white/85">
+          <span v-for="item in metrics" :key="item.icon" class="inline-flex items-center gap-1.5">
+            <UIcon :name="item.icon" class="size-4" />{{ item.text }}
+          </span>
         </div>
       </UContainer>
     </header>
 
-    <div class="pb-20">
-      <UContainer>
-        <div class="mx-auto max-w-350 gap-8">
-          <UCard
-            :ui="{ root: 'overflow-visible', body: 'p-5 sm:p-9' }"
-            class="article-reader-card shadow-[0_2px_24px_rgba(16,24,40,0.05)]"
-            data-reveal
+    <UContainer class="py-6 sm:pt-8 sm:pb-20">
+      <div
+        class="mx-auto grid items-start gap-4 lg:gap-8"
+        :class="parsed.headings.length ? 'lg:grid-cols-[minmax(0,1fr)_280px]' : 'max-w-3xl'"
+      >
+        <aside
+          v-if="parsed.headings.length"
+          class="blog-panel overflow-y-auto px-5 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100dvh-8rem)] lg:p-6"
+        >
+          <h2 class="hidden items-center gap-2 font-bold lg:flex">
+            <UIcon name="i-lucide-list-tree" class="size-5 text-primary" />文章目录
+          </h2>
+          <button
+            type="button"
+            class="flex w-full items-center gap-2 py-4 text-sm font-semibold lg:hidden"
+            aria-controls="headings"
+            :aria-expanded="tocOpen"
+            @click="tocOpen = !tocOpen"
           >
-            <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_200px]">
-              <div class="min-w-0">
-                <div
-                  id="article-content"
-                  class="article-body"
-                  :class="{ 'typewriter-pending': typewriterEnabled }"
-                  @click="onArticleImageClick"
-                  v-html="parsed.html"
-                />
-
-                <div
-                  v-if="article.tags.length"
-                  class="mt-10 flex flex-wrap items-center gap-2 border-t border-black/5 pt-6 transition-colors duration-300 dark:border-white/10"
-                >
-                  <span class="text-[13px] text-dimmed">标签：</span>
-
-                  <NuxtLink v-for="tag in article.tags" :key="tag.slug" :to="`/tags/${tag.slug}`">
-                    <UBadge color="primary" variant="soft">{{ tag.name }}</UBadge>
-                  </NuxtLink>
-                </div>
-              </div>
-
-              <aside v-if="parsed.headings.length" class="hidden lg:block">
-                <div class="-mt-4 sticky top-24">
-                  <p
-                    class="mb-3 flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-wider text-dimmed"
-                  >
-                    <UIcon name="i-lucide-list-tree" class="h-3.5 w-3.5" />目录
-                  </p>
-
-                  <ul class="space-y-0.5 border-l border-black/10 transition-colors duration-300 dark:border-white/10">
-                    <li v-for="heading in parsed.headings" :key="heading.id">
-                      <button
-                        type="button"
-                        class="group -ml-px flex w-full items-start gap-2 border-l-2 py-1.5 pl-3 text-left text-[13px] leading-snug transition-colors"
-                        :class="[
-                          heading.level === 3 ? 'pl-6 text-[12.5px]' : '',
-
-                          activeHeading === heading.id
-                            ? 'border-primary font-medium text-primary'
-                            : 'border-transparent text-muted hover:border-primary/40 hover:text-primary',
-                        ]"
-                        @click="jumpTo(heading.id)"
-                      >
-                        <span
-                          class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-current transition-opacity duration-200"
-                          :class="activeHeading === heading.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-60'"
-                        />
-
-                        <span class="min-w-0">{{ heading.text }}</span>
-                      </button>
-                    </li>
-                  </ul>
-                </div>
-              </aside>
+            <UIcon name="i-lucide-list-tree" class="size-5 text-primary" />文章目录
+            <UIcon name="i-lucide-chevron-down" class="ml-auto size-4" :class="{ 'rotate-180': tocOpen }" />
+          </button>
+          <ul
+            id="headings"
+            class="mb-5 border-l border-(--ly-card-border) lg:mt-4 lg:mb-0 lg:block"
+            :class="{ hidden: !tocOpen }"
+          >
+            <li v-for="heading in parsed.headings" :key="heading.id">
+              <button
+                type="button"
+                class="-ml-px w-full border-l-2 py-2 text-left leading-relaxed transition-colors hover:text-primary"
+                :class="[
+                  heading.level === 3 ? 'pl-7 text-[13px]' : 'pl-3.5 text-sm',
+                  activeHeading === heading.id
+                    ? 'border-primary font-medium text-primary'
+                    : 'border-transparent text-muted',
+                ]"
+                :aria-current="activeHeading === heading.id ? 'location' : undefined"
+                @click="jumpTo(heading.id)"
+              >
+                {{ heading.text }}
+              </button>
+            </li>
+          </ul>
+        </aside>
+        <div class="min-w-0">
+          <div class="blog-panel p-5 sm:p-9 xl:p-12">
+            <div
+              id="article-content"
+              class="article-body"
+              :class="{ 'typewriter-pending': typewriterEnabled }"
+              @click="onArticleImageClick"
+              v-html="parsed.html"
+            />
+            <div
+              v-if="article.tags.length"
+              class="mt-10 flex flex-wrap items-center gap-2 border-t border-(--ly-card-border) pt-6"
+            >
+              <NuxtLink
+                v-for="tag in article.tags"
+                :key="tag.slug"
+                :to="`/tags/${tag.slug}`"
+                class="rounded-lg bg-(--ly-soft-bg) px-3 py-1.5 text-sm text-muted transition-colors hover:text-primary"
+              >
+                # {{ tag.name }}
+              </NuxtLink>
             </div>
-          </UCard>
-
-          <nav class="mt-5 grid gap-3 sm:grid-cols-2">
-            <NuxtLink v-if="data?.prev" :to="`/articles/${data.prev.slug}`" class="group">
-              <UCard
-                class="h-full transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/30 group-hover:shadow-md"
-              >
-                <p class="flex items-center gap-1 text-[12px] text-dimmed">
-                  <UIcon
-                    name="i-lucide-arrow-left"
-                    class="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-1"
-                  />上一篇
-                </p>
-
-                <p class="mt-1.5 line-clamp-1 text-[14px] font-medium text-highlighted group-hover:text-primary">
-                  {{ data.prev.title }}
-                </p>
-              </UCard>
+          </div>
+          <nav aria-label="相邻文章" class="mt-5 grid gap-3 sm:grid-cols-2">
+            <NuxtLink
+              v-if="data?.prev"
+              :to="`/articles/${data.prev.slug}`"
+              class="blog-panel p-5 transition-colors hover:text-primary"
+            >
+              <p class="mb-2 flex items-center gap-1.5 text-[13px] text-muted">
+                <UIcon name="i-lucide-arrow-left" class="size-4" />上一篇
+              </p>
+              <p class="line-clamp-2 text-sm font-medium">{{ data.prev.title }}</p>
             </NuxtLink>
-
-            <NuxtLink v-if="data?.next" :to="`/articles/${data.next.slug}`" class="group sm:col-start-2">
-              <UCard
-                class="h-full text-right transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/30 group-hover:shadow-md"
-              >
-                <p class="flex items-center justify-end gap-1 text-[12px] text-dimmed">
-                  下一篇<UIcon
-                    name="i-lucide-arrow-right"
-                    class="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
-                  />
-                </p>
-
-                <p class="mt-1.5 line-clamp-1 text-[14px] font-medium text-highlighted group-hover:text-primary">
-                  {{ data.next.title }}
-                </p>
-              </UCard>
+            <NuxtLink
+              v-if="data?.next"
+              :to="`/articles/${data.next.slug}`"
+              class="blog-panel p-5 text-right transition-colors hover:text-primary sm:col-start-2"
+            >
+              <p class="mb-2 flex items-center justify-end gap-1.5 text-[13px] text-muted">
+                下一篇<UIcon name="i-lucide-arrow-right" class="size-4" />
+              </p>
+              <p class="line-clamp-2 text-sm font-medium">{{ data.next.title }}</p>
             </NuxtLink>
           </nav>
         </div>
-      </UContainer>
-    </div>
+      </div>
+    </UContainer>
 
-    <UModal v-model:open="lightboxOpen" :ui="{ content: 'bg-transparent ring-0 shadow-none', overlay: 'bg-black/85' }">
-      <template #content>
-        <div class="flex flex-col items-center gap-3 p-4" @click.self="lightboxOpen = false">
-          <img
-            v-if="activeLightboxImage"
-            :src="activeLightboxImage.src"
-            :alt="activeLightboxImage.alt"
-            class="max-h-[78vh] max-w-[92vw] rounded-xl object-contain shadow-2xl"
-          />
-          <div class="flex items-center gap-4 text-white/80">
-            <UButton
-              icon="i-lucide-chevron-left"
-              color="neutral"
-              variant="ghost"
-              class="text-white hover:bg-white/15"
-              aria-label="上一张"
-              @click="moveLightbox(-1)"
-            />
-            <div class="max-w-xl text-center">
-              <p class="truncate text-[13px]">{{ activeLightboxImage?.alt || '正文图片' }}</p>
-              <p class="mt-0.5 text-[12px] text-white/60">{{ lightboxIndex + 1 }} / {{ lightboxImages.length }}</p>
-            </div>
-            <UButton
-              icon="i-lucide-chevron-right"
-              color="neutral"
-              variant="ghost"
-              class="text-white hover:bg-white/15"
-              aria-label="下一张"
-              @click="moveLightbox(1)"
-            />
-          </div>
-        </div>
-      </template>
-    </UModal>
+    <PhotoLightbox v-model="lightboxIndex" :images="lightboxImages" />
   </article>
 </template>

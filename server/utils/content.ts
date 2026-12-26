@@ -124,13 +124,16 @@ export function getAuthor(): AuthorSettings {
   return { ...DEFAULT_AUTHOR, ...stored };
 }
 
-export function getSiteStats(): SiteStats {
+interface PublicTaxonomy {
+  categories: Category[];
+  tags: Tag[];
+}
+
+export function getSiteStats({ categories, tags }: PublicTaxonomy): SiteStats {
   const db = useDb();
   const published = db.prepare("SELECT COUNT(*) AS total FROM articles WHERE status = 'published'").get() as {
     total: number;
   };
-  const categories = db.prepare('SELECT COUNT(*) AS total FROM categories').get() as { total: number };
-  const tags = db.prepare('SELECT COUNT(*) AS total FROM tags').get() as { total: number };
   const views = db.prepare('SELECT COALESCE(SUM(views), 0) AS total FROM articles').get() as { total: number };
 
   const site = getSiteSettings();
@@ -144,8 +147,8 @@ export function getSiteStats(): SiteStats {
 
   return {
     articles: published.total,
-    categories: categories.total,
-    tags: tags.total,
+    categories: categories.length,
+    tags: tags.length,
     views: views.total,
     runningDays,
   };
@@ -180,8 +183,7 @@ export function listCategories(): Category[] {
   }));
 }
 
-export function getCategoryTree(): CategoryNode[] {
-  const flat = listCategories();
+export function getCategoryTree(flat: Category[] = listCategories()): CategoryNode[] {
   const map = new Map<number, CategoryNode>();
   for (const item of flat) map.set(item.id, { ...item, children: [] });
 
@@ -219,6 +221,25 @@ export function listTags(): Tag[] {
   }));
 }
 
+/** 分类页包含后代文章，因此有已发布文章的分类及其所有上级都应可见。 */
+export function getPublicTaxonomy(): PublicTaxonomy {
+  const categories = listCategories();
+  const byId = new Map(categories.map((item) => [item.id, item]));
+  const visible = new Set<number>();
+  for (const category of categories) {
+    if (!category.articleCount) continue;
+    let node: Category | undefined = category;
+    while (node && !visible.has(node.id)) {
+      visible.add(node.id);
+      node = node.parentId === null ? undefined : byId.get(node.parentId);
+    }
+  }
+  return {
+    categories: categories.filter((item) => visible.has(item.id)),
+    tags: listTags().filter((tag) => tag.articleCount > 0),
+  };
+}
+
 interface ListArticleOptions {
   page?: number;
   pageSize?: number;
@@ -228,6 +249,9 @@ interface ListArticleOptions {
   q?: string;
   /** 按发布日期筛选（YYYY-MM），用于归档页 */
   month?: string;
+  day?: string;
+  /** 热门榜按阅读次数排序，默认列表仍然置顶优先。 */
+  sort?: 'views';
   includeDraft?: boolean;
   topOnly?: boolean;
   status?: 'draft' | 'published';
@@ -282,9 +306,12 @@ export function listArticles(options: ListArticleOptions = {}): PagedResult<Arti
     params.push(`%${options.q}%`, `%${options.q}%`);
   }
 
-  if (options.month && /^\d{4}-\d{2}$/.test(options.month)) {
-    where.push("strftime('%Y-%m', COALESCE(a.published_at, a.created_at)) = ?");
-    params.push(options.month);
+  const month = options.month && /^\d{4}-\d{2}$/.test(options.month) ? options.month : undefined;
+  if (month) {
+    // 与归档索引使用同一日期字段，按原始发布日期分组，不做时区转换。
+    const day = options.day && /^\d{2}$/.test(options.day) ? options.day : '';
+    where.push(`substr(COALESCE(a.published_at, a.created_at), 1, ${day ? 10 : 7}) = ?`);
+    params.push(day ? `${month}-${day}` : month);
   }
 
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
@@ -295,13 +322,15 @@ export function listArticles(options: ListArticleOptions = {}): PagedResult<Arti
     }
   ).total;
 
+  // 归档按时间排列，置顶只影响常规文章列表。
+  const priority = options.sort === 'views' ? 'a.views DESC, ' : month ? '' : 'a.is_top DESC, ';
   const rows = db
     .prepare(
       `SELECT ${ARTICLE_FIELDS}
        FROM articles a
        LEFT JOIN categories c ON c.id = a.category_id
        ${clause}
-       ORDER BY a.is_top DESC, COALESCE(a.published_at, a.created_at) DESC, a.id DESC
+       ORDER BY ${priority}COALESCE(a.published_at, a.created_at) DESC, a.id DESC
        LIMIT ? OFFSET ?`,
     )
     .all(...params, pageSize, (page - 1) * pageSize) as unknown as ArticleRow[];
@@ -409,6 +438,18 @@ export function getArchives(): Array<{ month: string; count: number }> {
        GROUP BY month ORDER BY month DESC`,
     )
     .all() as Array<{ month: string; count: number }>;
+}
+
+/** 日历统计整月，不受当前选中日期和文章分页影响。 */
+export function getArchiveDays(month: string): Record<string, number> {
+  const rows = useDb()
+    .prepare(
+      `SELECT substr(COALESCE(published_at, created_at), 9, 2) AS day, COUNT(*) AS count
+       FROM articles WHERE status = 'published' AND substr(COALESCE(published_at, created_at), 1, 7) = ?
+       GROUP BY day`,
+    )
+    .all(month) as Array<{ day: string; count: number }>;
+  return Object.fromEntries(rows.map(({ day, count }) => [day, count]));
 }
 
 /** sitemap / RSS 专用：一次取出全部已发布文章的索引字段，不走分页 */

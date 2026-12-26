@@ -16,24 +16,29 @@ const runtime = computed(() => formatRuntime(props.stats?.runningDays ?? 0));
 </script>
 
 <template>
-  <footer
-    class="border-t border-black/5 bg-white transition-colors duration-300 dark:border-white/10 dark:bg-(--ly-card-bg)"
-  >
-    <UContainer class="py-7">
-      <div class="flex flex-col items-center gap-2 text-center text-[12px] leading-relaxed text-dimmed">
-        <p>CopyRight © {{ startYear }} - {{ year }} by {{ siteName }}</p>
-        <p v-if="site?.icp || site?.icpIcon">
-          <a
-            href="https://beian.miit.gov.cn/"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center justify-center gap-1.5 transition-colors hover:text-primary"
-          >
-            <img v-if="site?.icpIcon" :src="site.icpIcon" alt="备案图标" class="h-4 w-4 object-contain" />
-            <span>{{ site?.icp }}</span>
-          </a>
-        </p>
-        <p v-if="stats">已运行 {{ runtime }}</p>
+  <footer class="border-t border-(--ly-card-border) bg-(--ly-card-bg)">
+    <UContainer
+      class="flex flex-col items-center justify-between gap-4 py-7 text-center text-[13px] text-muted sm:flex-row sm:text-left"
+    >
+      <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+        <span>© {{ startYear === year ? year : `${startYear} – ${year}` }} {{ siteName }}</span>
+        <span v-if="site?.footerText">{{ site.footerText }}</span>
+        <a
+          v-if="site?.icp || site?.icpIcon"
+          href="https://beian.miit.gov.cn/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 hover:text-primary"
+        >
+          <img v-if="site?.icpIcon" :src="site.icpIcon" alt="备案图标" class="size-4 object-contain" />
+          {{ site?.icp }}
+        </a>
+      </div>
+      <div class="flex shrink-0 items-center gap-5">
+        <span v-if="stats?.runningDays">已运行 {{ runtime }}</span>
+        <a href="/rss.xml" class="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
+          ><UIcon name="i-lucide-rss" class="size-4" />RSS 订阅</a
+        >
       </div>
     </UContainer>
   </footer>

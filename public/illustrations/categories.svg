@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="200" viewBox="0 0 820 200" fill="none">
+  <defs>
+    <linearGradient id="mint" x2=".4" y2="1">
+      <stop stop-color="#83e4cf"/><stop offset="1" stop-color="#24a49f"/>
+    </linearGradient>
+    <linearGradient id="cover" x2="1" y2=".5">
+      <stop stop-color="#126578"/><stop offset="1" stop-color="#2689ac"/>
+    </linearGradient>
+    <linearGradient id="paper">
+      <stop stop-color="#fffcf1"/><stop offset=".84" stop-color="#fffffa"/><stop offset="1" stop-color="#dceae7"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".4" y2="1">
+      <stop stop-color="#ffe483"/><stop offset="1" stop-color="#ffb049"/>
+    </linearGradient>
+    <path id="star" d="M0-11Q1-1 9 0 1 1 0 11-1 1-9 0-1-1 0-11"/>
+    <g id="page">
+      <path d="M0 0Q-31-22-94-16L-110 71Q-42 65 0 84Z" fill="#c2d8d9"/>
+      <path d="M0 0Q-28-23-91-20L-106 66Q-43 62 0 84Z" fill="#edf8f4"/>
+      <path d="M0 0Q-30-28-88-28L-102 62Q-41 59 0 84Z" fill="#cadfdb"/>
+      <path d="M0 0Q-31-31-84-34L-97 56Q-40 54 0 84Z" fill="url(#paper)"/>
+      <g stroke-linecap="round">
+        <path d="M-72-15Q-51-13-35-5" stroke="#62b9b2" stroke-width="6"/>
+        <path d="M-74-1Q-41 2-15 17M-76 10Q-45 12-16 28M-78 21Q-42 23-16 39M-79 32Q-50 33-33 42" stroke="#c3d8da" stroke-width="3.6"/>
+      </g>
+    </g>
+  </defs>
+  <!-- Floating dividers and a soft shelf behind the books. -->
+  <path d="M49 165Q106 131 183 143T322 121Q391 72 459 108T638 91Q695 47 767 77L837 160Q728 191 430 184T49 165" fill="#68caba" opacity=".16"/>
+  <circle cx="562" cy="102" r="96" fill="#7edeca" opacity=".28"/>
+  <path d="M148 142C293 188 267 12 412 50S624 49 779 111" stroke="#69b9b7" stroke-width="2" stroke-dasharray="5 9" stroke-linecap="round"/>
+  <path d="M106 170H785" stroke="#4dafa9" stroke-width="2" stroke-linecap="round" opacity=".4"/>
+  <ellipse cx="551" cy="172" rx="193" ry="9" fill="#247783" opacity=".16"/>
+  <g transform="translate(262 80) rotate(-15)">
+    <path d="M4 0H42L64 21 42 42H4Q0 42 0 38V4Q0 0 4 0" fill="url(#gold)"/>
+    <circle cx="50" cy="21" r="4" fill="#fff6de"/>
+    <path d="M18 11 14 31M31 11 27 31M11 17H36M9 25H34" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(374 66)">
+    <rect width="36" height="104" rx="5" fill="url(#mint)"/>
+    <path d="M0 11H36M0 90H36M0 96H36" stroke="#c7f4e9" stroke-width="3"/>
+    <rect x="13" y="23" width="10" height="45" rx="4" fill="#e8fff6"/>
+    <rect x="36" y="-21" width="32" height="125" rx="4" fill="url(#cover)"/>
+    <path d="M41-10H63M41-4H63M41 91H63" stroke="#82cacc" stroke-width="2.5"/>
+    <path d="M52 11V46" stroke="#ffe5a0" stroke-width="5" stroke-linecap="round"/>
+    <g transform="translate(68 3) rotate(-12 0 101)">
+      <rect width="28" height="101" rx="4" fill="url(#gold)"/>
+      <path d="M0 10H28M0 18H28M0 87H28" stroke="#ffedbe" stroke-width="4"/>
+    </g>
+  </g>
+  <g transform="translate(650 92)">
+    <path d="M0 0Q-54-27-115-19L-132 65Q-60 58 0 81 55 59 126 65L114-19Q58-27 0 0" fill="#2b9ba4"/>
+    <path d="M70-14 65-32Q64-38 70-39L89-41Q95-42 96-36L100-16" fill="#f8b343"/>
+    <path d="M120 6 132 5Q137 5 138 9L140 20Q140 24 135 25L121 26" fill="#fa8967"/>
+    <path d="M124 32 136 31Q141 31 141 34L143 46Q143 50 139 50L124 52" fill="#4f8de4"/>
+  </g>
+  <!-- Open index book. -->
+  <g transform="translate(600 87) rotate(-4)">
+    <path d="M-121 72-103-22Q-45-27 0-6 51-29 103-20L121 72Q122 79 115 79 57 73 14 89Q0 98-15 89-64 73-116 79-123 79-121 72" fill="url(#cover)"/>
+    <use href="#page"/><use href="#page" transform="scale(-1 1)"/>
+    <path d="M39-24Q48-29 61-30L68 27 56 21 46 32Z" fill="#ff815c"/>
+    <path d="M0 0V82" stroke="#b5d9d2" stroke-width="2"/>
+  </g>
+  <use href="#star" x="341" y="46" fill="#35b4a2"/><use href="#star" x="519" y="29" fill="#fdb14a"/>
+  <use href="#star" x="752" y="42" fill="#42b59d"/>
+  <circle cx="193" cy="66" r="5" fill="#7fcac8"/><circle cx="708" cy="30" r="4" fill="#f6af42"/>
+</svg>

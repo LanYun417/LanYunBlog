@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { usePublicArticlesApi } from '~/api';
-import { buildSocialContacts } from '~/utils/social';
 import type { AuthorSettings, CategoryNode, SiteStats, Tag } from '#shared/types/blog';
 
 const props = defineProps<{
@@ -10,160 +9,144 @@ const props = defineProps<{
   author?: AuthorSettings;
 }>();
 
-const router = useRouter();
+const { data: hot } = await usePublicArticlesApi({ pageSize: 5, sort: 'views' });
+const metrics = computed(() => [
+  { name: '文章', count: props.stats?.articles ?? 0 },
+  { name: '分类', count: props.stats?.categories ?? 0 },
+  { name: '访问', count: props.stats?.views ?? 0 },
+]);
 
-/** 联系方式复制：公共 composable（Clipboard API + execCommand 降级） */
-const { copyContact } = useCopyContact();
-
-/** 社交方式：与首页横幅、关于页共用同一份口径（邮箱/微信复制，GitHub 等跳外链） */
-const contacts = computed(() => buildSocialContacts(props.author));
-const keyword = ref('');
-
-const { data: hot } = await usePublicArticlesApi({ pageSize: 5 });
-
-function submit(): void {
-  const q = keyword.value.trim();
-  if (!q) return;
-  router.push({ path: '/', query: { q } });
-  keyword.value = '';
-}
-
-const flatCategories = computed(() => {
-  const walk = (nodes: CategoryNode[], depth = 0): Array<CategoryNode & { depth: number }> =>
-    nodes.flatMap((node) => [{ ...node, depth }, ...walk(node.children, depth + 1)]);
-  return walk(props.categories ?? []).slice(0, 8);
+// 与分类页的口径一致，父分类包含子分类的文章。
+const categories = computed(() => {
+  const walk = (node: CategoryNode): number =>
+    node.articleCount + node.children.reduce((sum, child) => sum + walk(child), 0);
+  return props.categories?.map((node) => ({ ...node, count: walk(node) }));
 });
-
-const runtime = computed(() => formatRuntime(props.stats?.runningDays ?? 0));
 </script>
 
 <template>
-  <aside class="space-y-5">
-    <UCard v-if="author" :ui="{ body: 'sm:p-0' }" class="overflow-hidden">
-      <div class="author-card-hero px-5 pb-5 pt-8">
-        <div class="flex flex-col items-center text-center">
-          <div class="h-20 w-20 overflow-hidden rounded-full ring-4 ring-white shadow-lg dark:ring-white/10">
-            <img
-              :src="author.avatar || '/avatar.svg'"
-              :alt="author.nickname || '作者头像'"
-              class="h-full w-full object-cover"
-            />
-          </div>
-          <h3 class="mt-3 text-[17px] font-semibold text-highlighted">{{ author.nickname }}</h3>
-          <p class="mt-1 text-[12.5px] leading-relaxed text-muted">{{ author.bio }}</p>
-
-          <div v-if="contacts.length" class="mt-3 flex flex-wrap justify-center gap-2">
-            <component
-              :is="item.copy ? 'button' : 'a'"
-              v-for="item in contacts"
-              :key="item.key"
-              :href="item.copy ? undefined : item.href"
-              :type="item.copy ? 'button' : undefined"
-              :target="item.copy ? undefined : '_blank'"
-              :rel="item.copy ? undefined : 'noopener noreferrer'"
-              :title="item.copy ? `点击复制${item.label}` : `打开${item.label}主页`"
-              class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/70 text-muted shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary hover:text-white dark:bg-white/10 dark:text-muted dark:hover:bg-primary"
-              @click="item.copy ? copyContact(item.label, item.value) : undefined"
-            >
-              <UIcon :name="item.icon" class="h-4 w-4" />
-            </component>
-          </div>
-        </div>
-      </div>
-
+  <aside
+    class="blog-sidebar grid min-w-0 items-start gap-5 sm:grid-cols-2 lg:order-first lg:grid-cols-1"
+    aria-label="博客信息"
+  >
+    <section v-if="author" class="blog-panel relative isolate overflow-hidden p-6">
       <div
-        v-if="stats"
-        class="grid grid-cols-3 gap-2 border-t border-black/6 px-5 py-4 text-center dark:border-white/10"
+        class="absolute inset-0 -z-10 bg-linear-to-b from-[#e1efff] via-[#f4f9ff] to-transparent dark:from-[#203d60] dark:via-[#1b2a3e]"
+      ></div>
+      <!-- 纸飞机的航迹与下方云层相接，作者头像和文字保持可点击。 -->
+      <svg
+        viewBox="0 0 320 116"
+        class="pointer-events-none absolute inset-x-0 top-0 -z-10 w-full text-[#70acf6]"
+        aria-hidden="true"
       >
-        <div>
-          <p class="text-[16px] font-semibold text-highlighted">{{ stats.articles }}</p>
-          <p class="text-[11px] text-dimmed">文章</p>
+        <path
+          fill="var(--ly-card-bg)"
+          opacity=".72"
+          d="M0 85Q16 74 35 85T85 89Q122 69 148 91Q167 82 190 88Q213 67 243 80Q256 56 279 66Q288 33 320 40V116H0Z"
+        />
+        <path
+          d="M223 91c21-5 28-21 20-22-11-2-9 21 29-18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-dasharray="3.6 4.6"
+        />
+        <path d="m247 31 48-13-17 38-9-14-11 7 .5-11Z" fill="#93c4fa" />
+        <path d="m247 31 48-13-36.5 20Z" fill="#63a5f4" />
+        <path d="m258 49 37-31-26 24Z" fill="#2879db" />
+        <path d="m264 39 31-21-17 38Z" fill="#4a95ef" />
+      </svg>
+      <NuxtLink to="/about" class="group flex items-center gap-4">
+        <UAvatar
+          :src="author.avatar || '/avatar.svg'"
+          :alt="author.nickname || '作者头像'"
+          class="size-16 shrink-0 shadow-sm ring-3 ring-white dark:ring-white/15"
+        />
+        <div class="min-w-0 pr-10">
+          <h2 class="text-[20px] font-bold tracking-tight transition-colors group-hover:text-primary">
+            {{ author.nickname || '站长' }}
+          </h2>
+          <p v-if="author.bio" class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted">{{ author.bio }}</p>
         </div>
-        <div>
-          <p class="text-[16px] font-semibold text-highlighted">{{ stats.categories }}</p>
-          <p class="text-[11px] text-dimmed">分类</p>
+      </NuxtLink>
+      <dl v-if="stats" class="mt-6 grid grid-cols-3 divide-x divide-(--ly-card-border) text-center">
+        <div v-for="item in metrics" :key="item.name" class="flex flex-col-reverse gap-1">
+          <dt class="text-[13px] text-muted">{{ item.name }}</dt>
+          <dd class="text-xl leading-tight font-bold tabular-nums">{{ item.count.toLocaleString('zh-CN') }}</dd>
         </div>
-        <div>
-          <p class="text-[16px] font-semibold text-highlighted">{{ stats.views }}</p>
-          <p class="text-[11px] text-dimmed">访问</p>
-        </div>
-      </div>
+      </dl>
+    </section>
 
-      <div
-        v-if="stats?.runningDays"
-        class="border-t border-black/6 px-5 py-3 text-center text-[11.5px] text-dimmed dark:border-white/10"
-      >
-        已运行 <span class="font-semibold text-primary">{{ runtime }}</span>
-      </div>
-    </UCard>
-
-    <UCard :ui="{ body: 'sm:p-5' }">
-      <p class="mb-2 text-[13px] font-medium text-highlighted">搜索</p>
-      <form @submit.prevent="submit">
-        <UInput v-model="keyword" icon="i-lucide-search" placeholder="输入关键词" size="md" class="w-full" />
-      </form>
-    </UCard>
-
-    <UCard :ui="{ body: 'sm:p-5' }">
-      <p class="mb-3 text-[13px] font-medium text-highlighted">热门文章</p>
-      <ul class="space-y-3">
-        <li v-for="(item, index) in hot?.items ?? []" :key="item.id">
-          <NuxtLink :to="`/articles/${item.slug}`" class="group flex gap-2.5">
+    <section class="blog-panel p-5 sm:p-6">
+      <h2 class="mb-4 flex items-center gap-2 text-[17px] font-bold">
+        <UIcon name="i-lucide-flame" class="size-5 text-[#f57a43]" />热门文章
+      </h2>
+      <ol class="space-y-4">
+        <li v-for="(item, index) in hot?.items" :key="item.id">
+          <NuxtLink
+            :to="`/articles/${item.slug}`"
+            class="flex items-baseline gap-3 text-[14px] transition-colors hover:text-primary"
+            :title="item.title"
+          >
             <span
-              class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold transition-all duration-200 group-hover:scale-110"
-              :class="
-                index < 3
-                  ? 'bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white'
-                  : 'bg-elevated text-dimmed group-hover:bg-primary/15 group-hover:text-primary'
-              "
-              >{{ index + 1 }}</span
+              class="shrink-0 text-[16px] leading-none font-bold italic tabular-nums"
+              :class="['text-[#f0645b]', 'text-[#ef8c37]', 'text-[#db9f1a]'][index] || 'text-dimmed'"
+              >{{ String(index + 1).padStart(2, '0') }}</span
             >
-            <span
-              class="line-clamp-2 text-[13.5px] leading-snug text-muted transition-colors group-hover:text-primary"
-              >{{ item.title }}</span
-            >
+            <span class="truncate">{{ item.title }}</span>
           </NuxtLink>
         </li>
-        <li v-if="!hot?.items?.length" class="text-[13px] text-dimmed">暂无文章</li>
-      </ul>
-    </UCard>
+        <li v-if="!hot?.items.length" class="text-sm text-muted">暂无文章</li>
+      </ol>
+    </section>
 
-    <UCard :ui="{ body: 'sm:p-5' }">
-      <p class="mb-3 text-[13px] font-medium text-highlighted">分类</p>
-      <ul class="space-y-1">
-        <li v-for="item in flatCategories" :key="item.id">
+    <section v-if="categories?.length" class="blog-panel p-5 sm:p-6">
+      <h2 class="mb-4 flex items-center gap-2 text-[17px] font-bold">
+        <UIcon name="i-lucide-folder-open" class="size-5 text-primary" />文章分类
+        <NuxtLink to="/categories" class="ml-auto text-[13px] font-normal text-muted hover:text-primary"
+          >查看全部</NuxtLink
+        >
+      </h2>
+      <ul class="space-y-3">
+        <li v-for="item in categories" :key="item.id">
           <NuxtLink
             :to="`/categories/${item.slug}`"
-            class="group flex items-center justify-between rounded-lg px-2 py-1.5 text-[13.5px] text-muted transition-colors hover:bg-elevated hover:text-primary"
+            class="flex justify-between gap-2 text-sm transition-colors hover:text-primary"
           >
-            <span :style="{ paddingLeft: `${item.depth * 12}px` }">{{ item.name }}</span>
-            <span class="flex items-center gap-1 text-[12px] text-dimmed">
-              {{ item.articleCount }}
-              <UIcon
-                name="i-lucide-chevron-right"
-                class="h-3 w-3 -translate-x-1 opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100"
-              />
-            </span>
+            {{ item.name }}<span class="text-dimmed tabular-nums">{{ item.count }}</span>
           </NuxtLink>
         </li>
-        <li v-if="!flatCategories.length" class="text-[13px] text-dimmed">暂无分类</li>
       </ul>
-    </UCard>
+    </section>
 
-    <UCard v-if="tags?.length" :ui="{ body: 'sm:p-5' }">
-      <p class="mb-3 text-[13px] font-medium text-highlighted">标签</p>
-      <div class="flex flex-wrap gap-2.5">
-        <NuxtLink v-for="tag in tags.slice(0, 14)" :key="tag.id" :to="`/tags/${tag.slug}`">
-          <UBadge
-            color="neutral"
-            variant="soft"
-            size="md"
-            class="px-2.5 py-1 text-[13px] transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/10 hover:text-primary"
-          >
-            {{ tag.name }} · {{ tag.articleCount }}
-          </UBadge>
+    <section v-if="tags?.length" class="blog-panel p-5 sm:p-6">
+      <h2 class="mb-4 flex items-center gap-2 text-[17px] font-bold">
+        <UIcon name="i-lucide-tags" class="size-5 text-primary" />标签
+      </h2>
+      <div class="flex flex-wrap gap-2">
+        <NuxtLink
+          v-for="tag in tags.slice(0, 14)"
+          :key="tag.id"
+          :to="`/tags/${tag.slug}`"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-(--ly-soft-bg) px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-primary/10 hover:text-primary"
+        >
+          <span class="size-1.5 rounded-full" :style="{ backgroundColor: tag.color || 'var(--ui-primary)' }" />
+          {{ tag.name }} <span class="text-xs text-dimmed">{{ tag.articleCount }}</span>
         </NuxtLink>
       </div>
-    </UCard>
+    </section>
   </aside>
 </template>
+
+<style scoped>
+/* 较矮的桌面优先收紧卡片间距，让更多标签能直接看到。 */
+@media (min-width: 64rem) and (max-height: 64rem) {
+  .blog-sidebar {
+    gap: 1rem;
+  }
+  .blog-sidebar > section {
+    padding-block: 1rem;
+  }
+}
+</style>

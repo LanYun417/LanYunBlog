@@ -1,60 +1,62 @@
 <script setup lang="ts">
-/**
- * 弹窗式搜索（客户端）。
- * 独立成组件：顶栏（SiteHeader）只通过 v-model:open 驱动，
- * 避免在头部组件的模板根上直接挂 Modal 引发的交互异常。
- */
 const open = defineModel<boolean>('open', { default: false });
-
 const router = useRouter();
+const route = useRoute();
 const keyword = ref('');
+const { data } = await useSiteContext();
+const tags = computed(() => data.value?.tags.slice(0, 5));
 
-/** 打开时若落入快捷键字符（/ 唤起被输入框抢焦点），清掉避免误搜 */
-watch(open, (value) => {
-  if (value && keyword.value === '/') keyword.value = '';
+watch(open, (visible) => {
+  if (visible) keyword.value = String(route.query.q ?? '');
 });
 
-function submitSearch(): void {
+async function submitSearch(): Promise<void> {
   const q = keyword.value.trim();
   if (!q) return;
-  router.push({ path: '/', query: { q } });
-  keyword.value = '';
   open.value = false;
+  await router.push({ path: '/', query: { q } });
+  // 同一路径只变更查询参数时 Nuxt 会保留滚动位置。
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 </script>
 
 <template>
   <UModal
-    :open="open"
-    :ui="{ content: 'w-[min(92vw,520px)] max-w-none', overlay: 'bg-black/45 backdrop-blur-sm' }"
-    @update:open="open = $event"
+    v-model:open="open"
+    title="搜索文章"
+    :ui="{
+      content: 'max-w-lg rounded-2xl',
+      overlay: 'bg-[#0c203b]/45 backdrop-blur-sm',
+      header: 'min-h-0 border-0 pt-6 pb-1',
+      body: 'pt-3 sm:pt-3',
+    }"
   >
-    <template #content>
-      <form class="w-full p-5" @submit.prevent="submitSearch">
-        <p class="mb-3 flex items-center gap-2 text-[15px] font-semibold text-highlighted">
-          <UIcon name="i-lucide-search" class="h-4.5 w-4.5 text-primary" />
-          搜索文章
-        </p>
+    <template #body>
+      <form role="search" class="flex items-center gap-3" @submit.prevent="submitSearch">
         <UInput
           v-model="keyword"
           icon="i-lucide-search"
-          placeholder="搜索文章标题或摘要……"
-          size="lg"
-          clearable
+          placeholder="输入标题或摘要关键词"
+          aria-label="搜索标题或摘要"
+          size="xl"
           autofocus
-          @keydown.esc="open = false"
+          class="min-w-0 flex-1"
+          :ui="{ base: 'rounded-xl' }"
         />
-        <div class="mt-3 flex items-center justify-between gap-3">
-          <p class="text-[12px] text-dimmed">
-            <template v-if="keyword.trim()"> 回车确认搜索 </template>
-            <template v-else> 输入关键词后回车确认 · Esc 关闭 </template>
-          </p>
-          <div class="flex shrink-0 items-center gap-2">
-            <UButton variant="ghost" color="neutral" label="取消" @click="open = false" />
-            <UButton type="submit" label="搜索" icon="i-lucide-arrow-right" :disabled="!keyword.trim()" />
-          </div>
-        </div>
+        <UButton type="submit" size="xl" label="搜索" class="rounded-xl px-5" :disabled="!keyword.trim()" />
       </form>
+      <div v-if="tags?.length" class="mt-5 flex flex-wrap items-center gap-2">
+        <span class="mr-1 text-sm text-muted">常用标签</span>
+        <NuxtLink
+          v-for="tag in tags"
+          :key="tag.id"
+          :to="`/tags/${tag.slug}`"
+          class="rounded-lg bg-accented px-2.5 py-1.5 text-[13px] text-muted hover:text-primary"
+          @click="open = false"
+        >
+          {{ tag.name }}
+        </NuxtLink>
+      </div>
     </template>
   </UModal>
 </template>

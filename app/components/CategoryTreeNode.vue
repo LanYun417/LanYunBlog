@@ -30,14 +30,15 @@ const totalCount = computed(() => {
   <div>
     <!-- 节点行 -->
     <div
-      class="group flex items-center gap-2.5 border-b border-black/5 px-3 py-2.5 transition-colors last:border-b-0 hover:bg-elevated/60 dark:border-white/5 dark:hover:bg-white/5"
-      :style="{ paddingLeft: `${12 + depth * 22}px` }"
+      class="group flex items-center gap-2.5 px-5 py-3 transition-colors hover:bg-(--ly-soft-bg)"
+      :style="{ paddingLeft: `${Math.min(12 + depth * 22, 116)}px` }"
     >
       <!-- 展开箭头：没有子级时留空占位，保持对齐 -->
       <button
         type="button"
-        class="flex h-5 w-5 shrink-0 items-center justify-center rounded text-dimmed transition-colors hover:text-primary disabled:cursor-default disabled:opacity-0"
+        class="flex size-7 shrink-0 items-center justify-center rounded text-dimmed transition-colors hover:text-primary disabled:cursor-default disabled:opacity-0"
         :aria-label="isOpen ? '收起分类' : '展开分类'"
+        :aria-expanded="hasChildren ? isOpen : undefined"
         :disabled="!hasChildren"
         @click="emit('toggle', node.id)"
       >
@@ -60,7 +61,7 @@ const totalCount = computed(() => {
         {{ node.name }}
       </NuxtLink>
 
-      <span v-if="node.description" class="hidden max-w-70 truncate text-[12.5px] text-dimmed sm:inline">
+      <span v-if="node.description" class="hidden max-w-70 truncate text-[12.5px] text-muted sm:inline">
         {{ node.description }}
       </span>
 
@@ -68,7 +69,7 @@ const totalCount = computed(() => {
         color="neutral"
         variant="soft"
         size="sm"
-        class="shrink-0 tabular-nums"
+        class="shrink-0 rounded-lg bg-(--ly-soft-bg) px-2.5 py-1 text-muted tabular-nums"
         :title="`含子分类共 ${totalCount} 篇`"
       >
         {{ totalCount }}

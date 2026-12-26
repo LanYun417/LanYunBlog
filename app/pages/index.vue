@@ -1,5 +1,7 @@
 <script setup lang="ts">
 const { data } = await useSiteContext();
+const route = useRoute();
+const searching = computed(() => Boolean(route.query.q));
 const site = computed(() => data.value?.site);
 
 const siteName = computed(() => site.value?.title || site.value?.name || '蓝云博客');
@@ -19,29 +21,14 @@ usePageSeo({
 
 <template>
   <div>
-    <HeroBanner :author="data?.author" :stats="data?.stats" :banner="data?.site.banner" />
-
-    <div id="content" class="relative z-10 rounded-t-[28px] bg-(--ly-page-bg) pb-20 pt-8">
-      <UContainer>
-        <div class="grid gap-6 lg:grid-cols-[330px_minmax(0,1fr)]">
-          <SidebarPanel
-            class="hidden lg:sticky lg:top-20 lg:block lg:self-start"
-            :categories="data?.categories"
-            :tags="data?.tags"
-            :stats="data?.stats"
-            :author="data?.author"
-          />
-
-          <section>
-            <div class="mb-4" data-reveal>
-              <h2 class="text-[20px] font-semibold tracking-tight text-highlighted">全部文章</h2>
-              <p class="mt-1 text-[13px] text-muted">按发布时间倒序排列</p>
-            </div>
-
-            <ArticleList :show-header="false" :page-size="20" />
-          </section>
-        </div>
-      </UContainer>
-    </div>
+    <HeroBanner v-if="!searching" :author="data?.author" :stats="data?.stats" :banner="site?.banner" />
+    <UContainer
+      id="content"
+      class="grid scroll-mt-18 items-start gap-6 pb-20 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] xl:gap-8"
+      :class="searching ? 'pt-24 lg:pt-28' : 'pt-5 sm:pt-8'"
+    >
+      <ArticleList :page-size="20" :categories="data?.categories" home />
+      <SidebarPanel :categories="data?.categories" :tags="data?.tags" :stats="data?.stats" :author="data?.author" />
+    </UContainer>
   </div>
 </template>

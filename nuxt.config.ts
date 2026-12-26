@@ -116,6 +116,7 @@ export default defineNuxtConfig({
     providers: {
       google: false,
       googleicons: false,
+      fontsource: false,
       fontshare: false,
       bunny: false,
     },

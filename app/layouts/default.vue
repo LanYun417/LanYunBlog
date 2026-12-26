@@ -26,9 +26,9 @@ useHead(() => head.value);
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-(--ly-page-bg)">
-    <SiteHeader :site="site" :categories="data?.categories ?? []" />
-    <main class="flex-1">
+  <div class="blog-site flex min-h-screen flex-col bg-(--ly-page-bg)">
+    <SiteHeader :site="site" />
+    <main class="min-w-0 flex-1">
       <slot />
     </main>
     <SiteFooter :site="site" :stats="data?.stats" />
