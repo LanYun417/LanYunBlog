@@ -3,40 +3,22 @@ import type { ArticleSummary } from '#shared/types/blog';
 
 const props = defineProps<{ article: ArticleSummary; grid: boolean; eager: boolean }>();
 const published = computed(() => props.article.publishedAt || props.article.createdAt);
-const coverFailed = ref(false);
-watch(
-  () => props.article.cover,
-  () => {
-    coverFailed.value = false;
-  },
-);
 </script>
 
 <template>
   <article
-    class="blog-panel group relative flex min-w-0 transition-[border-color,box-shadow] hover:border-primary/30 hover:shadow-md"
-    :class="grid ? 'flex-col' : 'items-start gap-3 p-3.5 sm:items-stretch sm:gap-5 sm:p-5 xl:gap-6'"
+    class="blog-panel group relative flex min-w-0 transition-[border-color,box-shadow,translate] duration-300 hover:border-primary/25 hover:shadow-md motion-safe:hover:-translate-y-0.5"
+    :class="grid ? 'flex-col' : 'items-start gap-3 p-3 sm:items-stretch sm:gap-5 sm:p-4 sm:pr-6 xl:gap-6'"
   >
     <div
       class="relative shrink-0 overflow-hidden bg-(--ly-soft-bg)"
       :class="
         grid
           ? 'aspect-[2/1] w-full rounded-t-[15px]'
-          : 'aspect-square w-[31%] rounded-xl sm:aspect-auto sm:min-h-36 sm:w-[32%]'
+          : 'aspect-square w-[31%] rounded-xl sm:aspect-auto sm:min-h-36 sm:w-[33%]'
       "
     >
-      <img
-        v-if="article.cover && !coverFailed"
-        :src="article.cover"
-        alt=""
-        :loading="eager ? 'eager' : 'lazy'"
-        decoding="async"
-        class="absolute inset-0 size-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
-        @error="coverFailed = true"
-      />
-      <div v-else class="absolute inset-0 grid place-items-center bg-primary/10 text-primary/70">
-        <UIcon name="i-lucide-notebook-pen" class="size-1/3" />
-      </div>
+      <ArticleCover :article="article" :eager="eager" />
       <span
         v-if="article.isTop"
         class="absolute top-2 left-2 inline-flex items-center gap-1 rounded-md bg-[#246fe5] px-2 py-1 text-xs font-medium text-white shadow-sm sm:top-3 sm:left-3"
@@ -46,8 +28,8 @@ watch(
     </div>
     <div class="flex min-w-0 flex-1 flex-col" :class="grid ? 'p-5' : 'sm:py-1'">
       <h3
-        class="font-semibold text-balance sm:text-pretty text-highlighted transition-colors group-hover:text-primary"
-        :class="grid ? 'text-lg' : 'text-[16px] sm:text-[20px]'"
+        class="font-bold text-balance sm:text-pretty text-highlighted transition-colors group-hover:text-primary"
+        :class="grid ? 'text-lg' : 'text-[16px] sm:text-[21px]'"
       >
         <NuxtLink :to="`/articles/${article.slug}`" class="after:absolute after:inset-0 after:rounded-2xl">
           <span class="line-clamp-2 leading-snug">{{ article.title }}</span>
@@ -86,16 +68,16 @@ watch(
         </span>
         <div
           v-if="article.tags.length"
-          class="relative flex-wrap gap-1.5"
+          class="relative flex-wrap gap-3"
           :class="grid ? 'flex w-full pt-1' : 'ml-auto hidden sm:flex'"
         >
           <NuxtLink
             v-for="tag in article.tags.slice(0, 3)"
             :key="tag.slug"
             :to="`/tags/${tag.slug}`"
-            class="rounded-md bg-(--ly-soft-bg) px-2 py-1 text-xs text-muted transition-colors hover:bg-primary/10 hover:text-primary"
+            class="inline-flex items-center gap-1 text-[13px] text-muted transition-colors hover:text-primary"
           >
-            # {{ tag.name }}
+            <span :style="{ color: tag.color || 'var(--ui-primary)' }" aria-hidden="true">#</span>{{ tag.name }}
           </NuxtLink>
         </div>
       </div>

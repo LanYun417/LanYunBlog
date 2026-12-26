@@ -2,7 +2,6 @@
 import type { ArticleSummary } from '#shared/types/blog';
 
 const props = defineProps<{ articles: ArticleSummary[] }>();
-const failed = ref(new Set<number>());
 const rows = computed(() =>
   props.articles.map((article) => {
     const date = (article.publishedAt || article.createdAt).slice(0, 10);
@@ -60,16 +59,9 @@ const rows = computed(() =>
           </div>
         </div>
         <div
-          v-if="article.cover && !failed.has(article.id)"
-          class="pointer-events-none hidden h-14 w-18 shrink-0 overflow-hidden rounded-lg bg-(--ly-soft-bg) min-[360px]:block sm:h-17 sm:w-30 sm:rounded-xl"
+          class="pointer-events-none relative hidden h-14 w-18 shrink-0 overflow-hidden rounded-lg bg-(--ly-soft-bg) min-[360px]:block sm:h-17 sm:w-30 sm:rounded-xl"
         >
-          <img
-            :src="article.cover"
-            alt=""
-            :loading="i < 4 ? 'eager' : 'lazy'"
-            class="size-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
-            @error="failed.add(article.id)"
-          />
+          <ArticleCover :article="article" :eager="i < 4" />
         </div>
       </div>
     </li>

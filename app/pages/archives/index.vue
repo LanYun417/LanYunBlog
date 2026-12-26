@@ -91,11 +91,7 @@ usePageSeo({
                 >{{ total }} 篇</span
               >
             </div>
-            <div
-              role="group"
-              aria-label="归档布局"
-              class="flex rounded-xl border border-(--ly-card-border) bg-(--ly-card-bg) p-1"
-            >
+            <div role="group" aria-label="归档布局" class="blog-views flex rounded-xl p-1">
               <button
                 v-for="option in layouts"
                 :key="option.value"
@@ -103,7 +99,7 @@ usePageSeo({
                 :title="option.label"
                 :aria-label="option.label"
                 :aria-pressed="option.value === layout"
-                class="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:text-primary aria-pressed:bg-primary/10 aria-pressed:text-primary sm:w-9"
+                class="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:text-primary aria-pressed:bg-(--ly-card-bg) aria-pressed:text-primary aria-pressed:shadow-sm sm:w-9"
                 @click="layout = option.value"
               >
                 <UIcon :name="option.icon" class="size-4.5" />

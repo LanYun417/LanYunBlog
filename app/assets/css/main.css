@@ -220,14 +220,14 @@ html.dark *::-webkit-scrollbar-thumb {
 
 /* 前台限定色板，后台的 Element Plus 和图表沿用原来的颜色。 */
 .blog-site {
-  --ly-page-bg: #f5f7fb;
-  --ly-card-border: #e5eaf2;
-  --ly-soft-bg: #f2f5fa;
-  --ui-primary: #226fe8;
+  --ly-page-bg: #f3f7fc;
+  --ly-card-border: #dfe8f3;
+  --ly-soft-bg: #f0f5fb;
+  --ui-primary: #1766d4;
   --ly-accent: #2261c7;
-  --ui-text-highlighted: #162339;
-  --ui-text-muted: #596980;
-  --ui-text-dimmed: #697992;
+  --ui-text-highlighted: #102947;
+  --ui-text-muted: #50647c;
+  --ui-text-dimmed: #62758b;
   --ui-border: var(--ly-card-border);
   color: var(--ui-text-highlighted);
   font-family: system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -247,6 +247,10 @@ html.dark .blog-site {
   --ui-text-dimmed: #99abc3;
 }
 
+.blog-display {
+  font-family: Georgia, 'Songti SC', 'Noto Serif CJK SC', 'SimSun', serif;
+}
+
 .blog-site :where(a, button):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
@@ -256,11 +260,28 @@ html.dark .blog-site {
   cursor: pointer;
 }
 
+.blog-views {
+  background: color-mix(in srgb, var(--ly-card-border) 70%, transparent);
+}
+
+.blog-tag {
+  max-width: 100%;
+  background: color-mix(in srgb, var(--tag-color) 9%, var(--ly-card-bg));
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.blog-tag:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--tag-color) 18%, var(--ly-card-bg));
+  color: var(--ui-text-highlighted);
+}
+
 .blog-panel {
   border: 1px solid var(--ly-card-border);
   border-radius: 16px;
   background: var(--ly-card-bg);
-  box-shadow: 0 3px 12px rgb(32 67 117 / 3%);
+  box-shadow: 0 5px 20px -8px rgb(32 67 117 / 10%);
 }
 
 /* 侧栏只在双栏布局吸顶，跟随导航让出空间，超出视口的内容可独立滚动。 */
@@ -293,10 +314,31 @@ html.dark .blog-site {
   isolation: isolate;
 }
 
-/* 自定义背景图：轻微模糊 + 放大，避免边缘露白；默认图由组件控制 10% 透明度 */
 .hero-banner-img {
   filter: blur(2px) saturate(1.05);
   transform: scale(1.04);
+}
+
+/* 默认云海透出底层蓝色渐变，自定义横幅保留原图的不透明度。 */
+.hero-sea {
+  object-position: 46% 60%;
+  opacity: 0.38;
+}
+
+.hero-shade {
+  --ly-shade: 34%;
+  background:
+    radial-gradient(ellipse at center, rgb(7 42 85 / var(--ly-shade)), transparent 66%),
+    linear-gradient(to bottom, #12366f45, transparent 35%, transparent 70%, #0f52851f);
+}
+
+.hero-shade.hero-custom {
+  --ly-shade: 64%;
+  background-color: rgb(9 32 60 / 18%);
+}
+
+html.dark .hero-shade {
+  background-color: rgb(6 20 52 / 32%);
 }
 
 /* Lyblog 上升粒子：白色小点从随机位置缓慢飘过并旋转淡出 */

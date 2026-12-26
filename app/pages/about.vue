@@ -84,7 +84,7 @@ usePageSeo({
           <!-- 文字信息 -->
           <div class="min-w-0 flex-1 text-center sm:text-left md:max-w-[40%]">
             <p class="text-sm font-medium tracking-wider text-primary">关于我</p>
-            <h1 class="mt-2 text-[30px] font-semibold tracking-tight text-highlighted sm:text-[36px]">
+            <h1 class="blog-display mt-2 text-[34px] leading-tight font-bold text-highlighted sm:text-[42px]">
               {{ author?.nickname || '站长' }}
             </h1>
             <p class="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed text-muted sm:mx-0">

@@ -33,7 +33,6 @@ watch(
   },
 );
 
-/** 默认横幅按 Lyblog 的观感只做低透明度点缀；后台自定义的图才完整展示 */
 const isDefaultBanner = computed(() => !props.banner || props.banner === '/background.webp');
 
 /**
@@ -72,23 +71,18 @@ function scrollToContent(): void {
     data-hero-timeline
     class="hero-root relative flex min-h-svh flex-col items-center justify-center overflow-hidden py-20 transition-[filter] duration-500 dark:brightness-85"
   >
-    <!-- 横幅背景图（后台可更换）：默认图按 Lyblog 以 10% 透明度点缀，自定义图完整展示 -->
     <img
       v-if="banner && !bannerFailed"
       :src="banner"
       alt=""
       fetchpriority="high"
-      data-parallax="0.12"
-      class="hero-banner-img absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
-      :class="isDefaultBanner ? 'opacity-10' : 'opacity-100'"
+      data-parallax="0.06"
+      class="hero-banner-img absolute inset-0 h-full w-full object-cover"
+      :class="{ 'hero-sea': isDefaultBanner }"
       @error="bannerFailed = true"
     />
 
-    <!-- 自定义图时压暗底部，保证白色文字对比 -->
-    <div
-      v-if="banner && !bannerFailed && !isDefaultBanner"
-      class="absolute inset-0 bg-linear-to-t from-[#16345f]/60 via-[#16345f]/10 to-transparent"
-    />
+    <div class="hero-shade absolute inset-0" :class="{ 'hero-custom': !isDefaultBanner }" aria-hidden="true" />
 
     <!-- Lyblog 上升粒子：50 个白色小点缓慢飘过 -->
     <div class="hero-particles absolute inset-0" aria-hidden="true">
@@ -107,32 +101,42 @@ function scrollToContent(): void {
       />
     </div>
 
-    <div class="relative z-10 flex flex-col items-center px-4 text-center">
+    <div class="relative z-10 flex w-full flex-col items-center px-4 text-center text-white">
       <UAvatar
         :src="author?.avatar"
         :alt="author?.nickname"
         :text="author?.nickname?.slice(0, 1)"
         data-hero-step
-        class="hero-avatar size-24 h-24 w-24 border-4 border-white/80 text-3xl shadow-2xl transition-transform duration-500 hover:scale-110"
+        class="hero-avatar size-24 shrink-0 border-4 border-white/90 text-3xl shadow-xl ring-1 ring-white/55 ring-offset-5 ring-offset-transparent motion-safe:transition-transform motion-safe:duration-500 motion-safe:hover:scale-105 sm:size-28"
       />
 
-      <h1 data-hero-step class="hero-name mt-6 text-4xl font-bold text-white text-shadow-lg">
+      <h1 data-hero-step class="blog-display mt-5 text-3xl leading-tight font-bold text-shadow-md sm:text-4xl">
         {{ author?.nickname || '站长' }}
       </h1>
-      <span data-hero-step class="hero-divider mt-4 h-1 w-24 rounded-full bg-white/60" />
+      <span data-hero-step aria-hidden="true" class="hero-divider mt-3 flex items-center gap-3">
+        <span class="h-px w-14 bg-linear-to-r from-transparent to-white/90" />
+        <svg viewBox="0 0 28 23" class="w-6 drop-shadow-sm" fill="currentColor">
+          <path d="M1 7 27 1 9 12Z M11 13 27 1 17 22Z" />
+          <path d="m9 12 18-11-16 12-2 5z" opacity=".6" />
+        </svg>
+        <span class="h-px w-14 bg-linear-to-l from-transparent to-white/90" />
+      </span>
 
-      <p data-hero-step class="hero-bio mt-6 max-w-xl text-lg font-light text-white/90 text-shadow-md">
+      <p data-hero-step class="hero-bio mt-4 max-w-xl text-base tracking-[.12em] text-shadow-md sm:text-lg">
         {{ author?.bio || '记录，是另一种存在方式' }}
       </p>
 
-      <div data-hero-step="stats" class="mt-8 flex items-center space-x-5 sm:space-x-8">
+      <div
+        data-hero-step="stats"
+        class="mt-8 grid w-full max-w-72 grid-cols-[1fr_1px_1fr_1px_1fr] items-center sm:max-w-80"
+      >
         <template v-for="(item, index) in metrics" :key="item.key">
           <span v-if="index > 0" class="hero-stat h-8 w-px bg-white/30" aria-hidden="true" />
           <div class="hero-stat flex flex-col items-center transition-transform duration-300 hover:scale-110">
             <span :data-count-to="item.value" class="text-2xl font-bold tabular-nums text-white text-shadow-md">
               {{ item.value }}
             </span>
-            <span class="mt-1 text-sm text-white/80">{{ item.label }}</span>
+            <span class="mt-1 text-[13px] tracking-widest text-white/95">{{ item.label }}</span>
           </div>
         </template>
       </div>
@@ -150,7 +154,7 @@ function scrollToContent(): void {
             :target="item.copy ? undefined : '_blank'"
             :rel="item.copy ? undefined : 'noopener noreferrer'"
             data-magnet
-            class="hero-social flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors duration-300 hover:bg-white/30"
+            class="hero-social flex size-11 items-center justify-center rounded-full border border-white/45 bg-white/15 text-white shadow-sm backdrop-blur-md transition-colors duration-300 hover:bg-white hover:text-[#265897]"
             :aria-label="item.copy ? `复制${item.label}` : `打开${item.label}`"
             @click="item.copy ? copyContact(item.label, item.value) : undefined"
           >
@@ -163,7 +167,7 @@ function scrollToContent(): void {
     <UTooltip text="向下浏览">
       <button
         type="button"
-        class="hero-hint icon-action absolute bottom-8 left-1/2 z-10 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full text-white/80 hover:bg-white/10 hover:text-white"
+        class="hero-hint icon-action absolute bottom-5 left-1/2 z-10 grid size-10 -translate-x-1/2 place-items-center rounded-full border border-white/45 bg-white/10 text-white backdrop-blur-sm hover:bg-white/25 sm:bottom-8"
         aria-label="向下浏览文章列表"
         @click="scrollToContent"
       >
@@ -189,3 +193,48 @@ function scrollToContent(): void {
     </UTooltip>
   </section>
 </template>
+
+<style scoped>
+/* 横屏高度有限，给固定导航和向下浏览按钮留出空间。 */
+@media (orientation: landscape) and (max-height: 37rem) {
+  .hero-root {
+    padding-block: 4.5rem 3rem;
+  }
+  .hero-avatar {
+    width: clamp(3rem, 15svh, 5.5rem);
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .hero-root h1 ~ [data-hero-step] {
+    margin-top: clamp(0.25rem, 5svh - 0.75rem, 1rem);
+  }
+  h1 {
+    margin-top: clamp(0.5rem, 3svh, 1rem);
+    font-size: clamp(1.5rem, 7svh, 2rem);
+  }
+  .hero-bio {
+    font-size: 0.875rem;
+  }
+  .hero-stat [data-count-to] {
+    font-size: 1.125rem;
+    line-height: 1.25;
+  }
+  .hero-stat span + span {
+    margin-top: 0;
+  }
+  .hero-social,
+  .hero-hint {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .hero-hint {
+    bottom: 0.375rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 23.5rem) {
+  .hero-divider {
+    display: none;
+  }
+}
+</style>

@@ -26,19 +26,26 @@ const categories = computed(() => {
 
 <template>
   <aside
-    class="blog-sidebar grid min-w-0 items-start gap-5 sm:grid-cols-2 lg:order-first lg:grid-cols-1"
+    class="blog-sidebar grid min-w-0 grid-cols-1 items-start gap-5 sm:grid-cols-2 lg:order-first lg:grid-cols-1"
     aria-label="博客信息"
   >
-    <section v-if="author" class="blog-panel relative isolate overflow-hidden p-6">
+    <section v-if="author" class="blog-panel group relative isolate overflow-hidden px-4 py-6 min-[360px]:px-6">
       <div
-        class="absolute inset-0 -z-10 bg-linear-to-b from-[#e1efff] via-[#f4f9ff] to-transparent dark:from-[#203d60] dark:via-[#1b2a3e]"
+        class="absolute inset-0 -z-10 bg-linear-to-b from-[#bddfff] via-[#eff8ff] to-transparent dark:from-[#234c78] dark:via-[#1b2a3e]"
       ></div>
       <!-- 纸飞机的航迹与下方云层相接，作者头像和文字保持可点击。 -->
       <svg
         viewBox="0 0 320 116"
-        class="pointer-events-none absolute inset-x-0 top-0 -z-10 w-full text-[#70acf6]"
+        class="pointer-events-none absolute top-0 right-0 -z-10 w-full max-w-96 text-[#70acf6]"
         aria-hidden="true"
       >
+        <circle cx="269" cy="72" r="36" fill="#ffdc95" opacity=".83" />
+        <circle cx="269" cy="72" r="44" fill="#fff0ba" opacity=".26" />
+        <path
+          fill="var(--ly-card-bg)"
+          opacity=".5"
+          d="M0 54Q33 22 64 60Q102 41 125 75Q177 49 213 84Q240 48 280 66Q296 47 320 48V115H0Z"
+        />
         <path
           fill="var(--ly-card-bg)"
           opacity=".72"
@@ -52,19 +59,23 @@ const categories = computed(() => {
           stroke-linecap="round"
           stroke-dasharray="3.6 4.6"
         />
-        <path d="m247 31 48-13-17 38-9-14-11 7 .5-11Z" fill="#93c4fa" />
-        <path d="m247 31 48-13-36.5 20Z" fill="#63a5f4" />
-        <path d="m258 49 37-31-26 24Z" fill="#2879db" />
-        <path d="m264 39 31-21-17 38Z" fill="#4a95ef" />
+        <g
+          class="motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:translate-x-1.5 motion-safe:group-hover:-translate-y-1"
+        >
+          <path d="m247 31 48-13-17 38-9-14-11 7 .5-11Z" fill="#9acbff" />
+          <path d="m247 31 48-13-36.5 20Z" fill="#458ff1" />
+          <path d="m258 49 37-31-26 24Z" fill="#1957ba" />
+          <path d="m264 39 31-21-17 38Z" fill="#2174db" />
+        </g>
       </svg>
-      <NuxtLink to="/about" class="group flex items-center gap-4">
+      <NuxtLink to="/about" class="flex items-center gap-3 min-[360px]:gap-4">
         <UAvatar
           :src="author.avatar || '/avatar.svg'"
           :alt="author.nickname || '作者头像'"
-          class="size-16 shrink-0 shadow-sm ring-3 ring-white dark:ring-white/15"
+          class="size-14 shrink-0 shadow-sm ring-3 ring-white min-[360px]:size-16 dark:ring-white/15"
         />
         <div class="min-w-0 pr-10">
-          <h2 class="text-[20px] font-bold tracking-tight transition-colors group-hover:text-primary">
+          <h2 class="blog-display text-2xl leading-tight font-bold transition-colors group-hover:text-primary">
             {{ author.nickname || '站长' }}
           </h2>
           <p v-if="author.bio" class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted">{{ author.bio }}</p>
@@ -81,6 +92,11 @@ const categories = computed(() => {
     <section class="blog-panel p-5 sm:p-6">
       <h2 class="mb-4 flex items-center gap-2 text-[17px] font-bold">
         <UIcon name="i-lucide-flame" class="size-5 text-[#f57a43]" />热门文章
+        <svg class="ml-auto h-4 w-14 text-orange-400" viewBox="0 0 56 16" aria-hidden="true" fill="none">
+          <path d="m1 13 11-7 9 5L34 2l8 6 10-5v13H1Z" fill="currentColor" opacity=".12" />
+          <path d="m1 13 11-7 9 5L34 2l8 6 10-5" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7" />
+          <circle cx="52" cy="3" r="2.5" fill="currentColor" />
+        </svg>
       </h2>
       <ol class="space-y-4">
         <li v-for="(item, index) in hot?.items" :key="item.id">
@@ -90,7 +106,7 @@ const categories = computed(() => {
             :title="item.title"
           >
             <span
-              class="shrink-0 text-[16px] leading-none font-bold italic tabular-nums"
+              class="blog-display shrink-0 text-[17px] leading-none font-bold italic tabular-nums"
               :class="['text-[#f0645b]', 'text-[#ef8c37]', 'text-[#db9f1a]'][index] || 'text-dimmed'"
               >{{ String(index + 1).padStart(2, '0') }}</span
             >
@@ -112,9 +128,20 @@ const categories = computed(() => {
         <li v-for="item in categories" :key="item.id">
           <NuxtLink
             :to="`/categories/${item.slug}`"
-            class="flex justify-between gap-2 text-sm transition-colors hover:text-primary"
+            class="flex items-center gap-3 text-sm transition-colors hover:text-primary"
           >
-            {{ item.name }}<span class="text-dimmed tabular-nums">{{ item.count }}</span>
+            <span class="min-w-0 truncate">{{ item.name }}</span>
+            <span
+              v-if="stats?.articles"
+              aria-hidden="true"
+              class="ml-auto h-1.5 w-[38%] shrink-0 overflow-hidden rounded-full bg-(--ly-soft-bg)"
+            >
+              <span
+                class="block h-full rounded-full bg-linear-to-r from-[#78cfea] to-[#4188ed]"
+                :style="{ width: (item.count / stats.articles) * 100 + '%' }"
+              />
+            </span>
+            <span class="w-6 shrink-0 text-right text-dimmed tabular-nums">{{ item.count }}</span>
           </NuxtLink>
         </li>
       </ul>
@@ -129,9 +156,10 @@ const categories = computed(() => {
           v-for="tag in tags.slice(0, 14)"
           :key="tag.id"
           :to="`/tags/${tag.slug}`"
-          class="inline-flex items-center gap-1.5 rounded-lg bg-(--ly-soft-bg) px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-primary/10 hover:text-primary"
+          class="blog-tag inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] text-muted"
+          :style="{ '--tag-color': tag.color || 'var(--ui-primary)' }"
         >
-          <span class="size-1.5 rounded-full" :style="{ backgroundColor: tag.color || 'var(--ui-primary)' }" />
+          <span class="size-1.5 shrink-0 rounded-full bg-(--tag-color)" />
           {{ tag.name }} <span class="text-xs text-dimmed">{{ tag.articleCount }}</span>
         </NuxtLink>
       </div>

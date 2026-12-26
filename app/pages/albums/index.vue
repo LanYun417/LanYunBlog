@@ -39,39 +39,41 @@ const images = computed(() => list.value.map((photo) => ({ src: photo.url, alt: 
         v-if="list.length"
         data-reveal-group
         data-reveal-stagger="0.05"
-        class="columns-2 gap-4 sm:columns-3 lg:columns-4 *:mb-4 *:break-inside-avoid"
+        class="columns-2 gap-3 sm:columns-3 sm:gap-5 lg:columns-4 *:mb-3 sm:*:mb-5 *:break-inside-avoid"
       >
         <button
           v-for="(photo, index) in list"
           :key="photo.id"
           type="button"
           data-reveal-item
-          class="group relative block w-full overflow-hidden rounded-2xl bg-elevated"
+          class="blog-panel group relative block w-full overflow-hidden p-1.5 text-left transition-shadow hover:shadow-lg sm:p-2.5"
           :aria-label="photo.name || `查看照片 ${index + 1}`"
           @click="activeIndex = index"
         >
-          <img
-            :src="photo.url"
-            :alt="photo.name || '相册照片'"
-            loading="lazy"
-            class="w-full transition-transform duration-500 group-hover:scale-[1.03]"
-          />
-          <span
-            class="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-300 group-hover:bg-black/25"
-          >
+          <span class="relative block overflow-hidden rounded-xl bg-(--ly-soft-bg)">
+            <img
+              :src="photo.url"
+              :alt="photo.name || '相册照片'"
+              loading="lazy"
+              class="w-full motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.035]"
+            />
             <span
-              class="flex h-9 w-9 scale-90 items-center justify-center rounded-full bg-white/90 text-primary opacity-0 shadow-sm transition-all duration-200 group-hover:scale-100 group-hover:opacity-100"
+              class="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-300 group-hover:bg-black/25"
             >
-              <UIcon name="i-lucide-maximize-2" class="h-4 w-4" />
+              <span
+                class="flex h-9 w-9 scale-90 items-center justify-center rounded-full bg-white/90 text-primary opacity-0 shadow-sm transition-all duration-200 group-hover:scale-100 group-hover:opacity-100"
+              >
+                <UIcon name="i-lucide-maximize-2" class="h-4 w-4" />
+              </span>
             </span>
           </span>
-          <!-- 照片名称与描述：底部渐变浮层，移动端同样可见 -->
-          <span
-            v-if="photo.name || photo.description"
-            class="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 via-black/35 to-transparent px-3 pb-2.5 pt-9 text-left"
-          >
-            <span v-if="photo.name" class="block truncate text-[13px] font-medium text-white">{{ photo.name }}</span>
-            <span v-if="photo.description" class="mt-0.5 line-clamp-2 block text-[11.5px] leading-snug text-white/80">
+          <span v-if="photo.name || photo.description" class="block px-1 pt-2 pb-1 sm:px-1.5 sm:pt-3 sm:pb-1.5">
+            <span
+              v-if="photo.name"
+              class="block truncate text-[13px] font-medium group-hover:text-primary sm:text-[15px]"
+              >{{ photo.name }}</span
+            >
+            <span v-if="photo.description" class="mt-1 line-clamp-2 text-xs leading-snug text-muted">
               {{ photo.description }}
             </span>
           </span>

@@ -392,14 +392,14 @@ const metrics = computed(() => [
       </UContainer>
     </header>
 
-    <UContainer class="py-6 sm:pt-8 sm:pb-20">
+    <UContainer class="relative -mt-4 pb-14 sm:-mt-6 sm:pb-20">
       <div
         class="mx-auto grid items-start gap-4 lg:gap-8"
         :class="parsed.headings.length ? 'lg:grid-cols-[minmax(0,1fr)_280px]' : 'max-w-3xl'"
       >
         <aside
           v-if="parsed.headings.length"
-          class="blog-panel overflow-y-auto px-5 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100dvh-8rem)] lg:p-6"
+          class="blog-panel overflow-y-auto px-5 lg:sticky lg:top-(--ly-sidebar-top,6rem) lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100dvh-8rem)] lg:p-6"
         >
           <h2 class="hidden items-center gap-2 font-bold lg:flex">
             <UIcon name="i-lucide-list-tree" class="size-5 text-primary" />文章目录
@@ -426,7 +426,7 @@ const metrics = computed(() => [
                 :class="[
                   heading.level === 3 ? 'pl-7 text-[13px]' : 'pl-3.5 text-sm',
                   activeHeading === heading.id
-                    ? 'border-primary font-medium text-primary'
+                    ? 'border-primary bg-primary/5 font-medium text-primary'
                     : 'border-transparent text-muted',
                 ]"
                 :aria-current="activeHeading === heading.id ? 'location' : undefined"
@@ -454,7 +454,8 @@ const metrics = computed(() => [
                 v-for="tag in article.tags"
                 :key="tag.slug"
                 :to="`/tags/${tag.slug}`"
-                class="rounded-lg bg-(--ly-soft-bg) px-3 py-1.5 text-sm text-muted transition-colors hover:text-primary"
+                class="blog-tag rounded-lg px-3 py-1.5 text-sm text-muted"
+                :style="{ '--tag-color': tag.color || 'var(--ui-primary)' }"
               >
                 # {{ tag.name }}
               </NuxtLink>

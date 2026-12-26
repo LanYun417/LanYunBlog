@@ -26,10 +26,14 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   >
     <template #content>
       <div
-        class="relative flex min-w-[min(80vw,22rem)] flex-col items-center gap-4 p-2 text-white"
+        class="relative flex min-h-0 min-w-[min(80vw,22rem)] flex-col items-center gap-4 p-2 text-white"
         @click.self="index = -1"
       >
-        <img :src="current?.src" :alt="current?.alt" class="max-h-[72dvh] max-w-[90vw] rounded-xl object-contain" />
+        <img
+          :src="current?.src"
+          :alt="current?.alt"
+          class="min-h-0 max-h-[72dvh] max-w-[90vw] rounded-xl object-contain"
+        />
         <button
           type="button"
           aria-label="关闭预览"
@@ -38,7 +42,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         >
           <UIcon name="i-lucide-x" class="size-5" />
         </button>
-        <div class="flex w-full max-w-[88vw] items-center justify-between gap-5">
+        <div class="flex w-full max-w-[88vw] shrink-0 items-center justify-between gap-5">
           <button
             type="button"
             class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:cursor-default disabled:opacity-35"

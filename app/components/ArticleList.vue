@@ -88,18 +88,29 @@ async function changePage(value: number): Promise<void> {
             v-for="item in filters"
             :key="item.slug"
             :to="{ query: { category: item.slug || undefined }, hash: '#content' }"
-            class="relative flex h-10 shrink-0 items-center gap-2 pb-1 transition-colors before:absolute before:bottom-0 before:left-0 before:h-[3px] before:rounded-full"
+            class="relative isolate flex h-10 shrink-0 items-center gap-2 transition-colors"
             :class="
               (category || '') === item.slug
-                ? 'text-lg font-bold text-highlighted before:w-7 before:bg-primary sm:text-xl'
+                ? 'text-lg font-bold text-highlighted sm:text-[22px]'
                 : 'text-[15px] text-muted hover:text-primary'
             "
             :aria-current="(category || '') === item.slug ? 'true' : undefined"
           >
-            {{ item.name }}
+            <span class="relative">
+              {{ item.name }}
+              <svg
+                v-if="(category || '') === item.slug"
+                viewBox="0 0 92 10"
+                preserveAspectRatio="none"
+                class="absolute inset-x-0 bottom-0 -z-10 h-2 w-full fill-[#9cdffa] dark:fill-primary/45"
+                aria-hidden="true"
+              >
+                <path d="M2 4Q42 -2 91 1L87 7Q40 6 0 10Z" />
+              </svg>
+            </span>
             <span
               v-if="(category || '') === item.slug"
-              class="hidden rounded-md bg-primary/10 px-2 text-[13px] leading-5 font-semibold text-primary tabular-nums sm:inline"
+              class="hidden text-sm font-medium text-dimmed tabular-nums sm:inline"
               >{{ total }}</span
             >
           </NuxtLink>
@@ -111,11 +122,7 @@ async function changePage(value: number): Promise<void> {
           <template v-if="description">{{ description }} · </template>共 {{ total }} 篇
         </p>
       </div>
-      <div
-        role="group"
-        aria-label="文章布局"
-        class="flex shrink-0 items-center rounded-xl border border-(--ly-card-border) bg-(--ly-card-bg) p-1"
-      >
+      <div role="group" aria-label="文章布局" class="blog-views flex shrink-0 items-center rounded-xl p-1">
         <button
           v-for="layout in layouts"
           :key="layout.value"
@@ -124,7 +131,7 @@ async function changePage(value: number): Promise<void> {
           :title="layout.name"
           :aria-pressed="view === layout.value"
           class="grid h-8 w-8 min-[360px]:w-9 place-items-center rounded-lg transition-colors"
-          :class="view === layout.value ? 'bg-primary/10 text-primary' : 'text-dimmed hover:text-primary'"
+          :class="view === layout.value ? 'bg-(--ly-card-bg) text-primary shadow-sm' : 'text-dimmed hover:text-primary'"
           @click="view = layout.value"
         >
           <UIcon :name="layout.icon" class="size-4.5" />
@@ -135,13 +142,13 @@ async function changePage(value: number): Promise<void> {
       <USkeleton v-for="i in 4" :key="i" class="w-full rounded-2xl" :class="view === 'grid' ? 'h-80' : 'h-48'" />
     </div>
     <div v-else-if="items.length" class="grid gap-4 sm:gap-5" :class="view === 'grid' ? 'sm:grid-cols-2' : ''">
-      <ArticleCard
-        v-for="(article, index) in items"
-        :key="article.id"
-        :article="article"
-        :grid="view === 'grid'"
-        :eager="index < 2"
-      />
+      <template v-for="(article, index) in items" :key="article.id">
+        <FeaturedArticle
+          v-if="home && !activeQ && !category && page === 1 && index === 0 && view === 'list'"
+          :article="article"
+        />
+        <ArticleCard v-else :article="article" :grid="view === 'grid'" :eager="index < 2" />
+      </template>
     </div>
     <UEmpty
       v-else

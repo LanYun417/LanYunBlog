@@ -1,21 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" fill="none">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#cffafe"/><stop offset="1" stop-color="#67e8f9"/>
-    </linearGradient>
-    <radialGradient id="r" cx="0.7" cy="0.2" r="0.8">
-      <stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
-    </radialGradient>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#714bba"/><stop offset=".43" stop-color="#df8acc"/><stop offset=".73" stop-color="#ffd392"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#ffefbb" stop-opacity=".8"/><stop offset="1" stop-color="#ffefbb" stop-opacity="0"/></radialGradient>
+    <linearGradient id="water" x2=".1" y2="1"><stop stop-color="#ffd392"/><stop offset=".35" stop-color="#df8acc"/><stop offset="1" stop-color="#a05598"/></linearGradient>
+    <path id="cloud" d="M0 0q5-8 24-7 18-22 45-15 33-62 88-33 26 12 33 32 33-7 45 10 33 0 36 13Z" fill="#ffefbb"/>
+    <path id="bird" d="M0 0q10-2 16 6Q21-6 37-4 22-2 16 11 12 4 0 0" fill="#592e75"/>
+    <path id="pine" d="M0-100-8-73-5-75-14-57-8-60-19-39-12-41-24-17-17-19-28-3H-3V3H3V-3H26L13-21 21-17 11-41 18-38 7-60 13-57 5-77 8-74Z"/>
   </defs>
-  <rect width="800" height="450" fill="url(#g)"/>
-  <circle cx="650" cy="80" r="220" fill="url(#r)"/>
-  <circle cx="120" cy="390" r="180" fill="#0891b2" opacity=".12"/>
-  <circle cx="690" cy="360" r="120" fill="#0891b2" opacity=".18"/>
-  <g stroke="#0891b2" stroke-opacity=".22" fill="none">
-    <path d="M-20 320 C 160 220, 300 420, 520 300 S 760 220, 840 280" stroke-width="2"/>
-    <path d="M-20 360 C 180 260, 320 460, 540 340 S 780 260, 860 320" stroke-width="1.5"/>
-    <path d="M-20 280 C 140 180, 300 380, 520 260 S 760 180, 840 240" stroke-width="1"/>
-  </g>
-  <text x="48" y="72" fill="#0891b2" opacity=".72" font-family="Inter, Arial, sans-serif" font-size="14" letter-spacing="4">LYBLOG / NOTES</text>
-  <text x="44" y="410" fill="#0891b2" opacity=".2" font-family="Georgia, serif" font-size="120" font-weight="700">10</text>
+<rect width="800" height="450" fill="url(#sky)"/>
+<circle cx="527" cy="178" r="270" fill="url(#glow)"/>
+<circle cx="527" cy="178" r="51" fill="#ffefbb"/>
+<circle cx="527" cy="178" r="65" fill="#ffefbb" opacity=".14"/>
+<path d="M194 46v2M63 120v3M71 120v1M173 132v1M288 59v2M512 65v2M533 67v1M584 129v1M244 21v2M43 60v3M642 122v3M41 60v3M29 36v3M143 47v3M598 157v3M126 77v2M456 69v1M493 76v1M605 23v1M552 67v2M225 167v1M134 6v2M224 54v3M409 34v2M158 103v2M122 11v3M781 4v1M295 133v2M256 163v2M560 141v1M515 64v1M309 150v2M763 103v3M184 101v2M90 114v1M190 87v2M383 102v3M501 92v1M618 119v3M145 72v2M58 0v1M76 97v3M345 64v3M335 151v3M320 25v2M388 62v1M261 86v2M330 106v2M211 83v2M509 113v3M612 126v1M70 120v2M441 51v3M61 142v1M579 161v3M79 164v3M182 68v1M789 22v2M123 109v3M477 14v3M49 1v3M427 23v2M19 25v2M124 34v1M267 22v3M510 80v1M262 115v3M575 34v2M660 32v1M25 109v2M410 100v3M726 105v2" stroke="white" opacity=".75" stroke-width="1.8" stroke-linecap="round"/>
+<g opacity=".58">
+<use href="#cloud" transform="translate(-57 118) scale(0.87)"/>
+<use href="#cloud" transform="translate(93 129) scale(0.46)"/>
+<use href="#cloud" transform="translate(619 99) scale(0.93)"/>
+<use href="#cloud" transform="translate(534 108) scale(0.43)"/>
+<use href="#cloud" transform="translate(310 181) scale(0.28)"/>
+<use href="#cloud" transform="translate(-12 198) scale(0.48)"/>
+<path fill="#ffefbb" d="M82 140h174l-30 4H106zM560 123h201l-127 4zM170 199h158l-49 3zM418 76h56l-42 2z"/>
+</g>
+<use href="#bird" transform="translate(380 116) scale(0.59)"/>
+<use href="#bird" transform="translate(355 109) scale(0.41)"/>
+<use href="#bird" transform="translate(402 100) scale(0.32)"/>
+<path fill="#d289ac" d="M0 231 76 175 132 195 222 144 285 205 326 180 362 207 380 201 483 253 565 213 640 217 758 128 800 154V450H0Z"/>
+<path fill="#a05598" d="M0 152 59 206 99 192 180 256 243 219 358 274 429 224 464 218 519 171 536 178 598 113 627 150 638 142 687 205 707 197 759 233 800 211V450H0Z"/>
+<path fill="#ffefbb" d="M598 113 530 214 539 188 513 216 486 224 419 251 464 218 519 171 536 178Z M598 113 634 186 614 163 607 170Z M638 142 659 189 627 150Z M99 192 132 231 95 208 51 221Z" opacity=".84"/>
+<path fill="#d289ac" d="M474 282 595 142 570 191 587 176 560 221Z M612 177 667 238 666 224 730 272 704 295 657 258Z M150 272 222 223 235 245 267 263Z" opacity=".74"/>
+<path fill="#592e75" d="M0 241 52 225 118 239 148 251 224 242 330 278 377 275 432 302 543 260 598 269 628 252 718 268 800 202V450H0Z"/>
+<g fill="#592e75"><use href="#pine" transform="translate(233 288) scale(0.28)"/><use href="#pine" transform="translate(239 289) scale(0.11)"/><use href="#pine" transform="translate(170 279) scale(0.32)"/><use href="#pine" transform="translate(7 254) scale(0.14)"/><use href="#pine" transform="translate(237 289) scale(0.31)"/><use href="#pine" transform="translate(303 299) scale(0.17)"/><use href="#pine" transform="translate(-8 252) scale(0.25)"/><use href="#pine" transform="translate(348 306) scale(0.32)"/><use href="#pine" transform="translate(328 303) scale(0.19)"/><use href="#pine" transform="translate(75 265) scale(0.17)"/><use href="#pine" transform="translate(162 278) scale(0.25)"/><use href="#pine" transform="translate(124 272) scale(0.2)"/><use href="#pine" transform="translate(152 276) scale(0.27)"/><use href="#pine" transform="translate(191 282) scale(0.15)"/><use href="#pine" transform="translate(211 285) scale(0.25)"/><use href="#pine" transform="translate(84 266) scale(0.33)"/><use href="#pine" transform="translate(-6 253) scale(0.22)"/><use href="#pine" transform="translate(282 296) scale(0.14)"/><use href="#pine" transform="translate(278 295) scale(0.1)"/><use href="#pine" transform="translate(331 303) scale(0.26)"/><use href="#pine" transform="translate(329 303) scale(0.1)"/><use href="#pine" transform="translate(85 266) scale(0.2)"/><use href="#pine" transform="translate(345 305) scale(0.15)"/><use href="#pine" transform="translate(121 272) scale(0.22)"/><use href="#pine" transform="translate(206 284) scale(0.22)"/><use href="#pine" transform="translate(305 299) scale(0.11)"/><use href="#pine" transform="translate(155 277) scale(0.33)"/><use href="#pine" transform="translate(332 303) scale(0.14)"/><use href="#pine" transform="translate(324 302) scale(0.23)"/></g>
+<g fill="#592e75"><use href="#pine" transform="translate(801 259) scale(0.47)"/><use href="#pine" transform="translate(676 279) scale(0.48)"/><use href="#pine" transform="translate(726 271) scale(0.17)"/><use href="#pine" transform="translate(709 274) scale(0.49)"/><use href="#pine" transform="translate(770 264) scale(0.34)"/><use href="#pine" transform="translate(634 285) scale(0.48)"/><use href="#pine" transform="translate(592 292) scale(0.53)"/><use href="#pine" transform="translate(785 262) scale(0.31)"/><use href="#pine" transform="translate(746 268) scale(0.16)"/><use href="#pine" transform="translate(808 258) scale(0.55)"/><use href="#pine" transform="translate(819 257) scale(0.34)"/><use href="#pine" transform="translate(752 267) scale(0.4)"/><use href="#pine" transform="translate(811 258) scale(0.27)"/><use href="#pine" transform="translate(722 272) scale(0.2)"/><use href="#pine" transform="translate(566 296) scale(0.19)"/><use href="#pine" transform="translate(665 281) scale(0.41)"/><use href="#pine" transform="translate(796 260) scale(0.5)"/><use href="#pine" transform="translate(806 259) scale(0.32)"/><use href="#pine" transform="translate(658 282) scale(0.27)"/><use href="#pine" transform="translate(773 264) scale(0.27)"/></g>
+<rect y="305" width="800" height="145" fill="url(#water)"/>
+<path d="M182 317h17M254 364h46M546 423h42M761 334h23M150 403h12M2 368h40M69 443h32M316 422h43M622 314h44M693 360h32M368 346h23M397 351h42M178 366h46M347 401h53M230 318h49M169 435h36M751 427h44M220 411h54M18 390h49M407 381h58M447 351h40M585 351h38M639 414h37M622 413h28M5 333h38M383 366h9M417 419h20M201 391h41M702 436h27M306 418h27M753 424h56M462 361h25" stroke="#592e75" opacity=".33" stroke-width="2"/>
+<path d="M545 335h28M511 308h18M496 310h47M474 338h19M536 322h30M546 340h17M504 359h35M501 308h20M515 339h37M482 348h13M483 330h26M477 311h39M522 344h41M536 370h26M542 325h59M525 329h57M537 332h19M522 369h37M531 339h44M484 368h46M507 357h31M509 366h24M317 374h20M750 371h28M687 394h31M738 379h37M33 314h27M463 362h6M341 344h15M269 366h53M56 413h56M751 319h30M649 406h28M82 332h34M692 375h37M716 341h12M746 320h50" stroke="#ffefbb" opacity=".69" stroke-width="2.5"/>
+<path fill="#592e75" d="M0 251 130 305 200 308 323 354 141 354 0 347Z M800 241 677 279 531 333 774 354 800 358Z"/>
+<g fill="#592e75"><use href="#pine" transform="translate(72 295) scale(0.37)"/><use href="#pine" transform="translate(34 283) scale(0.42)"/><use href="#pine" transform="translate(182 329) scale(0.83)"/><use href="#pine" transform="translate(-1 273) scale(0.62)"/><use href="#pine" transform="translate(115 308) scale(0.49)"/><use href="#pine" transform="translate(163 323) scale(0.85)"/><use href="#pine" transform="translate(117 309) scale(0.52)"/><use href="#pine" transform="translate(182 329) scale(0.25)"/><use href="#pine" transform="translate(82 298) scale(0.69)"/><use href="#pine" transform="translate(185 330) scale(0.7)"/><use href="#pine" transform="translate(75 296) scale(0.4)"/><use href="#pine" transform="translate(128 313) scale(0.82)"/><use href="#pine" transform="translate(26 281) scale(0.54)"/><use href="#pine" transform="translate(162 323) scale(0.49)"/></g>
+<g fill="#592e75"><use href="#pine" transform="translate(659 306) scale(1.27)"/><use href="#pine" transform="translate(665 304) scale(0.52)"/><use href="#pine" transform="translate(808 264) scale(0.93)"/><use href="#pine" transform="translate(784 271) scale(1.31)"/><use href="#pine" transform="translate(743 282) scale(1.31)"/><use href="#pine" transform="translate(783 271) scale(1.11)"/><use href="#pine" transform="translate(655 307) scale(0.71)"/><use href="#pine" transform="translate(791 269) scale(0.97)"/><use href="#pine" transform="translate(802 266) scale(0.54)"/><use href="#pine" transform="translate(733 285) scale(0.85)"/><use href="#pine" transform="translate(698 295) scale(0.96)"/><use href="#pine" transform="translate(800 266) scale(1.27)"/><use href="#pine" transform="translate(816 262) scale(1.23)"/></g>
+<path fill="#301b58" d="M800 317 672 330 501 374 443 395 720 406 800 422Z"/>
+<g fill="#301b58"><use href="#pine" transform="translate(712 348) scale(1.52)"/><use href="#pine" transform="translate(720 346) scale(1.52)"/><use href="#pine" transform="translate(773 330) scale(1.9)"/><use href="#pine" transform="translate(704 350) scale(1.82)"/><use href="#pine" transform="translate(791 325) scale(1.12)"/><use href="#pine" transform="translate(799 323) scale(1.23)"/><use href="#pine" transform="translate(810 319) scale(1.49)"/><use href="#pine" transform="translate(785 327) scale(1.21)"/><use href="#pine" transform="translate(789 325) scale(1.43)"/><use href="#pine" transform="translate(727 343) scale(1.1)"/></g>
+<g transform="translate(626 356) scale(1)"><path fill="#592e75" d="M-53 0V-37L-22-62H29L60-36V0Z"/><path fill="#301b58" d="M-64-36-24-69H31L67-36Z M35-73H46V-48H35Z M-49 0V-37L-23-58 6-36V0Z"/><path fill="#ffefbb" d="M-64-35-25-71H30L66-36H61L28-67H-23L-59-34Z"/><path fill="#ffcc71" d="M-31-34H-11V-20H-31ZM19-28H32V-12H19ZM38-28H51V-12H38Z"/></g>
+<path fill="#301b58" d="M0 309 64 336 103 354 188 387 263 400 350 450H0Z M610 450 800 400V450Z"/>
+<g fill="#301b58"><use href="#pine" transform="translate(81 370) scale(1.06)"/><use href="#pine" transform="translate(30 351) scale(1.08)"/><use href="#pine" transform="translate(75 367) scale(1.37)"/><use href="#pine" transform="translate(64 363) scale(0.81)"/><use href="#pine" transform="translate(40 354) scale(1.22)"/><use href="#pine" transform="translate(176 405) scale(0.75)"/><use href="#pine" transform="translate(145 393) scale(1.26)"/><use href="#pine" transform="translate(12 344) scale(1.57)"/><use href="#pine" transform="translate(11 344) scale(1.37)"/><use href="#pine" transform="translate(126 386) scale(1.32)"/><use href="#pine" transform="translate(62 363) scale(1.56)"/><use href="#pine" transform="translate(52 359) scale(1.04)"/><use href="#pine" transform="translate(146 394) scale(0.75)"/><use href="#pine" transform="translate(100 377) scale(1.41)"/><use href="#pine" transform="translate(4 341) scale(0.57)"/></g>
 </svg>

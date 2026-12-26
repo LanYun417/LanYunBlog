@@ -22,6 +22,13 @@ usePageSeo({
 function initial(name: string): string {
   return name.trim().slice(0, 1).toUpperCase();
 }
+
+function hostname(url: string): string {
+  return URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, '') : '';
+}
+
+const stamps = ['#407ae1', '#179689', '#9567cd', '#e57944', '#5275c8', '#ba5488'];
+const failed = ref(new Set<number>());
 </script>
 
 <template>
@@ -52,31 +59,37 @@ function initial(name: string): string {
           :href="item.url"
           target="_blank"
           rel="noopener"
-          class="blog-panel group flex items-center gap-4 p-5 transition-[border-color,box-shadow] hover:border-primary/25 hover:shadow-md sm:p-6"
+          class="blog-panel group flex items-center gap-4 p-5 transition-[border-color,box-shadow,translate] hover:border-primary/25 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-6"
         >
-          <img
-            v-if="item.avatar"
-            :src="item.avatar"
-            :alt="item.name"
-            class="h-12 w-12 shrink-0 rounded-xl object-cover"
-          />
           <span
-            v-else
-            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-[18px] font-semibold text-primary"
-            >{{ initial(item.name) }}</span
+            class="stamp grid size-16 shrink-0 place-items-center p-2"
+            :style="{ '--stamp': stamps[item.id % stamps.length] }"
+            aria-hidden="true"
           >
+            <img
+              v-if="item.avatar && !failed.has(item.id)"
+              :src="item.avatar"
+              alt=""
+              class="size-12 rounded-lg object-cover"
+              @error="failed.add(item.id)"
+            />
+            <span v-else class="blog-display text-[26px] font-bold text-(--stamp) dark:text-white">{{
+              initial(item.name)
+            }}</span>
+          </span>
 
-          <span class="min-w-0">
-            <span class="flex items-center gap-1 text-[15.5px] font-medium text-highlighted group-hover:text-primary">
-              {{ item.name }}
+          <span class="min-w-0 flex-1">
+            <span class="flex items-center gap-2 text-[17px] font-bold text-highlighted group-hover:text-primary">
+              <span class="truncate">{{ item.name }}</span>
               <UIcon
                 name="i-lucide-arrow-up-right"
-                class="h-3.5 w-3.5 -translate-x-1 translate-y-1 opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100"
+                class="ml-auto size-4 shrink-0 text-dimmed group-hover:text-primary motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
               />
             </span>
-            <span class="mt-1 block line-clamp-2 text-[13px] leading-relaxed text-muted">{{
-              item.description || '暂无描述'
+            <span v-if="item.description" class="mt-1 line-clamp-2 text-sm leading-relaxed text-muted">{{
+              item.description
             }}</span>
+            <span class="mt-1.5 block truncate text-xs text-dimmed">{{ hostname(item.url) }}</span>
           </span>
         </a>
       </div>
@@ -93,3 +106,13 @@ function initial(name: string): string {
     </UContainer>
   </div>
 </template>
+
+<style scoped>
+/* 四边的小圆孔呼应页头的信封。 */
+.stamp {
+  background: color-mix(in srgb, var(--stamp) 15%, var(--ly-card-bg));
+  mask:
+    radial-gradient(circle, transparent 2px, black 2.5px) -4px -4px / 8px 8px,
+    linear-gradient(black, black) center / calc(100% - 6px) calc(100% - 6px) no-repeat;
+}
+</style>

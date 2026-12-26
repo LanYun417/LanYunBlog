@@ -121,6 +121,7 @@ async function submit(): Promise<void> {
                 v-model="form.avatar"
                 placeholder="https://example.com/favicon.png"
                 class="min-w-0 flex-1"
+                :ui="{ base: 'h-10' }"
                 maxlength="300"
               />
               <img

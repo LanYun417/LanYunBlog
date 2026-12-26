@@ -107,10 +107,11 @@ usePageSeo({
               v-for="tag in tags"
               :key="tag.id"
               :to="`/tags/${tag.slug}`"
-              class="inline-flex items-center gap-2 rounded-xl bg-(--ly-soft-bg) px-3 py-2 text-muted transition-colors hover:bg-primary/10 hover:text-primary"
+              class="blog-tag inline-flex items-center gap-2 rounded-xl px-3 py-2 text-muted"
+              :style="{ '--tag-color': tag.color || 'var(--ui-primary)' }"
               :class="tagSize(tag.articleCount)"
             >
-              <span class="size-2 shrink-0 rounded-full" :style="{ background: tag.color || '#2f7cf6' }" />
+              <span class="font-bold text-(--tag-color)" aria-hidden="true">#</span>
               {{ tag.name }}<span class="text-xs text-dimmed tabular-nums">{{ tag.articleCount }}</span>
             </NuxtLink>
           </div>

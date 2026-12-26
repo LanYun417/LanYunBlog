@@ -7,16 +7,19 @@ defineProps<{
 }>();
 
 const tones = {
-  archives: 'bg-[#e7f2ff] dark:bg-[#182e49]',
-  categories: 'bg-[#e3f6f4] dark:bg-[#153739]',
-  links: 'bg-[#eeedff] dark:bg-[#292946]',
-  albums: 'bg-[#fff1e4] dark:bg-[#3c2b2c]',
+  archives: { background: 'bg-[#e7f2ff] dark:bg-[#182e49]', marker: '#7dc4ff' },
+  categories: { background: 'bg-[#e3f6f4] dark:bg-[#153739]', marker: '#60d7bf' },
+  links: { background: 'bg-[#eeedff] dark:bg-[#292946]', marker: '#b3a5ff' },
+  albums: { background: 'bg-[#fff1e4] dark:bg-[#3c2b2c]', marker: '#ffb369' },
 };
 </script>
 
 <template>
   <header class="relative isolate mb-5 flex min-h-32 flex-col justify-center px-5 sm:mb-7 sm:min-h-40 sm:px-8 lg:px-10">
-    <div class="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-2xl" :class="tones[illustration]">
+    <div
+      class="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-2xl"
+      :class="tones[illustration].background"
+    >
       <ArchiveLandscape v-if="illustration === 'archives'" />
       <img
         v-else
@@ -28,9 +31,18 @@ const tones = {
     </div>
     <div class="flex items-center gap-2.5 sm:gap-5">
       <h1
-        class="text-[22px] font-bold tracking-wide text-[#153969] min-[360px]:text-[26px] sm:text-[32px] dark:text-white"
+        class="relative isolate text-[22px] font-bold tracking-wide text-[#153969] min-[360px]:text-[26px] sm:text-[34px] dark:text-white"
       >
         {{ title }}
+        <svg
+          viewBox="0 0 120 10"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          class="absolute inset-x-0 bottom-[8%] -z-10 h-2 w-full opacity-50 sm:h-3"
+          :fill="tones[illustration].marker"
+        >
+          <path d="M1 4Q55 -1 119 1L115 7Q70 6 0 10Z" />
+        </svg>
       </h1>
       <slot name="action" />
     </div>
@@ -50,6 +62,12 @@ const tones = {
 .art {
   width: min(85%, 656px);
   mask-image: linear-gradient(to right, transparent, black 43%);
+}
+/* 平板上给友链申请按钮预留位置，避免与信封重叠。 */
+@media (min-width: 640px) {
+  .links-art {
+    width: min(135% - 25rem, 656px);
+  }
 }
 /* 各插画的主体位置不同，为手机上的标题和申请按钮分别留出空间。 */
 @media (max-width: 639px) {

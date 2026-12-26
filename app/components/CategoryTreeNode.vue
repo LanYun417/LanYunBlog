@@ -31,15 +31,16 @@ const totalCount = computed(() => {
     <!-- 节点行 -->
     <div
       class="group flex items-center gap-2.5 px-5 py-3 transition-colors hover:bg-(--ly-soft-bg)"
+      :class="{ 'bg-primary/[.035]': !depth }"
       :style="{ paddingLeft: `${Math.min(12 + depth * 22, 116)}px` }"
     >
-      <!-- 展开箭头：没有子级时留空占位，保持对齐 -->
+      <!-- 叶节点用连接线占据展开按钮的位置。 -->
       <button
+        v-if="hasChildren"
         type="button"
-        class="flex size-7 shrink-0 items-center justify-center rounded text-dimmed transition-colors hover:text-primary disabled:cursor-default disabled:opacity-0"
+        class="flex size-7 shrink-0 items-center justify-center rounded text-dimmed transition-colors hover:text-primary"
         :aria-label="isOpen ? '收起分类' : '展开分类'"
-        :aria-expanded="hasChildren ? isOpen : undefined"
-        :disabled="!hasChildren"
+        :aria-expanded="isOpen"
         @click="emit('toggle', node.id)"
       >
         <UIcon
@@ -49,14 +50,30 @@ const totalCount = computed(() => {
         />
       </button>
 
-      <!-- 层级标记线 -->
-      <span v-if="depth > 0" class="h-4 w-px shrink-0 bg-black/10 dark:bg-white/10" aria-hidden="true" />
+      <span v-else aria-hidden="true" class="size-7 shrink-0">
+        <span
+          v-if="depth"
+          class="ml-3 block h-7 w-4 -translate-y-3.5 rounded-bl-lg border-b border-l border-(--ly-card-border)"
+        />
+      </span>
 
-      <UIcon name="i-lucide-folder" class="h-4 w-4 shrink-0" :class="depth === 0 ? 'text-primary' : 'text-dimmed'" />
+      <svg
+        viewBox="0 0 28 24"
+        class="w-5 shrink-0"
+        :class="depth ? 'text-[#36b4aa]' : 'text-primary'"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M1 4a3 3 0 0 1 3-3h6l4 4h10q3 0 3 3v11a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3Z" />
+        <path d="M3 7H25V18H3Z" fill="white" opacity=".86" />
+        <path d="M2 10H26Q28 10 28 12L26 20Q25 23 23 23H5Q2 23 2 20L0 12Q0 10 2 10" />
+        <path d="M2 10H26Q28 10 28 12L26 20Q25 23 23 23H5Q2 23 2 20L0 12Q0 10 2 10" fill="white" opacity=".25" />
+      </svg>
 
       <NuxtLink
         :to="`/categories/${node.slug}`"
-        class="min-w-0 flex-1 truncate text-[14.5px] font-medium text-highlighted transition-colors hover:text-primary"
+        class="min-w-0 flex-1 truncate text-highlighted transition-colors hover:text-primary"
+        :class="depth ? 'text-[14.5px]' : 'font-semibold'"
       >
         {{ node.name }}
       </NuxtLink>

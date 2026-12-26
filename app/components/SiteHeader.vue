@@ -104,11 +104,9 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
           v-for="item in navs"
           :key="item.to"
           :to="item.to"
-          class="relative py-2 text-[15px] transition-colors"
+          class="relative py-2 text-[15px] tracking-wide transition-colors"
           :class="[
-            isActive(item.to)
-              ? 'font-semibold after:absolute after:inset-x-1 after:bottom-0 after:h-[3px] after:rounded-full after:bg-current'
-              : '',
+            isActive(item.to) ? 'font-bold' : '',
             transparent
               ? 'text-white drop-shadow-sm hover:text-white/75'
               : isActive(item.to)
@@ -117,6 +115,14 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
           ]"
         >
           {{ item.label }}
+          <svg
+            v-if="isActive(item.to)"
+            viewBox="0 0 42 7"
+            class="absolute -bottom-0.5 -left-1 w-10 fill-current"
+            aria-hidden="true"
+          >
+            <path d="M1 5C9 .5 32 -1 41 4Q42 5 40 5C25 2 13 4 3 7Q1 7 1 5" />
+          </svg>
         </NuxtLink>
       </nav>
       <div class="flex items-center gap-1 justify-self-end sm:gap-3">
