@@ -338,6 +338,9 @@ function onArticleImageClick(event: MouseEvent): void {
   lightboxIndex.value = index;
 }
 
+/** 文章页容器：比站点默认 1248px 略宽，让正文阅读区更舒展 */
+const articleContainerUi = { base: 'w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8' };
+
 const metrics = computed(() => [
   { icon: 'i-lucide-calendar', text: formatDate(article.value?.publishedAt || article.value?.createdAt) },
 
@@ -367,78 +370,78 @@ const metrics = computed(() => [
           class="absolute inset-0 bg-[linear-gradient(105deg,#081c37ed,#102b50ad_60%,#142f514a),linear-gradient(#081a33a8,transparent_65%)]"
         />
       </div>
-      <UContainer>
-        <nav class="mb-5 flex items-center gap-2 text-sm text-white/85" aria-label="文章位置">
-          <NuxtLink to="/#content" class="hover:underline">全部文章</NuxtLink>
-          <template v-if="article.categorySlug">
-            <UIcon name="i-lucide-chevron-right" class="size-4" />
-            <NuxtLink :to="`/categories/${article.categorySlug}`" class="hover:underline">{{
-              article.categoryName
-            }}</NuxtLink>
-          </template>
-        </nav>
-        <h1 class="max-w-4xl text-[26px] leading-snug font-bold text-balance sm:text-[36px]">{{ article.title }}</h1>
-        <p
-          v-if="article.summary"
-          class="mt-3 max-w-3xl text-[15px] leading-relaxed text-pretty text-white/90 sm:text-base"
-        >
-          {{ article.summary }}
-        </p>
-        <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-white/85">
-          <span v-for="item in metrics" :key="item.icon" class="inline-flex items-center gap-1.5">
-            <UIcon :name="item.icon" class="size-4" />{{ item.text }}
-          </span>
+      <UContainer :ui="articleContainerUi">
+        <!-- 与下方内容区同宽同左内边距（p-5 sm:p-9 xl:p-12），让标题信息与正文始终左对齐 -->
+        <div class="sm:pl-9 xl:pl-12" :class="{ 'mx-auto max-w-4xl': !parsed.headings.length }">
+          <nav class="mb-5 flex items-center gap-2 text-sm text-white/85" aria-label="文章位置">
+            <NuxtLink to="/#content" class="hover:underline">全部文章</NuxtLink>
+            <template v-if="article.categorySlug">
+              <UIcon name="i-lucide-chevron-right" class="size-4" />
+              <NuxtLink :to="`/categories/${article.categorySlug}`" class="hover:underline">{{
+                article.categoryName
+              }}</NuxtLink>
+            </template>
+          </nav>
+          <h1 class="max-w-4xl text-[26px] leading-snug font-bold text-balance sm:text-[36px]">{{ article.title }}</h1>
+          <p
+            v-if="article.summary"
+            class="mt-3 max-w-3xl text-[15px] leading-relaxed text-pretty text-white/90 sm:text-base"
+          >
+            {{ article.summary }}
+          </p>
+          <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-white/85">
+            <span v-for="item in metrics" :key="item.icon" class="inline-flex items-center gap-1.5">
+              <UIcon :name="item.icon" class="size-4" />{{ item.text }}
+            </span>
+          </div>
         </div>
       </UContainer>
     </header>
 
-    <UContainer class="relative -mt-4 pb-14 sm:-mt-6 sm:pb-20">
-      <div
-        class="mx-auto grid items-start gap-4 lg:gap-8"
-        :class="parsed.headings.length ? 'lg:grid-cols-[minmax(0,1fr)_280px]' : 'max-w-3xl'"
-      >
-        <aside
-          v-if="parsed.headings.length"
-          class="blog-panel overflow-y-auto px-5 lg:sticky lg:top-(--ly-sidebar-top,6rem) lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100dvh-8rem)] lg:p-6"
+    <UContainer :ui="articleContainerUi" class="relative -mt-4 pb-14 sm:-mt-6 sm:pb-20">
+      <div :class="{ 'mx-auto max-w-4xl': !parsed.headings.length }">
+        <div
+          class="blog-panel grid items-start gap-x-10 p-5 sm:p-9 xl:gap-x-12 xl:p-12"
+          :class="{ 'lg:grid-cols-[minmax(0,1fr)_16rem]': parsed.headings.length }"
         >
-          <h2 class="hidden items-center gap-2 font-bold lg:flex">
-            <UIcon name="i-lucide-list-tree" class="size-5 text-primary" />文章目录
-          </h2>
-          <button
-            type="button"
-            class="flex w-full items-center gap-2 py-4 text-sm font-semibold lg:hidden"
-            aria-controls="headings"
-            :aria-expanded="tocOpen"
-            @click="tocOpen = !tocOpen"
-          >
-            <UIcon name="i-lucide-list-tree" class="size-5 text-primary" />文章目录
-            <UIcon name="i-lucide-chevron-down" class="ml-auto size-4" :class="{ 'rotate-180': tocOpen }" />
-          </button>
-          <ul
-            id="headings"
-            class="mb-5 border-l border-(--ly-card-border) lg:mt-4 lg:mb-0 lg:block"
-            :class="{ hidden: !tocOpen }"
-          >
-            <li v-for="heading in parsed.headings" :key="heading.id">
-              <button
-                type="button"
-                class="-ml-px w-full border-l-2 py-2 text-left leading-relaxed transition-colors hover:text-primary"
-                :class="[
-                  heading.level === 3 ? 'pl-7 text-[13px]' : 'pl-3.5 text-sm',
-                  activeHeading === heading.id
-                    ? 'border-primary bg-primary/5 font-medium text-primary'
-                    : 'border-transparent text-muted',
-                ]"
-                :aria-current="activeHeading === heading.id ? 'location' : undefined"
-                @click="jumpTo(heading.id)"
-              >
-                {{ heading.text }}
-              </button>
-            </li>
-          </ul>
-        </aside>
-        <div class="min-w-0">
-          <div class="blog-panel p-5 sm:p-9 xl:p-12">
+          <aside v-if="parsed.headings.length" class="blog-sidebar min-w-0 lg:col-start-2 lg:row-start-1 lg:pt-1">
+            <h2 class="hidden items-center gap-2 font-bold lg:flex">
+              <UIcon name="i-lucide-list-tree" class="size-5 text-primary" />文章目录
+            </h2>
+            <button
+              type="button"
+              class="flex w-full items-center gap-2 pb-4 text-sm font-semibold lg:hidden"
+              aria-controls="headings"
+              :aria-expanded="tocOpen"
+              @click="tocOpen = !tocOpen"
+            >
+              <UIcon name="i-lucide-list-tree" class="size-5 text-primary" />文章目录
+              <UIcon name="i-lucide-chevron-down" class="ml-auto size-4" :class="{ 'rotate-180': tocOpen }" />
+            </button>
+            <ul
+              id="headings"
+              class="mb-5 border-l border-(--ly-card-border) lg:mt-4 lg:mb-0 lg:block"
+              :class="{ hidden: !tocOpen }"
+            >
+              <li v-for="heading in parsed.headings" :key="heading.id">
+                <button
+                  type="button"
+                  class="-ml-px w-full border-l-2 py-2 text-left leading-relaxed wrap-anywhere transition-colors hover:text-primary"
+                  :class="[
+                    heading.level === 3 ? 'pl-7 text-[13px]' : 'pl-3.5 text-sm',
+                    activeHeading === heading.id
+                      ? 'border-primary bg-primary/5 font-medium text-primary'
+                      : 'border-transparent text-muted',
+                  ]"
+                  :aria-current="activeHeading === heading.id ? 'location' : undefined"
+                  @click="jumpTo(heading.id)"
+                >
+                  {{ heading.text }}
+                </button>
+              </li>
+            </ul>
+          </aside>
+          <div class="min-w-0">
             <div
               id="article-content"
               class="article-body"
@@ -461,29 +464,29 @@ const metrics = computed(() => [
               </NuxtLink>
             </div>
           </div>
-          <nav aria-label="相邻文章" class="mt-5 grid gap-3 sm:grid-cols-2">
-            <NuxtLink
-              v-if="data?.prev"
-              :to="`/articles/${data.prev.slug}`"
-              class="blog-panel p-5 transition-colors hover:text-primary"
-            >
-              <p class="mb-2 flex items-center gap-1.5 text-[13px] text-muted">
-                <UIcon name="i-lucide-arrow-left" class="size-4" />上一篇
-              </p>
-              <p class="line-clamp-2 text-sm font-medium">{{ data.prev.title }}</p>
-            </NuxtLink>
-            <NuxtLink
-              v-if="data?.next"
-              :to="`/articles/${data.next.slug}`"
-              class="blog-panel p-5 text-right transition-colors hover:text-primary sm:col-start-2"
-            >
-              <p class="mb-2 flex items-center justify-end gap-1.5 text-[13px] text-muted">
-                下一篇<UIcon name="i-lucide-arrow-right" class="size-4" />
-              </p>
-              <p class="line-clamp-2 text-sm font-medium">{{ data.next.title }}</p>
-            </NuxtLink>
-          </nav>
         </div>
+        <nav aria-label="相邻文章" class="mt-5 grid gap-3 sm:grid-cols-2">
+          <NuxtLink
+            v-if="data?.prev"
+            :to="`/articles/${data.prev.slug}`"
+            class="blog-panel p-5 transition-colors hover:text-primary"
+          >
+            <p class="mb-2 flex items-center gap-1.5 text-[13px] text-muted">
+              <UIcon name="i-lucide-arrow-left" class="size-4" />上一篇
+            </p>
+            <p class="line-clamp-2 text-sm font-medium">{{ data.prev.title }}</p>
+          </NuxtLink>
+          <NuxtLink
+            v-if="data?.next"
+            :to="`/articles/${data.next.slug}`"
+            class="blog-panel p-5 text-right transition-colors hover:text-primary sm:col-start-2"
+          >
+            <p class="mb-2 flex items-center justify-end gap-1.5 text-[13px] text-muted">
+              下一篇<UIcon name="i-lucide-arrow-right" class="size-4" />
+            </p>
+            <p class="line-clamp-2 text-sm font-medium">{{ data.next.title }}</p>
+          </NuxtLink>
+        </nav>
       </div>
     </UContainer>
 
