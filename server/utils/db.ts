@@ -582,6 +582,7 @@ db.exec('PRAGMA journal_mode = WAL;');</code></pre>
     description: '无数普通人中的一个，记录技术、生活与一些没想明白的事。',
     footerText: '用 Nuxt 4 与 SQLite 手工搭建',
     icp: '',
+    icpUrl: 'https://beian.miit.gov.cn/',
     icpIcon: '',
     startDate: '2024-01-01',
     globalJs: '',

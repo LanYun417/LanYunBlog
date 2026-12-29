@@ -15,6 +15,7 @@ const SITE_TEXT_FIELDS: Array<Exclude<keyof SiteSettings, 'articleTypewriter' | 
   'description',
   'footerText',
   'icp',
+  'icpUrl',
   'icpIcon',
   'startDate',
   'globalJs',
@@ -72,6 +73,7 @@ export default defineEventHandler(async (event) => {
       ['keywords', 300, '关键词'],
       ['footerText', 200, '页脚文案'],
       ['icp', 60, '备案号'],
+      ['icpUrl', 300, '备案跳转地址'],
       ['icpIcon', 300, '备案图标地址'],
       ['startDate', 20, '建站日期'],
       ['banner', 300, '背景图地址'],
@@ -79,6 +81,10 @@ export default defineEventHandler(async (event) => {
       ['favicon', 300, '图标地址'],
     ];
     for (const [field, max, label] of siteLimits) assertLength(String(site[field] ?? ''), max, label);
+    // 备案跳转地址留空表示不跳转；填写时必须是合法的 http(s) 链接
+    if (site.icpUrl && !/^https?:\/\/\S+$/i.test(site.icpUrl.trim())) {
+      throw apiError('备案跳转地址必须以 http:// 或 https:// 开头且不含空格', 400);
+    }
     writeSetting('site', site);
   }
 

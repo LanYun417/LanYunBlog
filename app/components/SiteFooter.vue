@@ -16,16 +16,18 @@ const runtime = computed(() => formatRuntime(props.stats?.runningDays ?? 0));
     >
       <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
         <span v-if="site?.footerText">{{ site.footerText }}</span>
-        <a
+        <component
+          :is="site?.icpUrl ? 'a' : 'span'"
           v-if="site?.icp || site?.icpIcon"
-          href="https://beian.miit.gov.cn/"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-1.5 hover:text-primary"
+          :href="site?.icpUrl || undefined"
+          :target="site?.icpUrl ? '_blank' : undefined"
+          :rel="site?.icpUrl ? 'noopener noreferrer' : undefined"
+          class="inline-flex items-center gap-1.5"
+          :class="site?.icpUrl ? 'hover:text-primary' : ''"
         >
           <img v-if="site?.icpIcon" :src="site.icpIcon" alt="备案图标" class="size-4 object-contain" />
           {{ site?.icp }}
-        </a>
+        </component>
       </div>
       <div class="flex shrink-0 items-center gap-5">
         <span v-if="stats?.runningDays">已运行 {{ runtime }}</span>

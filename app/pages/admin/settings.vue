@@ -17,6 +17,7 @@ const form = reactive<SiteSettings>({
   description: '',
   footerText: '',
   icp: '',
+  icpUrl: 'https://beian.miit.gov.cn/',
   icpIcon: '',
   startDate: '',
   globalJs: '',
@@ -65,6 +66,11 @@ async function upload(type: 'logo' | 'favicon' | 'banner' | 'icpIcon', event: Ev
 }
 
 async function save(): Promise<void> {
+  const icpUrl = form.icpUrl.trim();
+  if (icpUrl && !/^https?:\/\/\S+$/i.test(icpUrl)) {
+    ElMessage.warning('备案跳转地址必须以 http:// 或 https:// 开头且不含空格，留空则不跳转');
+    return;
+  }
   saving.value = true;
   try {
     await updateSiteApi(form);
@@ -114,6 +120,13 @@ async function save(): Promise<void> {
             </ElFormItem>
             <ElFormItem label="备案信息">
               <ElInput v-model="form.icp" maxlength="80" placeholder="例如：京ICP备xxxxxxxx号" />
+              <ElInput
+                v-model="form.icpUrl"
+                maxlength="300"
+                placeholder="备案号点击跳转地址，默认 https://beian.miit.gov.cn/"
+                class="mt-3!"
+              />
+              <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">留空则备案号不跳转</p>
               <div class="mt-3 flex items-center gap-3">
                 <div
                   class="flex h-10 w-14 items-center justify-center overflow-hidden rounded-lg bg-(--el-fill-color-lighter)"
