@@ -45,6 +45,22 @@ export function updateArticleApi<T = unknown>(id: number, data: unknown): Promis
   return put<T>(`/admin/articles/${id}`, data);
 }
 
-export function deleteArticleApi(id: number): Promise<{ ok: boolean }> {
+export interface ArticleDeleteResult {
+  ok: boolean;
+  deleted: number;
+  removedFiles: number;
+}
+
+export function deleteArticleApi(id: number): Promise<ArticleDeleteResult> {
   return del(`/admin/articles/${id}`);
+}
+
+/** 批量删除文章（同时清理独占的封面与正文图片） */
+export function batchDeleteArticlesApi(ids: number[]): Promise<ArticleDeleteResult> {
+  return post('/admin/articles/batch-delete', { ids });
+}
+
+/** 一键清空全部文章（同时清理独占的封面与正文图片） */
+export function clearArticlesApi(): Promise<ArticleDeleteResult> {
+  return post('/admin/articles/clear');
 }

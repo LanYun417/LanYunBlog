@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { deleteArticleApi, useAdminArticlesApi, useAdminCategoriesApi } from '~/api';
+import {
+  batchDeleteArticlesApi,
+  clearArticlesApi,
+  deleteArticleApi,
+  useAdminArticlesApi,
+  useAdminCategoriesApi,
+} from '~/api';
+import { errorMessage } from '~/utils/error';
 import type { ArticleSummary } from '#shared/types/blog';
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', title: '文章管理' });
@@ -27,6 +34,21 @@ const { data: categoryData } = await useAdminCategoriesApi();
 
 const list = computed(() => data.value?.items ?? []);
 const total = computed(() => data.value?.total ?? 0);
+const selected = ref<ArticleSummary[]>([]);
+const deleting = ref(false);
+
+/** 删除后当前页若空了且不是第一页，退回上一页 */
+function afterDeleted(): void {
+  selected.value = [];
+  if (page.value > 1 && list.value.length === 0) page.value -= 1;
+  void refresh();
+}
+
+function successMessage(result: { deleted: number; removedFiles: number }): string {
+  return (
+    `已删除 ${result.deleted} 篇文章` + (result.removedFiles ? `，清理 ${result.removedFiles} 个关联图片/文件` : '')
+  );
+}
 
 function search(): void {
   page.value = 1;
@@ -53,11 +75,56 @@ async function remove(article: ArticleSummary): Promise<void> {
   }
 
   try {
-    await deleteArticleApi(article.id);
-    ElMessage.success('已删除');
-    void refresh();
+    ElMessage.success(successMessage(await deleteArticleApi(article.id)));
+    afterDeleted();
+  } catch (error: unknown) {
+    ElMessage.error(errorMessage(error) || '删除失败');
+  }
+}
+
+async function removeSelected(): Promise<void> {
+  const ids = selected.value.map((item) => item.id);
+  if (!ids.length || deleting.value) return;
+  try {
+    await ElMessageBox.confirm(
+      `确定删除选中的 ${ids.length} 篇文章吗？会同时清理文章封面与正文中独占引用的图片，该操作不可恢复。`,
+      '批量删除文章',
+      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' },
+    );
   } catch {
-    ElMessage.error('删除失败');
+    return;
+  }
+  deleting.value = true;
+  try {
+    ElMessage.success(successMessage(await batchDeleteArticlesApi(ids)));
+    afterDeleted();
+  } catch (error: unknown) {
+    ElMessage.error(errorMessage(error) || '批量删除失败');
+  } finally {
+    deleting.value = false;
+  }
+}
+
+async function clearAll(): Promise<void> {
+  if (!total.value || deleting.value) return;
+  try {
+    await ElMessageBox.confirm(
+      `确定清空全部 ${total.value} 篇文章吗？会同时清理文章封面与正文中独占引用的图片，该操作不可恢复！`,
+      '清空所有文章',
+      { type: 'error', confirmButtonText: '确认清空', cancelButtonText: '取消' },
+    );
+  } catch {
+    return;
+  }
+  deleting.value = true;
+  try {
+    ElMessage.success(successMessage(await clearArticlesApi()));
+    page.value = 1;
+    afterDeleted();
+  } catch (error: unknown) {
+    ElMessage.error(errorMessage(error) || '清空失败');
+  } finally {
+    deleting.value = false;
   }
 }
 
@@ -108,10 +175,20 @@ watch([status, categoryId], () => search());
           <span class="text-[15px] font-semibold text-(--el-text-color-primary)">文章管理</span>
           <span class="hidden text-[12px] text-(--el-text-color-placeholder) sm:inline">共 {{ total }} 篇</span>
         </div>
-        <ElButton type="primary" @click="router.push('/admin/articles/new')">
-          <ElIcon><UIcon name="i-lucide-plus" class="h-4 w-4" /></ElIcon>
-          <span>写文章</span>
-        </ElButton>
+        <div class="flex flex-wrap items-center gap-2">
+          <ElButton v-if="selected.length" type="danger" plain :loading="deleting" @click="removeSelected">
+            <ElIcon><UIcon name="i-lucide-trash-2" class="h-4 w-4" /></ElIcon>
+            <span>批量删除（{{ selected.length }}）</span>
+          </ElButton>
+          <ElButton v-if="total" type="danger" plain :loading="deleting" @click="clearAll">
+            <ElIcon><UIcon name="i-lucide-trash-2" class="h-4 w-4" /></ElIcon>
+            <span>清空文章</span>
+          </ElButton>
+          <ElButton type="primary" @click="router.push('/admin/articles/new')">
+            <ElIcon><UIcon name="i-lucide-plus" class="h-4 w-4" /></ElIcon>
+            <span>写文章</span>
+          </ElButton>
+        </div>
       </div>
 
       <!-- 窄屏横向滚动，避免列被压扁 -->
@@ -125,7 +202,9 @@ watch([status, categoryId], () => search());
             height="100%"
             class="admin-table w-full"
             table-layout="fixed"
+            @selection-change="(rows: ArticleSummary[]) => (selected = rows)"
           >
+            <ElTableColumn type="selection" width="44" />
             <ElTableColumn label="封面" width="150">
               <template #default="{ row }">
                 <div class="mx-auto w-full overflow-hidden rounded-md bg-(--el-fill-color-light)">
