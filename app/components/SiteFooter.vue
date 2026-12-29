@@ -6,12 +6,6 @@ const props = defineProps<{
   stats?: SiteStats;
 }>();
 
-const year = new Date().getFullYear();
-const siteName = computed(() => props.site?.name || props.site?.title || 'lyblog');
-const startYear = computed(() => {
-  const value = Number(String(props.site?.startDate ?? '').slice(0, 4));
-  return Number.isFinite(value) && value > 0 ? value : year;
-});
 const runtime = computed(() => formatRuntime(props.stats?.runningDays ?? 0));
 </script>
 
@@ -21,7 +15,6 @@ const runtime = computed(() => formatRuntime(props.stats?.runningDays ?? 0));
       class="flex flex-col items-center justify-between gap-4 py-7 text-center text-[13px] text-muted sm:flex-row sm:text-left"
     >
       <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-        <span>© {{ startYear === year ? year : `${startYear} – ${year}` }} {{ siteName }}</span>
         <span v-if="site?.footerText">{{ site.footerText }}</span>
         <a
           v-if="site?.icp || site?.icpIcon"
