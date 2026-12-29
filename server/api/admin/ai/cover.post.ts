@@ -201,7 +201,8 @@ async function generateImage(prompt: string): Promise<Buffer> {
  */
 function cleanupPreviousCover(previousUrl: string, newUrl: string, articleId: number | null): void {
   if (!previousUrl || previousUrl === newUrl) return;
-  const match = /^\/uploads\/(cover\/[a-zA-Z0-9._-]+\.webp)$/.exec(previousUrl);
+  const prefixes = uploadUrlPrefixes().join('|');
+  const match = new RegExp(`^/(?:${prefixes})/(cover/[a-zA-Z0-9._-]+\\.webp)$`).exec(previousUrl);
   if (!match || !match[1]) return;
   const relative = match[1];
 

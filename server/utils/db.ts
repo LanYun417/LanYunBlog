@@ -584,6 +584,7 @@ db.exec('PRAGMA journal_mode = WAL;');</code></pre>
     icp: '',
     icpUrl: 'https://beian.miit.gov.cn/',
     icpIcon: '',
+    uploadPrefix: 'uploads',
     startDate: '2024-01-01',
     globalJs: '',
     globalCss: '',

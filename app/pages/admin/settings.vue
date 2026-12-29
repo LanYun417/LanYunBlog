@@ -19,6 +19,7 @@ const form = reactive<SiteSettings>({
   icp: '',
   icpUrl: 'https://beian.miit.gov.cn/',
   icpIcon: '',
+  uploadPrefix: 'uploads',
   startDate: '',
   globalJs: '',
   globalCss: '',
@@ -71,6 +72,15 @@ async function save(): Promise<void> {
     ElMessage.warning('备案跳转地址必须以 http:// 或 https:// 开头且不含空格，留空则不跳转');
     return;
   }
+  const prefix = form.uploadPrefix.trim().toLowerCase();
+  if (prefix && !/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/.test(prefix)) {
+    ElMessage.warning('静态资源前缀只能使用小写字母、数字与连字符（1-32 位，首尾非连字符）');
+    return;
+  }
+  if (['api', 'admin', 'auth', '_nuxt', '_ipx', 'demo', 'public', 'assets'].includes(prefix)) {
+    ElMessage.warning('该前缀与系统路径冲突，请换一个');
+    return;
+  }
   saving.value = true;
   try {
     await updateSiteApi(form);
@@ -117,6 +127,13 @@ async function save(): Promise<void> {
             </ElFormItem>
             <ElFormItem label="页脚文案">
               <ElInput v-model="form.footerText" maxlength="80" placeholder="例如：保留所有权利" />
+            </ElFormItem>
+            <ElFormItem label="静态资源前缀">
+              <ElInput v-model="form.uploadPrefix" maxlength="32" placeholder="默认 uploads" />
+              <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">
+                图片与附件的访问路径前缀，默认 uploads；修改保存后会自动同步数据库里的历史链接，旧的 /uploads/
+                地址仍可访问
+              </p>
             </ElFormItem>
             <ElFormItem label="备案信息">
               <ElInput v-model="form.icp" maxlength="80" placeholder="例如：京ICP备xxxxxxxx号" />

@@ -212,7 +212,7 @@ export async function saveUpload(
   const dir = join(useUploadDir(), purpose);
   const absolute = join(dir, fileName);
   const relative = `${purpose}/${fileName}`;
-  const url = `/uploads/${relative}`;
+  const url = uploadUrl(relative);
 
   const db = useDb();
 
@@ -326,7 +326,7 @@ export async function saveChatUpload(input: UploadInput, originalName?: string):
   pruneChatUploads(dir);
 
   return {
-    url: `/uploads/${CHAT_UPLOAD_PURPOSE}/${fileName}`,
+    url: uploadUrl(`${CHAT_UPLOAD_PURPOSE}/${fileName}`),
     name: original,
     mime,
     size: payload.length,
@@ -463,7 +463,7 @@ export async function mergeChunks(
   const finalDir = join(useUploadDir(), purpose);
   const absolute = join(finalDir, finalName);
   const relative = `${purpose}/${finalName}`;
-  const url = `/uploads/${relative}`;
+  const url = uploadUrl(relative);
 
   const db = useDb();
   const selectSql =

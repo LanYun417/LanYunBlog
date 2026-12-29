@@ -35,9 +35,12 @@ function ogImageSize(url: string | undefined): { width: number; height: number }
   const path = (url || '').split(/[?#]/)[0] || '';
   if (!path || path === '/background.webp') return { width: 3840, height: 2160 };
   if (path.startsWith('/demo/')) return { width: 800, height: 520 };
-  if (path.startsWith('/uploads/cover/')) return { width: 1600, height: 900 };
-  if (path.startsWith('/uploads/banner/')) return { width: 2560, height: 1440 };
-  if (path.startsWith('/uploads/avatar/')) return { width: 256, height: 256 };
+  // 上传图路径为 /{前缀}/{用途}/{文件名}，前缀可自定义，按用途段识别
+  const segments = path.split('/').filter(Boolean);
+  const purpose = segments.length >= 3 ? segments[1] : '';
+  if (purpose === 'cover') return { width: 1600, height: 900 };
+  if (purpose === 'banner') return { width: 2560, height: 1440 };
+  if (purpose === 'avatar') return { width: 256, height: 256 };
   if (path === '/avatar.svg') return { width: 200, height: 200 };
   // 外部图片或历史未归一化的上传图：按常用 OG 尺寸兜底，避免缺 width/height 触发警告
   return { width: 1200, height: 630 };

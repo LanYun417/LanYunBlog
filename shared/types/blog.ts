@@ -120,6 +120,8 @@ export interface SiteSettings {
   icp: string;
   /** 备案号点击跳转地址（默认 https://beian.miit.gov.cn/，留空则不跳转） */
   icpUrl: string;
+  /** 静态资源 URL 前缀（默认 uploads，修改后自动同步数据库历史链接） */
+  uploadPrefix: string;
   /** 备案号旁悬挂的图标地址（用户自行上传，如工信部备案图标） */
   icpIcon: string;
   startDate: string;

@@ -32,10 +32,11 @@ export default defineEventHandler((event) => {
   };
   if (typeClauses[type]) where.push(typeClauses[type]);
 
-  // 用途筛选：url 形如 /uploads/{purpose}/xxx
+  // 用途筛选：url 形如 /{prefix}/{purpose}/xxx（含旧 /uploads/ 兼容）
   if (/^[a-z-]{1,32}$/.test(purpose)) {
-    where.push('url LIKE ?');
-    params.push(`/uploads/${purpose}/%`);
+    const prefixes = uploadUrlPrefixes();
+    where.push(`(${prefixes.map(() => 'url LIKE ?').join(' OR ')})`);
+    params.push(...prefixes.map((p) => `/${p}/${purpose}/%`));
   }
 
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';

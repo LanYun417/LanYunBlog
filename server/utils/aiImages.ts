@@ -8,6 +8,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import { useUploadDir } from './db';
+import { uploadRelativeFromUrl } from './uploadPrefix';
 
 export interface AiImagePart {
   type: 'image_url';
@@ -60,9 +61,10 @@ function localFile(src: string): string | null {
 
   let base: string;
   let relative: string;
-  if (clean.startsWith('/uploads/')) {
+  const uploaded = uploadRelativeFromUrl(clean);
+  if (uploaded) {
     base = useUploadDir();
-    relative = clean.slice('/uploads/'.length);
+    relative = uploaded;
   } else {
     base = resolve(process.cwd(), 'public');
     relative = clean.slice(1);
@@ -166,7 +168,7 @@ const TEXT_ATTACHMENT_EXTENSIONS = new Set([
 
 /** 读取文本类附件的正文（截断到 maxChars）；非文本、超限或不存在返回空串 */
 export function readAttachmentText(src: string, maxChars = 4000): string {
-  if (!src.startsWith('/uploads/')) return '';
+  if (!uploadRelativeFromUrl(src)) return '';
   const file = localFile(src);
   if (!file) return '';
   const extension = extname(file).slice(1).toLowerCase();

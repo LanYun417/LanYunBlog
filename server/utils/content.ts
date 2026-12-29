@@ -33,6 +33,7 @@ const DEFAULT_SITE: SiteSettings = {
   /** 备案号跳转地址：默认工信部，留空则不跳转 */
   icpUrl: 'https://beian.miit.gov.cn/',
   icpIcon: '',
+  uploadPrefix: 'uploads',
   startDate: '',
   globalJs: '',
   globalCss: '',

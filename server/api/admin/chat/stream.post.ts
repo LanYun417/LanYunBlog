@@ -32,7 +32,7 @@ interface ChatSendBody {
 
 const MAX_ATTACHMENTS = 5;
 
-/** 校验并收敛附件列表：只接受站内 /uploads/ 路径，非法项静默丢弃 */
+/** 校验并收敛附件列表：只接受站内上传路径（当前前缀或旧 /uploads/），非法项静默丢弃 */
 function normalizeAttachments(raw: unknown): ChatAttachment[] {
   if (!Array.isArray(raw)) return [];
   const result: ChatAttachment[] = [];
@@ -40,7 +40,7 @@ function normalizeAttachments(raw: unknown): ChatAttachment[] {
     if (!item || typeof item !== 'object') continue;
     const entry = item as { url?: unknown; name?: unknown; mime?: unknown; size?: unknown };
     const url = typeof entry.url === 'string' ? entry.url.trim() : '';
-    if (!url.startsWith('/uploads/') || url.includes('..') || url.length > 300) continue;
+    if (!uploadRelativeFromUrl(url) || url.length > 300) continue;
     const name = (typeof entry.name === 'string' ? entry.name.trim() : '').slice(0, 120) || '附件';
     const mime = (typeof entry.mime === 'string' ? entry.mime.trim() : '').slice(0, 100);
     const size =

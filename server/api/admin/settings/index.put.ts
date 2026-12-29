@@ -17,6 +17,7 @@ const SITE_TEXT_FIELDS: Array<Exclude<keyof SiteSettings, 'articleTypewriter' | 
   'icp',
   'icpUrl',
   'icpIcon',
+  'uploadPrefix',
   'startDate',
   'globalJs',
   'globalCss',
@@ -75,6 +76,7 @@ export default defineEventHandler(async (event) => {
       ['icp', 60, '备案号'],
       ['icpUrl', 300, '备案跳转地址'],
       ['icpIcon', 300, '备案图标地址'],
+      ['uploadPrefix', 32, '静态资源前缀'],
       ['startDate', 20, '建站日期'],
       ['banner', 300, '背景图地址'],
       ['logo', 300, 'Logo 地址'],
@@ -85,7 +87,14 @@ export default defineEventHandler(async (event) => {
     if (site.icpUrl && !/^https?:\/\/\S+$/i.test(site.icpUrl.trim())) {
       throw apiError('备案跳转地址必须以 http:// 或 https:// 开头且不含空格', 400);
     }
-    writeSetting('site', site);
+    const nextPrefix = normalizeUploadPrefix(site.uploadPrefix);
+    const oldPrefix = getUploadPrefix();
+    writeSetting('site', { ...site, uploadPrefix: nextPrefix });
+    clearUploadPrefixCache();
+    // 前缀变化时同步迁移数据库里已存的历史链接
+    if (oldPrefix !== nextPrefix) {
+      migrateUploadPrefix(oldPrefix, nextPrefix);
+    }
   }
 
   if (body.author) {

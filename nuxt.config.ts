@@ -53,8 +53,9 @@ export default defineNuxtConfig({
    * image.dirs 修复（dirs 经 existsSync 过滤 + 运行时按 chunk 路径解析）。
    *
    * 因此全局停用 IPX（provider: 'none'）：NuxtImg / UAvatar 直接渲染
-   * 原始 /uploads/* URL，由项目自带的 server/routes/uploads 路由在运行时
-   * 从 data/uploads 读取（该机制在开发与生产环境均已验证可用）。
+   * 原始 /{uploadPrefix}/* URL（默认 /uploads/，后台可自定义），由项目自带的
+   * server/routes/uploads 路由配合 middleware 在运行时从 data/uploads 读取
+   * （该机制在开发与生产环境均已验证可用）。
    * 上传时已统一转 WebP/压缩，动态缩放收益有限，稳定性优先。
    */
   image: {
