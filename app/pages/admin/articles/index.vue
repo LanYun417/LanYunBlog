@@ -38,10 +38,13 @@ const selected = ref<ArticleSummary[]>([]);
 const deleting = ref(false);
 
 /** 删除后当前页若空了且不是第一页，退回上一页 */
-function afterDeleted(): void {
+async function afterDeleted(): Promise<void> {
   selected.value = [];
-  if (page.value > 1 && list.value.length === 0) page.value -= 1;
-  void refresh();
+  await refresh();
+  if (page.value > 1 && list.value.length === 0) {
+    page.value -= 1;
+    await refresh();
+  }
 }
 
 function successMessage(result: { deleted: number; removedFiles: number }): string {
@@ -76,7 +79,7 @@ async function remove(article: ArticleSummary): Promise<void> {
 
   try {
     ElMessage.success(successMessage(await deleteArticleApi(article.id)));
-    afterDeleted();
+    await afterDeleted();
   } catch (error: unknown) {
     ElMessage.error(errorMessage(error) || '删除失败');
   }
@@ -97,7 +100,7 @@ async function removeSelected(): Promise<void> {
   deleting.value = true;
   try {
     ElMessage.success(successMessage(await batchDeleteArticlesApi(ids)));
-    afterDeleted();
+    await afterDeleted();
   } catch (error: unknown) {
     ElMessage.error(errorMessage(error) || '批量删除失败');
   } finally {
@@ -109,7 +112,7 @@ async function clearAll(): Promise<void> {
   if (!total.value || deleting.value) return;
   try {
     await ElMessageBox.confirm(
-      `确定清空全部 ${total.value} 篇文章吗？会同时清理文章封面与正文中独占引用的图片，该操作不可恢复！`,
+      `确定清空全部 ${total.value} 篇文章吗？会同时清理文章封面与正文中独占引用的图片，该操作不可恢复！文件管理里其他未被文章引用的文件不受影响。`,
       '清空所有文章',
       { type: 'error', confirmButtonText: '确认清空', cancelButtonText: '取消' },
     );
@@ -120,7 +123,7 @@ async function clearAll(): Promise<void> {
   try {
     ElMessage.success(successMessage(await clearArticlesApi()));
     page.value = 1;
-    afterDeleted();
+    await afterDeleted();
   } catch (error: unknown) {
     ElMessage.error(errorMessage(error) || '清空失败');
   } finally {
