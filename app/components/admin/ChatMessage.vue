@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/common';
+import katex from 'katex';
 import { marked } from 'marked';
+import 'katex/dist/katex.min.css';
 
 import type { ChatAttachment } from '~/api';
 
@@ -116,13 +118,58 @@ watch(
   },
 );
 
-/** 助手消息按 Markdown 渲染；DOMPurify 过滤原始 HTML/危险链接后再写入 DOM */
+interface MathToken {
+  token: string;
+  tex: string;
+  display: boolean;
+}
+
+const MATH_PLACEHOLDER = 'xlykatexplaceholder';
+
+/**
+ * 助手消息按 Markdown + KaTeX 渲染：
+ * 1. 先把代码块/行内代码替换成占位符，避免代码里的 $ 被误判为公式；
+ * 2. 提取 $$...$$（块级）与 $...$（行内）公式为占位符，防止 marked 把 _、^ 等转成斜体；
+ * 3. marked 解析 + DOMPurify 清洗；
+ * 4. 最后把占位符替换为 KaTeX 生成的 HTML（KaTeX 自身转义 TeX 内容，安全）。
+ */
 const rendered = computed(() => {
   if (props.role !== 'assistant' || !props.content) return '';
-  const html = marked.parse(props.content, { gfm: true, breaks: true, async: false }) as string;
-  const sanitized = DOMPurify.sanitize(html, { USE_PROFILES: { html: true }, ADD_ATTR: ['target', 'rel'] });
+
+  const codeBlocks: string[] = [];
+  let source = props.content.replace(/```[\s\S]*?```|`[^`\n]+`/g, (match) => {
+    const token = `XLYCODE${codeBlocks.length}X`;
+    codeBlocks.push(match);
+    return token;
+  });
+
+  const mathTokens: MathToken[] = [];
+  const stash = (tex: string, display: boolean): string => {
+    const token = `${MATH_PLACEHOLDER}${mathTokens.length}X`;
+    mathTokens.push({ token, tex: tex.trim(), display });
+    return token;
+  };
+  source = source.replace(/\$\$([\s\S]+?)\$\$/g, (_match, tex: string) => stash(tex, true));
+  // 行内公式：$ 后不能紧跟空格，避免误伤货币金额
+  source = source.replace(/(?<!\\)\$([^\s$](?:[^$\n]*?[^\s$])?)\$(?!\d)/g, (_match, tex: string) => stash(tex, false));
+  source = source.replace(/XLYCODE(\d+)X/g, (_match, index: string) => codeBlocks[Number(index)] ?? '');
+
+  const html = marked.parse(source, { gfm: true, breaks: true, async: false }) as string;
+  let result = DOMPurify.sanitize(html, { USE_PROFILES: { html: true }, ADD_ATTR: ['target', 'rel'] });
+
   // 回答里的链接一律新标签页打开，避免点开来源链接后覆盖当前对话
-  return sanitized.replace(/<a\s+(?![^>]*\btarget=)/gi, '<a target="_blank" rel="noopener noreferrer" ');
+  result = result.replace(/<a\s+(?![^>]*\btarget=)/gi, '<a target="_blank" rel="noopener noreferrer" ');
+
+  for (const { token, tex, display } of mathTokens) {
+    if (!tex) continue;
+    const mathHtml = katex.renderToString(tex, { displayMode: display, throwOnError: false, strict: false });
+    const wrapped = display
+      ? `<span class="chat-math-block">${mathHtml}</span>`
+      : `<span class="chat-math-inline">${mathHtml}</span>`;
+    // 块级公式占位符若独占一个 <p>，直接替换掉外层 <p> 避免嵌套
+    result = result.replace(new RegExp(`<p>${token}</p>`, 'g'), wrapped).replaceAll(token, wrapped);
+  }
+  return result;
 });
 
 /** 流式结束后再给代码块做高亮与复制按钮（流式过程中反复重渲染，不做重活） */
@@ -493,6 +540,20 @@ watch(
 /* Markdown 排版 */
 .chat-md {
   word-break: break-word;
+}
+
+/* KaTeX 公式：块级公式独立居中显示，超长时可横向滚动；行内公式不撑破行高 */
+.chat-md :deep(.chat-math-block) {
+  display: block;
+  margin: 0.7em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+
+.chat-md :deep(.chat-math-inline) {
+  display: inline-block;
+  vertical-align: baseline;
 }
 
 .chat-md.is-streaming::after {
