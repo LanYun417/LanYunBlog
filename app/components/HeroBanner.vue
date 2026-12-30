@@ -61,8 +61,13 @@ const particles = Array.from({ length: 50 }, (_, index) => {
   };
 });
 
+/** 向下浏览：平滑滚动一屏（100vh），尊重系统的减少动效设置 */
 function scrollToContent(): void {
-  document.getElementById('content')?.scrollIntoView({ block: 'start' });
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({
+    top: window.innerHeight,
+    behavior: reduced ? 'auto' : 'smooth',
+  });
 }
 </script>
 
