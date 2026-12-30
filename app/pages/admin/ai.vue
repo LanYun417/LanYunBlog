@@ -320,7 +320,6 @@ async function clearSearchKey(): Promise<void> {
                 </div>
                 <ElSelect
                   v-model="aiPreset"
-                  size="small"
                   class="w-full!"
                   placeholder="选择常见模型快速填入（可再手动修改）"
                   @change="applyAiPreset"
@@ -335,17 +334,17 @@ async function clearSearchKey(): Promise<void> {
               </div>
               <div>
                 <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">API 格式</label>
-                <ElInput size="small" model-value="OpenAI Chat Completions 格式" disabled />
+                <ElInput model-value="OpenAI Chat Completions 格式" disabled />
               </div>
               <div>
                 <div class="mb-1 flex items-center justify-between">
                   <label class="text-[12px] text-(--el-text-color-secondary)">请求地址</label>
                   <label class="flex cursor-pointer items-center gap-1.5 text-[11px] text-(--el-text-color-secondary)">
-                    <ElSwitch v-model="aiForm.fullUrl" size="small" />
+                    <ElSwitch v-model="aiForm.fullUrl" />
                     完整 URL
                   </label>
                 </div>
-                <ElInput v-model="aiForm.baseUrl" size="small" placeholder="例如 https://api.openai.com/v1" />
+                <ElInput v-model="aiForm.baseUrl" placeholder="例如 https://api.openai.com/v1" />
                 <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">
                   {{ aiForm.fullUrl ? '按完整 URL 原样请求，不要以斜杠结尾' : '服务端点将自动补全 /chat/completions' }}
                 </p>
@@ -356,19 +355,18 @@ async function clearSearchKey(): Promise<void> {
                   v-model="aiForm.apiKey"
                   type="password"
                   show-password
-                  size="small"
                   :placeholder="aiHasKey ? '已配置，留空则不修改；输入新值覆盖' : '请输入 API Key'"
                 />
               </div>
               <div>
                 <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">模型 ID</label>
-                <ElInput v-model="aiForm.model" size="small" placeholder="输入模型 ID（以所用服务商文档为准）" />
+                <ElInput v-model="aiForm.model" placeholder="输入模型 ID（以所用服务商文档为准）" />
               </div>
               <div>
                 <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">
                   模型展示名称<span class="ml-1 font-normal text-(--el-text-color-placeholder)">（可选）</span>
                 </label>
-                <ElInput v-model="aiForm.modelName" size="small" placeholder="未设置时默认显示模型 ID" />
+                <ElInput v-model="aiForm.modelName" placeholder="未设置时默认显示模型 ID" />
               </div>
             </div>
 
@@ -377,7 +375,7 @@ async function clearSearchKey(): Promise<void> {
 
             <div>
               <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">思考模式</label>
-              <ElSelect v-model="aiForm.thinkingMode" size="small" class="w-full!">
+              <ElSelect v-model="aiForm.thinkingMode" class="w-full!">
                 <ElOption
                   v-for="item in thinkingModeOptions"
                   :key="item.value"
@@ -392,14 +390,13 @@ async function clearSearchKey(): Promise<void> {
                 <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">参数路径</label>
                 <ElInput
                   v-model="aiForm.thinkingParam"
-                  size="small"
                   class="w-full!"
                   placeholder="如 chat_template_kwargs.enable_thinking"
                 />
               </div>
               <div>
                 <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">参数值</label>
-                <ElInput v-model="aiForm.thinkingValue" size="small" class="w-full!" placeholder="true / false / low" />
+                <ElInput v-model="aiForm.thinkingValue" class="w-full!" placeholder="true / false / low" />
               </div>
             </div>
 
@@ -408,7 +405,6 @@ async function clearSearchKey(): Promise<void> {
                 <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">Temperature</label>
                 <ElInputNumber
                   v-model="aiForm.temperature"
-                  size="small"
                   :min="0"
                   :max="2"
                   :step="0.1"
@@ -422,7 +418,6 @@ async function clearSearchKey(): Promise<void> {
                 <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">Top P</label>
                 <ElInputNumber
                   v-model="aiForm.topP"
-                  size="small"
                   :min="0"
                   :max="1"
                   :step="0.05"
@@ -436,7 +431,6 @@ async function clearSearchKey(): Promise<void> {
                 <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">输入上限（Token）</label>
                 <ElInputNumber
                   v-model="aiForm.maxInputTokens"
-                  size="small"
                   :min="1024"
                   :max="2000000"
                   :step="1024"
@@ -449,7 +443,6 @@ async function clearSearchKey(): Promise<void> {
                 <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">输出上限（Token）</label>
                 <ElInputNumber
                   v-model="aiForm.maxOutputTokens"
-                  size="small"
                   :min="16"
                   :max="65536"
                   :step="64"
@@ -462,7 +455,6 @@ async function clearSearchKey(): Promise<void> {
                 <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">slug 最大长度</label>
                 <ElInputNumber
                   v-model="aiForm.maxResultSlug"
-                  size="small"
                   :min="20"
                   :max="120"
                   :step="5"
@@ -487,13 +479,13 @@ async function clearSearchKey(): Promise<void> {
                   开启后「全文润色」会把正文图片一起发给模型；非多模态请保持关闭
                 </span>
               </div>
-              <ElSwitch v-model="aiForm.multimodal" size="small" />
+              <ElSwitch v-model="aiForm.multimodal" />
             </div>
 
             <div class="flex flex-wrap items-center gap-2 pt-1">
-              <ElButton type="primary" size="small" :loading="aiSaving" @click="saveAi">保存文本模型配置</ElButton>
-              <ElButton size="small" :loading="aiTesting" @click="testAi">测试连通性</ElButton>
-              <ElButton v-if="aiHasKey" text size="small" class="text-red-500!" @click="clearAiKey">清除 Key</ElButton>
+              <ElButton type="primary" :loading="aiSaving" @click="saveAi">保存文本模型配置</ElButton>
+              <ElButton :loading="aiTesting" @click="testAi">测试连通性</ElButton>
+              <ElButton v-if="aiHasKey" text class="text-red-500!" @click="clearAiKey">清除 Key</ElButton>
             </div>
             <p v-if="aiTestResult" class="text-[11px] text-(--el-color-success)">{{ aiTestResult }}</p>
           </div>
@@ -529,29 +521,28 @@ async function clearSearchKey(): Promise<void> {
                 v-model="aiForm.imageApiKey"
                 type="password"
                 show-password
-                size="small"
                 :placeholder="aiHasImageKey ? '已配置，留空则不修改；输入新值覆盖' : '请输入 Agnes API Key'"
               />
             </div>
             <div>
               <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">生图地址</label>
-              <ElInput v-model="aiForm.imageBaseUrl" size="small" placeholder="https://api.agnes-ai.cn/v1" />
+              <ElInput v-model="aiForm.imageBaseUrl" placeholder="https://api.agnes-ai.cn/v1" />
               <p class="mt-1 text-[11px] text-(--el-text-color-placeholder)">自动补全 /images/generations</p>
             </div>
             <div>
               <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">生图模型</label>
-              <ElInput v-model="aiForm.imageModel" size="small" placeholder="agnes-image-2.5-flash" />
+              <ElInput v-model="aiForm.imageModel" placeholder="agnes-image-2.5-flash" />
             </div>
             <div class="grid grid-cols-2 gap-2 md:col-span-2">
               <div>
                 <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">尺寸档位</label>
-                <ElSelect v-model="aiForm.imageSize" size="small" class="w-full!">
+                <ElSelect v-model="aiForm.imageSize" class="w-full!">
                   <ElOption v-for="size in ['1K', '2K', '3K', '4K']" :key="size" :label="size" :value="size" />
                 </ElSelect>
               </div>
               <div>
                 <label class="mb-1 block text-[12px] text-(--el-text-color-secondary)">宽高比</label>
-                <ElSelect v-model="aiForm.imageRatio" size="small" class="w-full!">
+                <ElSelect v-model="aiForm.imageRatio" class="w-full!">
                   <ElOption
                     v-for="ratio in ['16:9', '4:3', '3:2', '1:1', '3:4', '9:16']"
                     :key="ratio"
@@ -563,10 +554,8 @@ async function clearSearchKey(): Promise<void> {
             </div>
 
             <div class="col-span-full flex flex-wrap items-center gap-2 pt-1">
-              <ElButton type="primary" size="small" :loading="aiSaving" @click="saveAi">保存生图配置</ElButton>
-              <ElButton v-if="aiHasImageKey" text size="small" class="text-red-500!" @click="clearImageKey"
-                >清除生图 Key</ElButton
-              >
+              <ElButton type="primary" :loading="aiSaving" @click="saveAi">保存生图配置</ElButton>
+              <ElButton v-if="aiHasImageKey" text class="text-red-500!" @click="clearImageKey">清除生图 Key</ElButton>
             </div>
           </div>
         </ElCollapseItem>
@@ -609,13 +598,12 @@ async function clearSearchKey(): Promise<void> {
                 v-model="aiForm.searchApiKey"
                 type="password"
                 show-password
-                size="small"
                 :placeholder="aiHasSearchKey ? '已配置，留空则不修改；输入新值覆盖' : '请输入 LangSearch API Key'"
               />
             </div>
             <div class="flex flex-wrap items-center gap-2 pt-1">
-              <ElButton type="primary" size="small" :loading="aiSaving" @click="saveAi">保存联网搜索配置</ElButton>
-              <ElButton v-if="aiHasSearchKey" text size="small" class="text-red-500!" @click="clearSearchKey"
+              <ElButton type="primary" :loading="aiSaving" @click="saveAi">保存联网搜索配置</ElButton>
+              <ElButton v-if="aiHasSearchKey" text class="text-red-500!" @click="clearSearchKey"
                 >清除联网搜索 Key</ElButton
               >
             </div>
