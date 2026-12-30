@@ -466,6 +466,20 @@ html.dark .hero-shade {
   word-break: break-word;
 }
 
+/* 正文 LaTeX 公式：块级居中可横向滚动，行内随文本排版 */
+.article-body .katex-article-block {
+  display: block;
+  margin: 1em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+
+.article-body .katex-article-inline {
+  display: inline-block;
+  vertical-align: baseline;
+}
+
 .article-body > :first-child {
   margin-top: 0;
 }

@@ -12,6 +12,8 @@ import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
 import { useArticleDetailApi } from '~/api';
+import { renderMathInHtml } from '~/utils/mathHtml';
+import 'katex/dist/katex.min.css';
 
 /** 只注册常用语言，避免把整个 highlight.js 打进客户端包 */
 const HIGHLIGHT_LANGUAGES: Record<string, Parameters<typeof hljs.registerLanguage>[1]> = {
@@ -82,7 +84,7 @@ const parsed = computed(() => {
     },
   );
 
-  return { html: output, headings };
+  return { html: renderMathInHtml(output), headings };
 });
 
 const siteName = computed(() => siteData.value?.site?.name || siteData.value?.site?.title || '蓝云博客');
