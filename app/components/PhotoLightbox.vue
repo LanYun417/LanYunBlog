@@ -173,12 +173,13 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         class="relative flex min-h-0 min-w-[min(80vw,22rem)] flex-col items-center gap-4 p-2 text-white"
         @click.self="index = -1"
       >
-        <!-- 缩放舞台：滚轮/捏合缩放，拖拽平移，双击放大 -->
+        <!-- 缩放舞台：滚轮/捏合缩放，拖拽平移，双击放大；点击舞台空白关闭 -->
         <div
           ref="stage"
           class="relative flex min-h-0 max-h-[72dvh] w-[min(90vw,80rem)] items-center justify-center overflow-hidden"
           @wheel="onWheel"
           @dblclick="onDoubleClick"
+          @click.self="index = -1"
           @pointerdown="onPointerDown"
           @pointermove="onPointerMove"
           @pointerup="onPointerUp"
@@ -194,16 +195,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
           />
         </div>
 
-        <button
-          type="button"
-          aria-label="关闭预览"
-          class="absolute top-4 right-4 z-10 grid size-10 cursor-pointer place-items-center rounded-full bg-black/55 hover:bg-black/80"
-          @click="index = -1"
-        >
-          <UIcon name="i-lucide-x" class="size-5" />
-        </button>
-
-        <div class="flex w-full max-w-[88vw] shrink-0 items-center justify-between gap-5">
+        <!-- 底部控制条：上一张/下一张固定在名字两侧，缩放工具栏固定在右下 -->
+        <div class="relative flex w-full max-w-[88vw] shrink-0 items-center justify-center gap-4">
           <button
             type="button"
             class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:cursor-default disabled:opacity-35"
@@ -214,7 +207,23 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
             <UIcon name="i-lucide-chevron-left" class="size-5" />
           </button>
 
-          <div class="flex shrink-0 items-center gap-1 rounded-full bg-white/10 p-1">
+          <div class="min-w-0 max-w-[60vw] text-center" aria-live="polite">
+            <p class="truncate text-sm">{{ current?.alt }}</p>
+            <p class="mt-1 text-xs text-white/75 tabular-nums">{{ index + 1 }} / {{ images.length }}</p>
+          </div>
+
+          <button
+            type="button"
+            class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:cursor-default disabled:opacity-35"
+            aria-label="下一张"
+            :disabled="index >= images.length - 1"
+            @click="move(1)"
+          >
+            <UIcon name="i-lucide-chevron-right" class="size-5" />
+          </button>
+
+          <!-- 缩放工具栏：固定右下，不随中间组移动 -->
+          <div class="absolute right-0 flex shrink-0 items-center gap-1 rounded-full bg-white/10 p-1">
             <button
               type="button"
               class="grid size-9 cursor-pointer place-items-center rounded-full hover:bg-white/20 disabled:cursor-default disabled:opacity-35"
@@ -243,21 +252,6 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
               <UIcon name="i-lucide-zoom-in" class="size-4.5" />
             </button>
           </div>
-
-          <div class="min-w-0 text-center" aria-live="polite">
-            <p class="truncate text-sm">{{ current?.alt }}</p>
-            <p class="mt-1 text-xs text-white/75 tabular-nums">{{ index + 1 }} / {{ images.length }}</p>
-          </div>
-
-          <button
-            type="button"
-            class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:cursor-default disabled:opacity-35"
-            aria-label="下一张"
-            :disabled="index >= images.length - 1"
-            @click="move(1)"
-          >
-            <UIcon name="i-lucide-chevron-right" class="size-5" />
-          </button>
         </div>
       </div>
     </template>
