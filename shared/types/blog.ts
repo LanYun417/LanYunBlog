@@ -154,6 +154,9 @@ export interface SiteStats {
   runningDays: number;
 }
 
+/** 照片上传处理模式：默认有损 WebP / 无损 WebP / 原图原格式 */
+export type UploadMode = 'default' | 'lossless' | 'original';
+
 export interface PagedResult<T> {
   items: T[];
   total: number;

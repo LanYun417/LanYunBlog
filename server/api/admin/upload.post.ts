@@ -15,8 +15,14 @@ export default defineEventHandler(async (event) => {
   const purposeField = parts.find((part) => !part.filename && part.name === 'purpose');
   const purpose = normalizePurpose(purposeField?.data?.toString());
 
+  // 处理模式：default（有损 WebP）/ lossless（无损 WebP）/ original（原图原格式）
+  const modeField = parts.find((part) => !part.filename && part.name === 'mode');
+  const mode = normalizeUploadMode(modeField?.data?.toString());
+
   const files = await Promise.all(
-    uploads.map((part) => saveUpload({ filename: part.filename, type: part.type, data: part.data }, purpose)),
+    uploads.map((part) =>
+      saveUpload({ filename: part.filename, type: part.type, data: part.data }, purpose, undefined, mode),
+    ),
   );
 
   return ok({ files, file: files[0] });

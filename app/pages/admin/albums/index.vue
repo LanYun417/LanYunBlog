@@ -21,6 +21,25 @@ const fileInput = ref<HTMLInputElement>();
 const uploading = ref(false);
 const progress = ref({ done: 0, total: 0 });
 
+/** 上传处理模式：默认有损 WebP / 无损 WebP / 原图原格式；选择记忆在 localStorage */
+type AlbumUploadMode = 'default' | 'lossless' | 'original';
+const UPLOAD_MODE_KEY = 'lyblog-album-upload-mode';
+const savedMode = localStorage.getItem(UPLOAD_MODE_KEY);
+const uploadMode = ref<AlbumUploadMode>(savedMode === 'lossless' || savedMode === 'original' ? savedMode : 'default');
+watch(uploadMode, (value) => {
+  try {
+    localStorage.setItem(UPLOAD_MODE_KEY, value);
+  } catch {
+    /* 存储不可用时仅本次生效 */
+  }
+});
+
+const UPLOAD_MODE_TIPS: Array<{ label: string; text: string }> = [
+  { label: '默认', text: '转为有损 WebP（质量 82）减小体积，转换后更大则保留原图' },
+  { label: '无损上传', text: '转为无损 WebP，不损失任何像素；体积可能大于原图' },
+  { label: '原图上传', text: '完全保留原始文件，不做任何转换或压缩（GIF 动画 / SVG 原样保留）' },
+];
+
 const editVisible = ref(false);
 const saving = ref(false);
 const editing = reactive<{ id: number; name: string; description: string; sort: number }>({
@@ -42,6 +61,7 @@ async function uploadFiles(event: Event): Promise<void> {
       const payload = new FormData();
       payload.append('file', file);
       payload.append('purpose', 'album');
+      payload.append('mode', uploadMode.value);
       const uploaded = await uploadDirectApi(payload);
       await createPhotoApi({ url: uploaded.file.url, name: file.name.replace(/\.[^.]+$/, '') });
       progress.value.done += 1;
@@ -107,6 +127,29 @@ async function removePhoto(photo: Photo): Promise<void> {
         <span v-if="uploading" class="text-[12.5px] text-(--el-text-color-secondary)">
           上传中 {{ progress.done }}/{{ progress.total }}
         </span>
+        <div class="flex items-center gap-1.5">
+          <ElRadioGroup v-model="uploadMode">
+            <ElRadioButton value="default">默认</ElRadioButton>
+            <ElRadioButton value="lossless">无损上传</ElRadioButton>
+            <ElRadioButton value="original">原图上传</ElRadioButton>
+          </ElRadioGroup>
+          <ElTooltip placement="top" :show-after="100" width="340">
+            <template #content>
+              <div class="space-y-1.5">
+                <p v-for="tip in UPLOAD_MODE_TIPS" :key="tip.label">
+                  <b>{{ tip.label }}：</b>{{ tip.text }}
+                </p>
+                <p class="opacity-75">
+                  GIF 动画与 SVG 在无损 / 原图模式下原样保留；默认模式下 GIF 不转、SVG 按封面用途才栅格化。
+                </p>
+              </div>
+            </template>
+            <UIcon
+              name="i-lucide-circle-help"
+              class="cursor-help text-[15px] text-(--el-text-color-placeholder) transition-colors hover:text-(--el-color-primary)"
+            />
+          </ElTooltip>
+        </div>
         <ElButton type="primary" :loading="uploading" @click="fileInput?.click()">
           <ElIcon><UIcon name="i-lucide-upload" class="h-4 w-4" /></ElIcon>
           <span>上传照片</span>

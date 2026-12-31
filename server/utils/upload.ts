@@ -15,7 +15,7 @@ import {
 } from 'node:fs';
 import type { WriteStream } from 'node:fs';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
-import type { StoredFile } from '#shared/types/blog';
+import type { StoredFile, UploadMode } from '#shared/types/blog';
 
 /**
  * 上传工具：内容寻址（sha1）+ 秒传去重 + 分片上传。
@@ -111,19 +111,22 @@ const WEBP_QUALITY = 82;
  * 把位图转成 WebP（可顺便裁成固定展示尺寸）。
  * 转换失败（格式异常、sharp 缺失）时返回 null，由调用方落回原始数据，
  * 保证上传不会因为转换而失败。
+ *
+ * lossless=true 时用无损编码，且忽略「变大就放弃」的兜底（用户主动选择无损）。
  */
 async function toWebP(
   data: Buffer,
   force = false,
   size?: { width: number; height: number },
+  lossless = false,
 ): Promise<{ buffer: Buffer } | null> {
   try {
     const { default: sharp } = await import('sharp');
     let pipeline = sharp(data, { animated: false });
     if (size) pipeline = pipeline.resize({ width: size.width, height: size.height, fit: 'cover' });
-    const buffer = await pipeline.webp({ quality: WEBP_QUALITY }).toBuffer();
+    const buffer = await pipeline.webp({ quality: WEBP_QUALITY, lossless }).toBuffer();
     // 固定尺寸的展示图强制转换；其他用途转换后反而更大就放弃（原图可能已是高效压缩）
-    return force || buffer.length < data.length ? { buffer } : null;
+    return force || lossless || buffer.length < data.length ? { buffer } : null;
   } catch {
     return null;
   }
@@ -158,6 +161,15 @@ export function normalizePurpose(value: unknown): UploadPurpose {
   return (UPLOAD_PURPOSES as readonly string[]).includes(text) ? (text as UploadPurpose) : DEFAULT_PURPOSE;
 }
 
+/* 上传处理模式：默认有损 WebP / 无损 WebP / 原图原格式（类型见 shared/types/blog.ts） */
+export const UPLOAD_MODES = ['default', 'lossless', 'original'] as const;
+
+/** 解析上传模式，非法值落回默认 */
+export function normalizeUploadMode(value: unknown): UploadMode {
+  const text = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return (UPLOAD_MODES as readonly string[]).includes(text) ? (text as UploadMode) : 'default';
+}
+
 /**
  * 取文件名的最后一段并做字符净化。
  * 不限格式不代表放任路径穿越：`../../x.png`、绝对路径、控制字符一律剥掉。
@@ -185,6 +197,7 @@ export async function saveUpload(
   input: UploadInput,
   purpose: UploadPurpose = DEFAULT_PURPOSE,
   originalName?: string,
+  mode: UploadMode = 'default',
 ): Promise<StoredFile> {
   if (!input.data?.length) {
     throw createError({ statusCode: 400, statusMessage: '文件内容为空' });
@@ -196,12 +209,19 @@ export async function saveUpload(
   }
   const extension = extensionOf(original) || extensionOf(input.filename ?? '') || 'bin';
 
-  // 封面 / 背景 / 头像强制转 WebP 并裁成固定展示尺寸（含 SVG 栅格化）；
-  // 其他用途位图尝试转 WebP，失败或体积变大则保留原格式
+  /*
+   * 图片处理按上传模式：
+   * - original：完全跳过转换，原图原格式上传（含 GIF 动画 / SVG 矢量）；
+   * - lossless：转无损 WebP，即使体积大于原图也采用（用户主动选择）；
+   * - default：有损 WebP（质量 82），转换后体积变大则放弃；封面等固定用途强制裁切。
+   */
   const resize = PURPOSE_RESIZE[purpose];
   const forceWebP = Boolean(resize);
   const convertible = forceWebP ? COVER_CONVERTIBLE : CONVERTIBLE;
-  const converted = convertible.has(extension) ? await toWebP(input.data, forceWebP, resize) : null;
+  let converted: { buffer: Buffer } | null = null;
+  if (mode !== 'original' && convertible.has(extension)) {
+    converted = await toWebP(input.data, forceWebP, resize, mode === 'lossless');
+  }
   const payload = converted?.buffer ?? input.data;
   const storedExtension = converted ? 'webp' : extension;
   const mime = converted ? 'image/webp' : input.type || mimeOf(`x.${storedExtension}`);
