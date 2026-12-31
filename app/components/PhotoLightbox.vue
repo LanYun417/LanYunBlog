@@ -237,7 +237,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
             </button>
           </div>
 
-          <div class="min-w-0 max-w-[46vw] text-center" aria-live="polite">
+          <!-- 名称区固定宽度：连续切换时左右按钮位置不随名字长度跳动 -->
+          <div class="w-64 min-w-0 text-center" aria-live="polite" :title="current?.alt">
             <p class="truncate text-sm">{{ current?.alt }}</p>
             <p class="mt-1 text-xs text-white/75 tabular-nums">{{ index + 1 }} / {{ images.length }}</p>
           </div>
