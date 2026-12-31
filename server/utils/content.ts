@@ -2,7 +2,7 @@ import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { H3Event } from 'h3';
 import { getClientIp } from './log';
-import { getHeader } from 'h3';
+import { getCookie, setCookie } from 'h3';
 import type {
   Album,
   Article,
@@ -367,38 +367,50 @@ export function getArticleById(id: number): Article | null {
   return { ...mapArticle(row), content: row.content };
 }
 
-/** 简单的内存去重：同一篇文章，同一 IP+UA 30 分钟内只计 1 次 */
-const VIEW_DEDUP_TTL = 30 * 60 * 1000;
-/** 缓存上限：超过后先清过期项，再按插入顺序淘汰最旧键，防大量不同 IP/UA 撑爆内存 */
-const VIEW_DEDUP_MAX = 10_000;
-const viewDedupCache = new Map<string, number>();
+/**
+ * 文章阅读量：每个访客对同一篇文章只计一次。
+ *
+ * 访客身份用长期 Cookie（lyblog-visitor，UUID，1 年有效）标识：
+ * - 首次访问文章：INSERT OR IGNORE 成功 → views + 1，并下发 Cookie；
+ * - 再次访问（无论刷新、隔天、换 UA）：唯一约束命中 → 不计数；
+ * - 清除 Cookie / 隐私模式会退化为每次都计（与旧 IP+UA 口径一致）。
+ * Cookie 在 SSR 详情接口里读写，前端零改动。
+ */
+const VISITOR_COOKIE = 'lyblog-visitor';
+const VISITOR_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
-function dedupKey(id: number, event: H3Event): string {
-  const ip = getClientIp(event);
-  const ua = getHeader(event, 'user-agent') ?? '';
-  // 必须带文章 id：只按 IP+UA 会让同一访客 30 分钟内看第二篇不同文章也不计数
-  return `${id}|${ip}|${ua}`.slice(0, 240);
+function ensureVisitorId(event: H3Event): string {
+  const existing = getCookie(event, VISITOR_COOKIE);
+  if (existing && /^[A-Za-z0-9_-]{8,64}$/.test(existing)) return existing;
+  const visitorId =
+    globalThis.crypto?.randomUUID?.().replace(/-/g, '') ??
+    `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 26)}`;
+  setCookie(event, VISITOR_COOKIE, visitorId, {
+    maxAge: VISITOR_COOKIE_MAX_AGE,
+    path: '/',
+    sameSite: 'lax',
+  });
+  return visitorId;
 }
 
 export function incrementViews(id: number, event?: H3Event): boolean {
-  if (event) {
-    const key = dedupKey(id, event);
-    const now = Date.now();
-    const last = viewDedupCache.get(key);
-    if (last && now - last < VIEW_DEDUP_TTL) return false;
-    viewDedupCache.set(key, now);
-    if (viewDedupCache.size > VIEW_DEDUP_MAX) {
-      for (const [k, v] of viewDedupCache) {
-        if (now - v >= VIEW_DEDUP_TTL) viewDedupCache.delete(k);
-      }
-      while (viewDedupCache.size > VIEW_DEDUP_MAX) {
-        const oldest = viewDedupCache.keys().next().value;
-        if (oldest === undefined) break;
-        viewDedupCache.delete(oldest);
-      }
-    }
+  const db = useDb();
+  // 无请求上下文（如内部脚本调用）时退化为直接计数
+  if (!event) {
+    db.prepare('UPDATE articles SET views = views + 1 WHERE id = ?').run(id);
+    return true;
   }
-  useDb().prepare('UPDATE articles SET views = views + 1 WHERE id = ?').run(id);
+
+  const visitorId = ensureVisitorId(event);
+  const inserted = db
+    .prepare(
+      `INSERT OR IGNORE INTO article_views (article_id, visitor_id, ip)
+       VALUES (?, ?, ?)`,
+    )
+    .run(id, visitorId, getClientIp(event));
+  if (Number(inserted.changes ?? 0) === 0) return false;
+
+  db.prepare('UPDATE articles SET views = views + 1 WHERE id = ?').run(id);
   return true;
 }
 
