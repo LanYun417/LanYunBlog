@@ -195,8 +195,18 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
           />
         </div>
 
-        <!-- 底部控制条：缩放工具栏在名称左侧，上一张/下一张固定在名字两侧 -->
+        <!-- 底部控制条：< 上一张 | 缩放 | 名称/页码 | 下一张 > -->
         <div class="relative flex w-full max-w-[88vw] shrink-0 items-center justify-center gap-4">
+          <button
+            type="button"
+            class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:cursor-default disabled:opacity-35"
+            aria-label="上一张"
+            :disabled="index <= 0"
+            @click="move(-1)"
+          >
+            <UIcon name="i-lucide-chevron-left" class="size-5" />
+          </button>
+
           <div class="flex shrink-0 items-center gap-1 rounded-full bg-white/10 p-1">
             <button
               type="button"
@@ -226,16 +236,6 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
               <UIcon name="i-lucide-zoom-in" class="size-4.5" />
             </button>
           </div>
-
-          <button
-            type="button"
-            class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:cursor-default disabled:opacity-35"
-            aria-label="上一张"
-            :disabled="index <= 0"
-            @click="move(-1)"
-          >
-            <UIcon name="i-lucide-chevron-left" class="size-5" />
-          </button>
 
           <div class="min-w-0 max-w-[46vw] text-center" aria-live="polite">
             <p class="truncate text-sm">{{ current?.alt }}</p>
