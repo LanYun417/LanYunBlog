@@ -86,11 +86,15 @@ function onDoubleClick(event: MouseEvent): void {
 const pointers = new Map<number, { x: number; y: number }>();
 let pinchBase: { dist: number; scale: number } | null = null;
 let dragBase: { x: number; y: number; tx: number; ty: number } | null = null;
+/** 本次按下后是否发生了拖拽/捏合（超过阈值）：pointer capture 会把松手后的 click 目标重定向到舞台，需据此忽略 */
+let dragMoved = false;
+const DRAG_THRESHOLD = 4;
 
 function onPointerDown(event: PointerEvent): void {
   if (!current.value) return;
   (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  dragMoved = false;
   interacting.value = true;
   if (pointers.size === 2) {
     const points = Array.from(pointers.values());
@@ -102,6 +106,7 @@ function onPointerDown(event: PointerEvent): void {
       scale: scale.value,
     };
     dragBase = null;
+    dragMoved = true;
   } else {
     dragBase = { x: event.clientX, y: event.clientY, tx: translate.value.x, ty: translate.value.y };
   }
@@ -112,6 +117,7 @@ function onPointerMove(event: PointerEvent): void {
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
   if (pointers.size >= 2 && pinchBase) {
+    dragMoved = true;
     const points = Array.from(pointers.values());
     const a = points[0];
     const b = points[1];
@@ -123,13 +129,25 @@ function onPointerMove(event: PointerEvent): void {
     return;
   }
 
-  if (dragBase && scale.value > MIN_SCALE) {
-    translate.value = {
-      x: dragBase.tx + event.clientX - dragBase.x,
-      y: dragBase.ty + event.clientY - dragBase.y,
-    };
+  const base = dragBase;
+  if (!base) return;
+  const dx = event.clientX - base.x;
+  const dy = event.clientY - base.y;
+  if (Math.hypot(dx, dy) > DRAG_THRESHOLD) dragMoved = true;
+  if (scale.value > MIN_SCALE && dragMoved) {
+    translate.value = { x: base.tx + dx, y: base.ty + dy };
     clampTranslate();
   }
+}
+
+/** 舞台点击：仅「未发生拖拽的空白点击」关闭（pointer capture 会把拖拽后的 click 重定向到舞台） */
+function onStageClick(event: MouseEvent): void {
+  if (event.target !== event.currentTarget) return;
+  if (dragMoved) {
+    dragMoved = false;
+    return;
+  }
+  index.value = -1;
 }
 
 function onPointerUp(event: PointerEvent): void {
@@ -179,7 +197,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
           class="relative flex min-h-0 max-h-[72dvh] w-[min(90vw,80rem)] items-center justify-center overflow-hidden"
           @wheel="onWheel"
           @dblclick="onDoubleClick"
-          @click.self="index = -1"
+          @click="onStageClick"
           @pointerdown="onPointerDown"
           @pointermove="onPointerMove"
           @pointerup="onPointerUp"
