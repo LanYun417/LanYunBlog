@@ -217,15 +217,23 @@ async function removePhoto(photo: Photo): Promise<void> {
     </div>
 
     <div v-if="data?.length" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-      <div v-for="(photo, index) in data" :key="photo.id" class="admin-card group overflow-hidden">
+      <div v-for="(photo, index) in data" :key="photo.id" class="admin-card admin-photo-card group overflow-hidden">
         <div
           class="relative aspect-square cursor-zoom-in bg-(--el-fill-color-light)"
           title="点击查看大图"
           @click="lightboxIndex = index"
         >
-          <img :src="thumbUrl(photo.url, 0.4)" :alt="photo.name" loading="lazy" class="h-full w-full object-cover" />
+          <img
+            :src="thumbUrlWidth(photo.url, 640)"
+            :alt="photo.name"
+            loading="lazy"
+            decoding="async"
+            draggable="false"
+            class="h-full w-full object-cover"
+          />
+          <!-- 悬浮遮罩只做 opacity 过渡（可合成层），避免整块图片区域反复重绘 -->
           <div
-            class="absolute inset-0 flex items-center justify-center gap-2 bg-slate-900/0 opacity-0 transition-all group-hover:bg-slate-900/45 group-hover:opacity-100"
+            class="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 bg-black/45 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
           >
             <ElButton size="small" @click.stop="openEdit(photo)">编辑</ElButton>
             <ElButton type="danger" size="small" @click.stop="removePhoto(photo)">删除</ElButton>
@@ -347,3 +355,11 @@ async function removePhoto(photo: Photo): Promise<void> {
     <PhotoLightbox v-model="lightboxIndex" :images="lightboxImages" />
   </div>
 </template>
+
+<style scoped>
+/* 图片网格：离屏卡片跳过布局/绘制，长列表滚动时只处理视口附近几张 */
+.admin-photo-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+</style>

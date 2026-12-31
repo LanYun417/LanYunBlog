@@ -2,8 +2,9 @@
  * 上传文件的响应输出（读盘 + 沙箱 CSP + 强制下载防护 + 缩略图缩放）。
  * 供 /uploads/[...path] 路由与自定义前缀 middleware 共用。
  *
- * 缩略图：请求 URL 可带 `?scale=0.1~1`（不含 1），按比例等比缩小并转 WebP 返回；
- * 不传、值为 1、超出范围、非位图（SVG / 非图片）都直接返回原图。
+ * 缩略图：请求 URL 可带 `?scale=0.1~1`（不含 1）按原图比例缩小，或 `?w=640`
+ * 按目标宽度等比缩小（不放大，原图更小时直接返回原图），统一转 WebP 返回；
+ * 都不传、超出范围、非位图（SVG / 非图片）直接返回原图。
  */
 import { Readable } from 'node:stream';
 import { getQuery, sendStream, type H3Event } from 'h3';
@@ -30,6 +31,20 @@ function parseScale(raw: unknown): number | null {
   return Math.round(value * 100) / 100;
 }
 
+/** 目标宽度：16~4096 的整数像素，其余返回 null（按原图处理） */
+function parseWidth(raw: unknown): number | null {
+  const text = typeof raw === 'string' ? raw.trim() : '';
+  if (!text) return null;
+  const value = Number(text);
+  if (!Number.isFinite(value)) return null;
+  const width = Math.round(value);
+  if (width < 16 || width > 4096) return null;
+  return width;
+}
+
+/** 缩略图规格：按比例（scale）或按目标宽度（width）；w 优先于 scale */
+type ThumbSpec = { kind: 'scale' | 'width'; value: number };
+
 /** 进程内缩略图缓存（按最近使用排序，超上限淘汰最旧），减少重复 sharp 转码 */
 const THUMB_CACHE_MAX = 300;
 const thumbCache = new Map<string, Buffer>();
@@ -52,16 +67,25 @@ function cacheSet(key: string, value: Buffer): void {
   }
 }
 
-async function buildThumbnail(absolute: string, mime: string, scale: number): Promise<Buffer | null> {
+async function buildThumbnail(absolute: string, mime: string, spec: ThumbSpec): Promise<Buffer | null> {
   // SVG 是矢量、非图片不能缩放，直接返回原图
   if (!mime.startsWith('image/') || mime === 'image/svg+xml') return null;
   try {
     const { default: sharp } = await import('sharp');
-    const meta = await sharp(absolute).metadata();
+    const pipeline = sharp(absolute, { animated: false });
+    const meta = await pipeline.metadata();
     if (!meta.width && !meta.height) return null;
-    const width = meta.width ? Math.max(1, Math.round(meta.width * scale)) : undefined;
-    const height = !width && meta.height ? Math.max(1, Math.round(meta.height * scale)) : undefined;
-    return await sharp(absolute, { animated: false })
+    let width: number | undefined;
+    let height: number | undefined;
+    if (spec.kind === 'width') {
+      // 原图本身不比目标宽度大：不放大，直接返回原图（缩略图返回 null 走原图分支）
+      if (!meta.width || meta.width <= spec.value) return null;
+      width = spec.value;
+    } else {
+      width = meta.width ? Math.max(1, Math.round(meta.width * spec.value)) : undefined;
+      height = !width && meta.height ? Math.max(1, Math.round(meta.height * spec.value)) : undefined;
+    }
+    return await pipeline
       .resize(width ? { width } : { height })
       .webp({ quality: 78 })
       .toBuffer();
@@ -75,16 +99,24 @@ export async function serveUpload(event: H3Event, relative: string): Promise<voi
   if (!absolute) return notFound('文件不存在');
 
   const mime = mimeOf(absolute);
-  const scale = parseScale(getQuery(event).scale);
-  if (scale) {
-    const key = `${relative}|${scale}`;
+  const query = getQuery(event);
+  const width = parseWidth(query.w);
+  const scale = parseScale(query.scale);
+  const spec: ThumbSpec | null = width
+    ? { kind: 'width', value: width }
+    : scale
+      ? { kind: 'scale', value: scale }
+      : null;
+  if (spec) {
+    const key = `${relative}|${spec.kind}:${spec.value}`;
     let thumb = cacheGet(key);
     if (!thumb) {
-      thumb = (await buildThumbnail(absolute, mime, scale)) ?? undefined;
+      thumb = (await buildThumbnail(absolute, mime, spec)) ?? undefined;
       if (thumb) cacheSet(key, thumb);
     }
     if (thumb) {
       setHeader(event, 'Content-Type', 'image/webp');
+      setHeader(event, 'Content-Length', thumb.length);
       setHeader(event, 'Cache-Control', 'public, max-age=31536000, immutable');
       return sendStream(event, Readable.from([thumb]));
     }
