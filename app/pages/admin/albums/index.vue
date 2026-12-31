@@ -18,8 +18,89 @@ function formatSize(bytes = 0): string {
 const totalSize = computed(() => (data.value ?? []).reduce((sum, photo) => sum + (photo.size ?? 0), 0));
 
 const fileInput = ref<HTMLInputElement>();
+const uploadVisible = ref(false);
 const uploading = ref(false);
 const progress = ref({ done: 0, total: 0 });
+const failedCount = ref(0);
+
+/** 待上传清单：选图后先预览、编辑名称与描述，确认时才真正上传 */
+interface PendingUpload {
+  file: File;
+  preview: string;
+  name: string;
+  description: string;
+}
+const pendingUploads = ref<PendingUpload[]>([]);
+
+const progressPercent = computed(() =>
+  progress.value.total ? Math.round((progress.value.done / progress.value.total) * 100) : 0,
+);
+
+function openUploadDialog(): void {
+  uploadVisible.value = true;
+}
+
+function onFilesSelected(event: Event): void {
+  const files = Array.from((event.target as HTMLInputElement).files ?? []);
+  if (fileInput.value) fileInput.value.value = '';
+  if (!files.length) return;
+  for (const file of files) {
+    pendingUploads.value.push({
+      file,
+      preview: URL.createObjectURL(file),
+      name: file.name.replace(/\.[^.]+$/, ''),
+      description: '',
+    });
+  }
+}
+
+function removePending(index: number): void {
+  const [item] = pendingUploads.value.splice(index, 1);
+  if (item) URL.revokeObjectURL(item.preview);
+}
+
+function clearPending(): void {
+  pendingUploads.value.forEach((item) => URL.revokeObjectURL(item.preview));
+  pendingUploads.value = [];
+}
+
+function closeUploadDialog(): void {
+  uploadVisible.value = false;
+  clearPending();
+}
+
+async function confirmUpload(): Promise<void> {
+  if (!pendingUploads.value.length || uploading.value) return;
+  uploading.value = true;
+  failedCount.value = 0;
+  progress.value = { done: 0, total: pendingUploads.value.length };
+
+  for (const item of pendingUploads.value) {
+    try {
+      const payload = new FormData();
+      payload.append('file', item.file);
+      payload.append('purpose', 'album');
+      payload.append('mode', uploadMode.value);
+      const uploaded = await uploadDirectApi(payload);
+      await createPhotoApi({ url: uploaded.file.url, name: item.name, description: item.description });
+    } catch (error: unknown) {
+      failedCount.value += 1;
+      console.warn('[albums] 单张上传失败：', errorMessage(error));
+    }
+    progress.value.done += 1;
+  }
+
+  const succeeded = progress.value.total - failedCount.value;
+  if (failedCount.value) {
+    ElMessage.warning(`上传完成：成功 ${succeeded} 张，失败 ${failedCount.value} 张`);
+  } else {
+    ElMessage.success(`已上传 ${succeeded} 张照片`);
+  }
+  void refresh();
+  clearPending();
+  uploading.value = false;
+  uploadVisible.value = false;
+}
 
 /** 上传处理模式：默认有损 WebP / 无损 WebP / 原图原格式；选择记忆在 localStorage */
 type AlbumUploadMode = 'default' | 'lossless' | 'original';
@@ -40,6 +121,12 @@ const UPLOAD_MODE_TIPS: Array<{ label: string; text: string }> = [
   { label: '原图上传', text: '完全保留原始文件，不做任何转换或压缩（GIF 动画 / SVG 原样保留）' },
 ];
 
+/** 查看大图：点击卡片打开灯箱（支持缩放/拖拽/键盘切图） */
+const lightboxIndex = ref(-1);
+const lightboxImages = computed(() =>
+  (data.value ?? []).map((photo) => ({ src: photo.url, alt: photo.name || photo.description || '相册照片' })),
+);
+
 const editVisible = ref(false);
 const saving = ref(false);
 const editing = reactive<{ id: number; name: string; description: string; sort: number }>({
@@ -48,35 +135,6 @@ const editing = reactive<{ id: number; name: string; description: string; sort: 
   description: '',
   sort: 0,
 });
-
-async function uploadFiles(event: Event): Promise<void> {
-  const files = Array.from((event.target as HTMLInputElement).files ?? []);
-  if (!files.length) return;
-
-  uploading.value = true;
-  progress.value = { done: 0, total: files.length };
-
-  try {
-    for (const file of files) {
-      const payload = new FormData();
-      payload.append('file', file);
-      payload.append('purpose', 'album');
-      payload.append('mode', uploadMode.value);
-      const uploaded = await uploadDirectApi(payload);
-      await createPhotoApi({ url: uploaded.file.url, name: file.name.replace(/\.[^.]+$/, '') });
-      progress.value.done += 1;
-    }
-    ElMessage.success(`已上传 ${files.length} 张照片`);
-    void refresh();
-  } catch (error: unknown) {
-    const message = errorMessage(error);
-    ElMessage.error(message || '上传失败');
-  } finally {
-    uploading.value = false;
-    progress.value = { done: 0, total: 0 };
-    if (fileInput.value) fileInput.value.value = '';
-  }
-}
 
 function openEdit(photo: Photo): void {
   Object.assign(editing, { id: photo.id, name: photo.name, description: photo.description, sort: photo.sort });
@@ -150,23 +208,27 @@ async function removePhoto(photo: Photo): Promise<void> {
             />
           </ElTooltip>
         </div>
-        <ElButton type="primary" :loading="uploading" @click="fileInput?.click()">
+        <ElButton type="primary" @click="openUploadDialog">
           <ElIcon><UIcon name="i-lucide-upload" class="h-4 w-4" /></ElIcon>
           <span>上传照片</span>
         </ElButton>
-        <input ref="fileInput" type="file" accept="image/*" multiple class="hidden" @change="uploadFiles" />
+        <input ref="fileInput" type="file" accept="image/*" multiple class="hidden" @change="onFilesSelected" />
       </div>
     </div>
 
     <div v-if="data?.length" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-      <div v-for="photo in data" :key="photo.id" class="admin-card group overflow-hidden">
-        <div class="relative aspect-square bg-(--el-fill-color-light)">
+      <div v-for="(photo, index) in data" :key="photo.id" class="admin-card group overflow-hidden">
+        <div
+          class="relative aspect-square cursor-zoom-in bg-(--el-fill-color-light)"
+          title="点击查看大图"
+          @click="lightboxIndex = index"
+        >
           <img :src="photo.url" :alt="photo.name" loading="lazy" class="h-full w-full object-cover" />
           <div
             class="absolute inset-0 flex items-center justify-center gap-2 bg-slate-900/0 opacity-0 transition-all group-hover:bg-slate-900/45 group-hover:opacity-100"
           >
-            <ElButton size="small" @click="openEdit(photo)">编辑</ElButton>
-            <ElButton type="danger" size="small" @click="removePhoto(photo)">删除</ElButton>
+            <ElButton size="small" @click.stop="openEdit(photo)">编辑</ElButton>
+            <ElButton type="danger" size="small" @click.stop="removePhoto(photo)">删除</ElButton>
           </div>
         </div>
         <div class="px-3 py-2">
@@ -207,5 +269,81 @@ async function removePhoto(photo: Photo): Promise<void> {
         </ElFormItem>
       </ElForm>
     </AdminDialog>
+
+    <!-- 上传弹窗：先选图预览并填写名称/描述，确认后才真正上传 -->
+    <AdminDialog
+      v-model="uploadVisible"
+      title="上传照片"
+      width="760px"
+      scrollable
+      :close-on-click-modal="!uploading"
+      :close-on-press-escape="!uploading"
+      :show-close="!uploading"
+      @closed="closeUploadDialog"
+    >
+      <div class="space-y-4">
+        <div class="flex items-center gap-3">
+          <ElButton :disabled="uploading" @click="fileInput?.click()">
+            <ElIcon><UIcon name="i-lucide-image-plus" class="h-4 w-4" /></ElIcon>
+            选择图片
+          </ElButton>
+          <span class="text-[12px] text-(--el-text-color-placeholder)">
+            已选 {{ pendingUploads.length }} 张，可填写名称与描述后统一上传
+          </span>
+        </div>
+
+        <div
+          v-if="!pendingUploads.length"
+          class="rounded-lg border border-dashed border-(--el-border-color-light) py-10 text-center text-[13px] text-(--el-text-color-placeholder)"
+        >
+          还没有选择图片
+        </div>
+
+        <div v-else class="space-y-3">
+          <div
+            v-for="(item, index) in pendingUploads"
+            :key="item.preview"
+            class="flex items-start gap-3 rounded-lg border border-(--el-border-color-lighter) bg-(--el-fill-color-lighter)/60 p-3"
+          >
+            <img :src="item.preview" :alt="item.name" class="size-20 shrink-0 rounded-md object-cover" />
+            <div class="min-w-0 flex-1 space-y-2">
+              <ElInput v-model="item.name" :disabled="uploading" maxlength="60" placeholder="照片名称" />
+              <ElInput
+                v-model="item.description"
+                :disabled="uploading"
+                type="textarea"
+                :rows="2"
+                maxlength="200"
+                placeholder="描述（可选）"
+              />
+            </div>
+            <ElButton text type="danger" :disabled="uploading" class="shrink-0!" @click="removePending(index)">
+              移除
+            </ElButton>
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="flex w-full items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <ElProgress
+              v-if="uploading"
+              :percentage="progressPercent"
+              :stroke-width="10"
+              :format="() => `${progress.done}/${progress.total}`"
+            />
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            <ElButton :disabled="uploading" @click="uploadVisible = false">取消</ElButton>
+            <ElButton type="primary" :loading="uploading" :disabled="!pendingUploads.length" @click="confirmUpload">
+              开始上传
+            </ElButton>
+          </div>
+        </div>
+      </template>
+    </AdminDialog>
+
+    <PhotoLightbox v-model="lightboxIndex" :images="lightboxImages" />
   </div>
 </template>
