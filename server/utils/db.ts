@@ -205,16 +205,6 @@ CREATE TABLE IF NOT EXISTS article_behaviors (
 CREATE INDEX IF NOT EXISTS idx_behaviors_article ON article_behaviors (article_id);
 CREATE INDEX IF NOT EXISTS idx_behaviors_time ON article_behaviors (created_at DESC);
 
-/* 文章阅读去重：每个访客 Cookie 对同一篇文章只计一次阅读 */
-CREATE TABLE IF NOT EXISTS article_views (
-  article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
-  visitor_id TEXT NOT NULL,
-  ip TEXT NOT NULL DEFAULT '',
-  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
-  PRIMARY KEY (article_id, visitor_id)
-);
-CREATE INDEX IF NOT EXISTS idx_article_views_visitor ON article_views (visitor_id);
-
 /* 后台 AI 对话：会话 + 消息；summary 保存自动压缩的较早上下文，summarized_until 为已压缩的最后消息 id */
 CREATE TABLE IF NOT EXISTS chat_conversations (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
