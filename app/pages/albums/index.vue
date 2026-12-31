@@ -52,7 +52,7 @@ const images = computed(() => list.value.map((photo) => ({ src: photo.url, alt: 
         >
           <span class="relative block overflow-hidden rounded-xl bg-(--ly-soft-bg)">
             <img
-              :src="photo.url"
+              :src="thumbUrl(photo.url, 0.5)"
               :alt="photo.name || '相册照片'"
               loading="lazy"
               class="w-full motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.035]"

@@ -223,7 +223,7 @@ async function removePhoto(photo: Photo): Promise<void> {
           title="点击查看大图"
           @click="lightboxIndex = index"
         >
-          <img :src="photo.url" :alt="photo.name" loading="lazy" class="h-full w-full object-cover" />
+          <img :src="thumbUrl(photo.url, 0.4)" :alt="photo.name" loading="lazy" class="h-full w-full object-cover" />
           <div
             class="absolute inset-0 flex items-center justify-center gap-2 bg-slate-900/0 opacity-0 transition-all group-hover:bg-slate-900/45 group-hover:opacity-100"
           >

@@ -61,7 +61,7 @@ const rows = computed(() =>
         <div
           class="pointer-events-none relative hidden h-14 w-18 shrink-0 overflow-hidden rounded-lg bg-(--ly-soft-bg) min-[360px]:block sm:h-17 sm:w-30 sm:rounded-xl"
         >
-          <ArticleCover :article="article" :eager="i < 4" />
+          <ArticleCover :article="article" :eager="i < 4" :scale="0.25" />
         </div>
       </div>
     </li>

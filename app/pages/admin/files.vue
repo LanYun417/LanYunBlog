@@ -284,7 +284,7 @@ async function retry(task: { file: File }): Promise<void> {
                 >
                   <ElImage
                     v-if="isImage(row as StoredFile)"
-                    :src="row.url"
+                    :src="thumbUrl(row.url, 0.2)"
                     :preview-src-list="[row.url]"
                     preview-teleported
                     fit="cover"

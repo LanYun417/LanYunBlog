@@ -9,7 +9,7 @@ const published = computed(() => props.article.publishedAt || props.article.crea
   <article
     class="group relative isolate flex min-h-64 flex-col justify-end overflow-hidden rounded-2xl bg-[#102f56] p-5 text-white shadow-md shadow-blue-950/10 sm:min-h-74 sm:p-8"
   >
-    <ArticleCover :article="article" eager class="-z-20 object-[center_54%]" />
+    <ArticleCover :article="article" eager :scale="0.6" class="-z-20 object-[center_54%]" />
     <div class="feature-shade absolute inset-0 -z-10" />
     <div class="mb-auto flex items-center gap-3 pb-7 text-[13px] font-medium sm:pb-10">
       <span
